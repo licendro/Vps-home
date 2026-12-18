@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Espace agent — Portail Gouvernemental</title>
+<link rel="stylesheet" href="/css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23d4af37'/><text x='50' y='66' font-size='46' text-anchor='middle' font-family='serif' fill='%23141007'>★</text></svg>">
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand"><div class="seal">★</div><div>GOUVERNEMENT<small>Espace agent</small></div></div>
+    <a href="#/" data-v="dash">🏛️ Tableau de bord</a>
+    <a href="#/nouveau" data-v="nouveau">✒️ Nouveau document</a>
+    <a href="#/documents" data-v="documents">📄 Documents</a>
+    <a href="#/registres" data-v="registres">📚 Registres</a>
+    <div class="admin-only sep">Administration</div>
+    <a class="admin-only" href="#/modeles" data-v="modeles">🧩 Modèles</a>
+    <a class="admin-only" href="#/utilisateurs" data-v="utilisateurs">👥 Utilisateurs</a>
+    <a class="admin-only" href="#/codes" data-v="codes">🔑 Codes d'accès</a>
+    <a class="admin-only" href="#/journal" data-v="journal">🛡️ Journal d'audit</a>
+    <div class="me glass"><div class="avatar" id="me-av">?</div><div style="min-width:0;flex:1"><b id="me-name" style="display:block;overflow:hidden;text-overflow:ellipsis"></b><small class="mut" id="me-role"></small></div>
+      <a href="#/compte" title="Mon compte" style="padding:6px">⚙️</a></div>
+  </aside>
+  <main id="view"></main>
+</div>
+<div class="modal" id="modal"><div class="box glass" id="modal-box"></div></div>
+<script type="module" src="/js/app.js"></script>
+</body></html>

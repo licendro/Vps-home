@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portail Gouvernemental — San Andreas</title>
+<meta name="description" content="Portail officiel de l'administration : registres, actes et documents officiels.">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23d4af37'/><text x='50' y='66' font-size='46' text-anchor='middle' font-family='serif' fill='%23141007'>★</text></svg>">
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div class="landing">
+  <nav class="nav">
+    <div class="brand"><div class="seal">★</div><div>GOUVERNEMENT<small>État de San Andreas</small></div></div>
+    <div class="cta"><button class="btn" data-open="signup">Créer un compte</button><button class="btn gold" data-open="login">Accès agents</button></div>
+  </nav>
+
+  <header class="hero">
+    <div class="eyebrow">Portail officiel · Accès sécurisé</div>
+    <h1>L'administration,<br><span>réinventée.</span></h1>
+    <p>Registres officiels, actes d'état civil, décrets et licences : rédigez, numérotez et éditez vos documents en quelques secondes. Mise en page automatique, prête à imprimer.</p>
+    <div class="cta"><button class="btn gold" data-open="login">Se connecter →</button><a class="btn" href="#fonctions">Découvrir</a></div>
+    <div class="stats" id="stats">
+      <div><b data-count="7">0</b><span>modèles officiels</span></div>
+      <div><b data-count="6">0</b><span>registres tenus</span></div>
+      <div><b>24/7</b><span>en jeu & sur le web</span></div>
+    </div>
+  </header>
+
+  <section class="section" id="fonctions">
+    <div class="eyebrow reveal">Fonctionnalités</div>
+    <h2 class="reveal">Tout l'État dans une tablette.</h2>
+    <p class="mut reveal">Une seule plateforme, accessible depuis la tablette en jeu et depuis n'importe quel navigateur.</p>
+    <div class="features">
+      <div class="feat glass reveal"><div class="ic">📄</div><h3>Documents pré-formatés</h3><p>Remplissez un formulaire : LibreOffice met en page automatiquement, sur plusieurs pages, en PDF, ODT ou Word.</p></div>
+      <div class="feat glass reveal"><div class="ic">📚</div><h3>Registres officiels</h3><p>Décrets, arrêtés, état civil, licences, courriers, procès-verbaux. Numérotation automatique et infalsifiable.</p></div>
+      <div class="feat glass reveal"><div class="ic">🛡️</div><h3>Sécurité renforcée</h3><p>Grades hiérarchiques, codes d'accès, verrouillage anti-intrusion, journal d'audit de chaque action.</p></div>
+      <div class="feat glass reveal"><div class="ic">👥</div><h3>Gestion des agents</h3><p>Créez des comptes, attribuez des fonctions, révoquez un accès instantanément.</p></div>
+      <div class="feat glass reveal"><div class="ic">🎮</div><h3>Connecté à FiveM</h3><p>La même base de données en jeu et sur le web : un acte créé en jeu est consultable ici aussitôt.</p></div>
+      <div class="feat glass reveal"><div class="ic">✒️</div><h3>Modèles personnalisables</h3><p>Les administrateurs créent leurs propres modèles : champs, mise en page, sauts de page.</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="eyebrow reveal">Fonctionnement</div>
+    <h2 class="reveal">Trois étapes. Zéro mise en page.</h2>
+    <div class="steps" style="margin-top:40px">
+      <div class="step glass reveal"><h3>Choisissez un modèle</h3><p class="mut">Décret, acte de naissance, licence, courrier…</p></div>
+      <div class="step glass reveal"><h3>Remplissez le formulaire</h3><p class="mut">Seulement les informations utiles, rien d'autre.</p></div>
+      <div class="step glass reveal"><h3>Téléchargez le document</h3><p class="mut">Numéroté, inscrit au registre, mis en page par LibreOffice.</p></div>
+    </div>
+  </section>
+  <footer><span>© Gouvernement de San Andreas — Serveur RP</span><span>Accès réservé aux agents habilités. Toute connexion est journalisée.</span></footer>
+</div>
+
+<div class="modal" id="m-login"><div class="box glass">
+  <div class="seal" style="margin-bottom:16px">★</div>
+  <h3>Accès sécurisé</h3><p class="mut">Connectez-vous ou activez votre compte avec un code d'accès.</p>
+  <div class="tabs"><button data-tab="login" class="on">Connexion</button><button data-tab="signup">Code d'accès</button></div>
+  <form id="f-login">
+    <label>Identifiant</label><input name="username" autocomplete="username" required>
+    <label>Mot de passe</label><input name="password" type="password" autocomplete="current-password" required>
+    <div class="err"></div><button class="btn gold" style="width:100%;justify-content:center">Se connecter</button>
+  </form>
+  <form id="f-signup" hidden>
+    <label>Code d'accès</label><input name="code" placeholder="XXXX-XXXX-XXXX" required>
+    <label>Nom affiché (RP)</label><input name="display_name" placeholder="Jean Dupont" required>
+    <label>Identifiant</label><input name="username" autocomplete="username" required>
+    <label>Mot de passe (10+ car., 1 majuscule, 1 chiffre)</label><input name="password" type="password" autocomplete="new-password" required>
+    <div class="err"></div><button class="btn gold" style="width:100%;justify-content:center">Activer mon compte</button>
+  </form>
+</div></div>
+<script type="module" src="/js/landing.js"></script>
+</body></html>

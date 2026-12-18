@@ -29,8 +29,4 @@ r.delete('/records/:id', requireGrade(5), async (req, res) => {
   await audit(req.user.username, 'record_delete', { id: req.params.id });
   res.json({ ok: true });
 });
-r.get('/audit', requireGrade(8), async (_req, res) => {
-  const [rows] = await pool.execute('SELECT * FROM audit_log ORDER BY id DESC LIMIT 200');
-  res.json(rows);
-});
 export default r;

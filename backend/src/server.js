@@ -2,21 +2,38 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { migrate } from './db.js';
 import auth from './routes/auth.js';
 import records from './routes/records.js';
+import users from './routes/users.js';
+import documents from './routes/documents.js';
 
 for (const k of ['JWT_SECRET', 'FIVEM_API_KEY', 'DB_USER', 'DB_PASS'])
   if (!process.env[k]) { console.error(`Missing env ${k}`); process.exit(1); }
 
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const app = express();
 app.set('trust proxy', 1);
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: { directives: { 'script-src': ["'self'"], 'img-src': ["'self'", 'data:', 'blob:'], 'frame-src': ["'self'", 'blob:'], 'frame-ancestors': ["'self'"], 'upgrade-insecure-requests': null } },
+  crossOriginEmbedderPolicy: false, strictTransportSecurity: false,
+}));
 app.use(cors({ origin: (process.env.CORS_ORIGINS || '').split(',').concat(['https://cfx-nui-gov_tablet', 'nui://gov_tablet']) }));
-app.use(express.json({ limit: '100kb' }));
-app.use('/api/auth/login', rateLimit({ windowMs: 15 * 60e3, limit: 10 }));
-app.use('/api', rateLimit({ windowMs: 60e3, limit: 120 }));
+app.use(express.json({ limit: '300kb' }));
+app.use('/api/auth/login', rateLimit({ windowMs: 15 * 60e3, limit: 20 }));
+app.use('/api/auth/signup', rateLimit({ windowMs: 60 * 60e3, limit: 10 }));
+app.use('/api', rateLimit({ windowMs: 60e3, limit: 300 }));
 app.get('/api/health', (_q, s) => s.json({ ok: true }));
 app.use('/api/auth', auth);
+app.use('/api/admin', users);
+app.use('/api', documents);
 app.use('/api', records);
-app.use((err, _q, s, _n) => { console.error(err); s.status(500).json({ error: 'server error' }); });
+app.use('/api', (_q, s) => s.status(404).json({ error: 'Not found' }));
+app.use('/vendor/three', express.static(path.join(root, 'node_modules/three/build'), { maxAge: '7d' }));
+app.use(express.static(path.join(root, 'web'), { extensions: ['html'] }));
+app.use((err, _q, s, _n) => { console.error(err); s.status(500).json({ error: 'Erreur serveur' }); });
+
+await migrate();
 app.listen(3000, () => console.log('gov-tablet-api :3000'));

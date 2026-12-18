@@ -12,6 +12,6 @@ services:
       MARIADB_USER: ${DB_USER}
       MARIADB_PASSWORD: ${DB_PASS}
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
-    volumes: [dbdata:/var/lib/mysql, ../backend/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro]
+    volumes: [dbdata:/var/lib/mysql]
     restart: unless-stopped
 volumes: { dbdata: {} }
