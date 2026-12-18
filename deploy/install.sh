@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Usage (sur le VPS, en root) : DOMAIN=tablette.exemple.fr EMAIL=toi@x.fr bash install.sh
+set -euo pipefail
+: "${DOMAIN:?DOMAIN requis}" "${EMAIL:?EMAIL requis}"
+apt-get update && apt-get install -y docker.io docker-compose-v2 nginx certbot python3-certbot-nginx ufw fail2ban unattended-upgrades git
+ufw allow OpenSSH; ufw allow 'Nginx Full'; ufw allow 30120; ufw --force enable
+systemctl enable --now fail2ban docker
+cd "$(dirname "$0")"
+if [ ! -f .env ]; then
+  cat > .env <<ENV
+JWT_SECRET=$(openssl rand -hex 48)
+FIVEM_API_KEY=$(openssl rand -hex 32)
+DB_USER=govtablet
+DB_PASS=$(openssl rand -hex 24)
+DB_HOST=db
+DB_NAME=govtablet
+CORS_ORIGINS=https://$DOMAIN
+ENV
+  chmod 600 .env
+fi
+sed "s/__DOMAIN__/$DOMAIN/g" nginx.conf > /etc/nginx/sites-available/govtablet
+ln -sf /etc/nginx/sites-available/govtablet /etc/nginx/sites-enabled/govtablet
+nginx -t && systemctl reload nginx
+certbot --nginx -d "$DOMAIN" -m "$EMAIL" --agree-tos -n --redirect
+docker compose up -d --build
+echo "OK. Mets FIVEM_API_KEY dans server.cfg : set gov_api_key \"$(grep FIVEM_API_KEY .env | cut -d= -f2)\""

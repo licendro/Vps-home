@@ -1,0 +1,6 @@
+RegisterCommand('tablette', function() TriggerServerEvent('gov_tablet:open') end)
+RegisterNetEvent('gov_tablet:token', function(token, api)
+  SetNuiFocus(true, true)
+  SendNUIMessage({ action = 'open', token = token, api = api })
+end)
+RegisterNUICallback('close', function(_, cb) SetNuiFocus(false, false); cb('ok') end)
