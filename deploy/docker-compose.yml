@@ -2,7 +2,7 @@ services:
   api:
     build: ../backend
     env_file: .env
-    ports: ["127.0.0.1:3000:3000"]
+    ports: ["127.0.0.1:3107:3000"]
     depends_on: [db]
     restart: unless-stopped
   db:
