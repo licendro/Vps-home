@@ -3,7 +3,11 @@
 set -euo pipefail
 DOMAIN="${DOMAIN:-217.160.243.228}"
 export DEBIAN_FRONTEND=noninteractive
-apt-get update && apt-get install -y docker.io docker-compose-v2 nginx certbot python3-certbot-nginx ufw fail2ban unattended-upgrades git
+dpkg --configure -a || true
+apt-get -f install -y || true
+apt-get update && apt-get install -y nginx certbot python3-certbot-nginx ufw fail2ban unattended-upgrades git
+if ! command -v docker >/dev/null; then curl -fsSL https://get.docker.com | sh; fi
+docker compose version >/dev/null 2>&1 || apt-get install -y docker-compose-plugin
 ufw allow OpenSSH; ufw allow 'Nginx Full'; ufw allow 30120; ufw --force enable
 systemctl enable --now fail2ban docker
 cd "$(dirname "$0")"
