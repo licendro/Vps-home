@@ -35,49 +35,34 @@ Commandes : clic sur les touches, ou clavier `0-9`, `Entrée` (ENTER), `Retour` 
 
 ## Modèle 3D
 
-Le modèle est **généré par script** à partir de `shared/layout.json` : caisson profilé en peinture
-graphite métallisée, capot de confidentialité, dalle en retrait de 15 mm, 8 touches latérales,
-pavé inox 16 touches gravées (point braille sur le 5), lecteur de carte anti-skimming avec fente
-verte lumineuse, fente à ticket, haut-parleur, trappe à billets, porte de service, enseigne rétroéclairée.
-Textures PBR (acier brossé, peinture, normal maps) générées en PNG pour le `.ytd`.
+Les binaires sont **déjà dans `stream/`** : `prop_atm_ncr.ydr` (3 LOD + collision), `.ytd` (12 textures DDS), `.ytyp`.
+
+| LOD | Triangles | Distance | Contenu |
+|---|---|---|---|
+| High | 2 210 | 0–12 m | chanfreins, 16 touches séparées, boutons latéraux, lecteur de carte, ticket, haut-parleur, dôme caméra |
+| Med | 614 | 12–35 m | mêmes pièces, arêtes vives |
+| Low | 134 | 35–90 m | volumes + décalques (pavé, ticket) |
+
+Le texte n'est plus en relief : étiquettes des touches, lecteur de carte, ticket, haut-parleur, trappe,
+logo et enseigne sont dans un atlas 1024² (`tools/blender/assets/atm_labels.png`, généré par `make_atlas.py`).
+C'est ce qui fait passer le modèle de 50 078 à 2 210 triangles.
+
+### Regénérer sous Linux (sans PyMateria)
 
 ```bash
-# Blender 4.x / 5.x
-blender -b -P tools/blender/build_atm_ncr.py -- --render --samples 64
-# ou module pip bpy (Python 3.11) : python tools/blender/build_atm_ncr.py --render
+# prérequis : Blender 4.2+ (ou pip bpy), addon Sollumz + pip szio, ImageMagick, .NET 8 SDK,
+#             git clone https://github.com/dexyfex/CodeWalker   (seul CodeWalker.Core est compilé)
+BLENDER=blender CODEWALKER_DIR=~/CodeWalker ./tools/build_stream.sh     # RENDER=1 pour les rendus
 ```
 
-Sorties dans `tools/blender/out/` : `prop_atm_ncr.blend`, `.glb`, `prop_atm_ncr.ytyp.xml`, `textures/`, rendus.
+Étapes :
+1. `make_atlas.py` : génère l'atlas.
+2. `build_atm_ncr.py` : génère les 3 LOD depuis `shared/layout.json`.
+3. `sollumz_export.py` : shaders GTA, Drawable + LOD + collision, DDS, export **XML CodeWalker** → `codewalker_xml/`.
+4. `tools/cwconv` (console .NET 8 → `CodeWalker.Core`) : `XmlYdr.GetYdr` / `XmlYtd.GetYtd` / `XmlMeta.GetData` → `.Save()`.
+   Chaque binaire est **relu et réexporté en XML** (`YdrXml.GetXml`…) pour vérification, puis copié dans `stream/`.
 
-### Déjà converti avec Sollumz : `codewalker_xml/`
-
-`tools/blender/sollumz_export.py` (Sollumz 2.9, en headless) a déjà fait la conversion :
-materiaux → shaders GTA (`normal.sps`, `default.sps`, `emissive.sps` pour l'écran, les LED et l'enseigne),
-Drawable + collision Composite (`METAL_SOLID`), textures en DDS (DXT1/DXT5 + mipmaps).
-Il reste **une seule étape sous Windows** (le binaire natif de Sollumz, PyMateria, n'existe que sur Windows) :
-
-1. CodeWalker → *Tools › RPF Explorer* (ou *Tools › Import XML*), importer depuis `codewalker_xml/` :
-   `prop_atm_ncr.ydr.xml` (+ son dossier `prop_atm_ncr/`), `prop_atm_ncr.ytd.xml`, `prop_atm_ncr.ytyp.xml`.
-2. Copier les `prop_atm_ncr.ydr`, `.ytd`, `.ytyp` obtenus dans `stream/`.
-
-Alternative : ouvrir `tools/blender/out/prop_atm_ncr_sollumz.blend` dans Blender + Sollumz sous Windows,
-format d'export **Native** → les binaires sortent directement.
-
-Pour regénérer : `blender -b -P tools/blender/sollumz_export.py -- codewalker_xml` (addon Sollumz + `pip install szio`).
-
-### Conversion manuelle (si tu modifies le modèle)
-
-1. Ouvrir `prop_atm_ncr.blend` dans Blender avec l'addon **Sollumz**.
-2. Sélectionner `prop_atm_ncr` → *Sollumz Tools › Convert to Drawable*. Laisser le matériau
-   **`atm_screen_txd`** et son image **`atm_screen_txd`** avec ce nom exact (c'est la texture remplacée par le DUI).
-   Les matériaux `atm_green_glow`, `atm_led_green`, `atm_sign_backlit` → shader `emissive.sps`, l'écran → `emissive.sps` aussi.
-3. Sélectionner `prop_atm_ncr_col` → *Convert to Composite* (collision), le rattacher au drawable.
-4. Exporter (CodeWalker XML), puis dans **CodeWalker › Tools › Import XML** produire `prop_atm_ncr.ydr` et `prop_atm_ncr.ytd`.
-5. Importer `prop_atm_ncr.ytyp.xml` de la même façon → `prop_atm_ncr.ytyp`.
-6. Tout copier dans `stream/`.
-
-Si l'écran reste figé sur l'image par défaut en jeu, le nom de texture ne correspond pas :
-vérifier `Config.ScreenTxd` / `Config.ScreenTxn`, ou passer `Config.ScreenMode = 'both'`.
+Usage direct du convertisseur : `dotnet tools/cwconv/bin/Release/net8.0/cwconv.dll in.ydr.xml out.ydr [dossier_dds]`.
 
 ### Calibrage
 

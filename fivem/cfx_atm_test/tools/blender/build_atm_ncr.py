@@ -234,16 +234,33 @@ M = {
     'sign':   material('atm_sign_backlit', (.95, .97, .96), rough=.25, emit=(.93, 1, .95), emit_strength=3.5),
     'rubber': material('atm_rubber', (.01, .01, .01), rough=.85),
 }
+IMG_ATLAS = bpy.data.images.load(os.path.join(HERE, 'assets', 'atm_labels.png'))
+IMG_ATLAS.name = 'atm_labels'
+IMG_ATLAS.pack()
+with open(os.path.join(HERE, 'assets', 'atm_labels.json')) as f:
+    CELLS = json.load(f)
+M['atlas'] = material('atm_atlas', (1, 1, 1), metal=.35, rough=.35, d=IMG_ATLAS)
+
+
+def emissive_tex(name, img, strength):
+    """materiau a emission pure (couleurs fideles a l'image) ; 'sz_diffuse' indique a l'export Sollumz quelle image mettre dans DiffuseSampler"""
+    if name in bpy.data.materials:          # remplace la version unie creee dans M
+        bpy.data.materials.remove(bpy.data.materials[name])
+    m = material(name, (1, 1, 1), rough=.05, emit=(1, 1, 1), emit_strength=strength, d=img)
+    nt = m.node_tree
+    tn = [n for n in nt.nodes if n.type == 'TEX_IMAGE'][0]
+    b = [n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'][0]
+    for lk in [lk for lk in nt.links if lk.to_socket == b.inputs['Base Color']]:
+        nt.links.remove(lk)
+    b.inputs['Base Color'].default_value = (0, 0, 0, 1)
+    nt.links.new(tn.outputs['Color'], b.inputs['Emission Color'] if 'Emission Color' in b.inputs else b.inputs['Emission'])
+    m['sz_diffuse'] = img.name
+    return m, tn
+
+
 # ecran : nom exact attendu par AddReplaceTexture (Config.ScreenTxn = 'atm_screen_txd')
-scr = material('atm_screen_txd', (1, 1, 1), rough=.05, emit=(1, 1, 1), emit_strength=1.0, d=IMG_SCREEN)
-nt = scr.node_tree
-tex_node = [n for n in nt.nodes if n.type == 'TEX_IMAGE'][0]
-bsdf = [n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'][0]
-for lk in [lk for lk in nt.links if lk.to_socket == bsdf.inputs['Base Color']]:
-    nt.links.remove(lk)
-bsdf.inputs['Base Color'].default_value = (0, 0, 0, 1)   # dalle = emission pure (couleurs fideles au DUI)
-nt.links.new(tex_node.outputs['Color'], bsdf.inputs['Emission Color'] if 'Emission Color' in bsdf.inputs else bsdf.inputs['Emission'])
-M['screen'] = scr
+M['screen'], tex_node = emissive_tex('atm_screen_txd', IMG_SCREEN, 1.0)
+M['sign'], _ = emissive_tex('atm_sign_backlit', IMG_ATLAS, 2.2)
 
 # --------------------------------------------------------------------------------------------
 # helpers geometrie
@@ -266,7 +283,13 @@ def mesh_obj(name, bm, mat, col=COL):
     return ob
 
 
+LOD = 0   # niveau en cours de construction (0 = High, 1 = Med, 2 = Low)
+
+
 def bevel(ob, w, segs=3, angle=30):
+    if LOD > 0 or segs <= 0 or w <= 0:
+        return ob
+    segs = min(segs, 2)
     m = ob.modifiers.new('Bevel', 'BEVEL')
     m.width = w
     m.segments = segs
@@ -357,11 +380,12 @@ def text(name, body, size, plane, u, v, lift, mat, extrude=0.0004, align='CENTER
     return ob
 
 
-def plane_quad(name, plane, u, v, w, h, lift, mat):
-    """quad UV 0..1 (ecran, enseigne)"""
+def plane_quad(name, plane, u, v, w, h, lift, mat, rect=(0, 0, 1, 1)):
+    """quad avec UV = rect (u0, v0, u1, v1) : ecran, enseigne, decalques de l'atlas"""
     bm = bmesh.new()
     uvl = bm.loops.layers.uv.new('UVMap')
-    corners = [(-w / 2, -h / 2, (0, 0)), (w / 2, -h / 2, (1, 0)), (w / 2, h / 2, (1, 1)), (-w / 2, h / 2, (0, 1))]
+    u0, v0, u1, v1 = rect
+    corners = [(-w / 2, -h / 2, (u0, v0)), (w / 2, -h / 2, (u1, v0)), (w / 2, h / 2, (u1, v1)), (-w / 2, h / 2, (u0, v1))]
     vs = [bm.verts.new((x, y, 0)) for x, y, _ in corners]
     f = bm.faces.new(vs)
     for loop, (_, _, uv) in zip(f.loops, corners):
@@ -372,6 +396,23 @@ def plane_quad(name, plane, u, v, w, h, lift, mat):
     ob['keep_uv'] = True
     return ob
 
+def abox(name, plane, u, v, w, h, d, lift, cell, bev=0.0, segs=1, mat=None):
+    """boite posee sur un plan dont la face avant prend une case de l'atlas ; les cotes prennent le bord de la case"""
+    ob = pbox(name, plane, u, v, w, h, d, lift, mat or M['atlas'])
+    me = ob.data
+    uvl = me.uv_layers.new(name='UVMap').data
+    u0, v0, u1, v1 = CELLS[cell]
+    edge = (u0 + (u1 - u0) * .02, v0 + (v1 - v0) * .02)
+    for poly in me.polygons:
+        top = poly.normal.z > .9
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            uvl[li].uv = (u0 + (co.x / w + .5) * (u1 - u0), v0 + (co.y / h + .5) * (v1 - v0)) if top else edge
+    ob['keep_uv'] = True
+    bevel(ob, bev, segs)
+    return ob
+
+
 # --------------------------------------------------------------------------------------------
 # MODELE
 # --------------------------------------------------------------------------------------------
@@ -379,9 +420,10 @@ W = 0.76                      # largeur caisson
 X0, X1 = -W / 2, W / 2
 scr_def = L['screen']
 BEZ = 0.015                   # epaisseur du cadre devant la dalle (dalle en retrait de 15 mm)
+KEY_CELL = {'BLANK1': 'key_blank', 'BLANK2': 'key_blank', 'BLANK3': 'key_fn_blank'}
 
-# 1) caisson principal : profil lateral extrude (facade basse, console inclinee, contremarche, bezel incline, toit)
-profile = [
+# profil lateral du caisson : facade basse, console inclinee, contremarche, bezel incline, toit
+PROFILE = [
     (0.330, 0.060),
     (-0.300, 0.060),
     (-0.300, 0.905),
@@ -394,149 +436,116 @@ profile = [
     (-0.236, 1.600),
     (0.330, 1.600),
 ]
-body = extrude_profile('body', profile, X0, X1, M['body'])
 
-# decoupe de la dalle d'ecran
-cutter = pbox('cut_screen', 'screen', 0, 0, scr_def['w'] + 0.016, scr_def['h'] + 0.016, 0.06, lift=-0.0, mat=None, col=CUT)
-cutter.hide_render = True
-cutter.display_type = 'WIRE'
-bo = body.modifiers.new('ScreenRecess', 'BOOLEAN')
-bo.operation = 'DIFFERENCE'
-bo.object = cutter
-try:
-    bo.solver = 'EXACT'
-except Exception:
-    pass
-bevel(body, 0.004, 3, 35)
 
-# socle + pieds caoutchouc
-box('plinth', (0.80, 0.70, 0.06), (0, 0.015, 0.03), mat=M['black'], bev=0.006)
-for sx in (-1, 1):
-    for sy in (-1, 1):
-        cyl(f'foot_{sx}_{sy}', 0.025, 0.012, (sx * 0.34, 0.015 + sy * 0.29, 0.006), mat=M['rubber'])
+def build_model(lod):
+    """lod 0 = High (~4k tri, chanfreins), 1 = Med (~1.5k, aretes vives, details conserves), 2 = Low (~400, volumes + decalques)"""
+    global LOD
+    LOD = lod
 
-# bandes vertes laterales (identite visuelle)
-for sx in (-1, 1):
-    box(f'stripe_{sx}', (0.004, 0.035, 1.42), (sx * (W / 2 + 0.002), -0.255, 0.80), mat=M['green'], bev=0.0015)
+    # 1) caisson
+    body = extrude_profile('body', PROFILE, X0, X1, M['body'])
+    if lod < 2:
+        cutter = pbox('cut_screen', 'screen', 0, 0, scr_def['w'] + 0.016, scr_def['h'] + 0.016, 0.06, col=CUT)
+        cutter.hide_render = True
+        bo = body.modifiers.new('ScreenRecess', 'BOOLEAN')
+        bo.operation = 'DIFFERENCE'
+        bo.object = cutter
+        try:
+            bo.solver = 'EXACT'
+        except Exception:
+            pass
+    bevel(body, 0.004, 1, 35)
+    box('plinth', (0.80, 0.70, 0.06), (0, 0.015, 0.03), mat=M['black'], bev=0.005, segs=1)
+    if lod < 2:
+        for sx in (-1, 1):
+            box(f'stripe_{sx}', (0.004, 0.035, 1.42), (sx * (W / 2 + 0.002), -0.255, 0.80), mat=M['green'])
 
-# 2) capot de confidentialite autour de l'ecran (joues + casquette)
-for sx in (-1, 1):
+    # 2) capot de confidentialite
     b0 = P('screen', 0, -0.175, BEZ)
     t0 = P('screen', 0, 0.205, BEZ)
-    wing = [
-        yz(b0 + Vector((0, 0.010, 0))),
-        yz(t0 + Vector((0, 0.010, 0))),
-        (t0.y - 0.115, t0.z + 0.004),
-        (b0.y - 0.070, b0.z - 0.010),
-    ]
-    extrude_profile(f'hood_wing_{sx}', wing, sx * (W / 2) - (0.022 if sx > 0 else 0), sx * (W / 2) + (0.0 if sx > 0 else 0.022), M['body'], bev=0.003)
-t0 = P('screen', 0, 0.205, BEZ)
-cap = [
-    (t0.y + 0.012, t0.z - 0.006),
-    (t0.y + 0.010, t0.z + 0.018),
-    (t0.y - 0.118, t0.z + 0.018),
-    (t0.y - 0.118, t0.z + 0.002),
-]
-extrude_profile('hood_cap', cap, X0, X1, M['body'], bev=0.003)
-box('hood_led', (W - 0.06, 0.004, 0.004), (0, t0.y - 0.112, t0.z + 0.0), mat=M['glow'])
+    for sx in (-1, 1):
+        wing = [yz(b0 + Vector((0, 0.010, 0))), yz(t0 + Vector((0, 0.010, 0))),
+                (t0.y - 0.115, t0.z + 0.004), (b0.y - 0.070, b0.z - 0.010)]
+        extrude_profile(f'hood_wing_{sx}', wing, sx * (W / 2) - (0.022 if sx > 0 else 0),
+                        sx * (W / 2) + (0.0 if sx > 0 else 0.022), M['body'], bev=0.003)
+    cap = [(t0.y + 0.012, t0.z - 0.006), (t0.y + 0.010, t0.z + 0.018), (t0.y - 0.118, t0.z + 0.018), (t0.y - 0.118, t0.z + 0.002)]
+    extrude_profile('hood_cap', cap, X0, X1, M['body'], bev=0.003)
+    if lod < 2:
+        box('hood_led', (W - 0.06, 0.004, 0.004), (0, t0.y - 0.112, t0.z), mat=M['glow'])
 
-# 3) dalle + cadre noir brillant
-plane_quad('screen_glass_frame', 'screen', 0, 0, scr_def['w'] + 0.016, scr_def['h'] + 0.016, 0.0002, M['gloss'])
-plane_quad('screen', 'screen', scr_def['u'], scr_def['v'], scr_def['w'], scr_def['h'], 0.0008, M['screen'])
-# cadre noir brillant autour de la dalle (4 bandes, ouverture = dalle + 8 mm)
-ow, oh = scr_def['w'] + 0.016, scr_def['h'] + 0.016
-fw, fh = scr_def['w'] + 0.13, scr_def['h'] + 0.05
-sw, th = (fw - ow) / 2, (fh - oh) / 2
-for nm, u, v, w, h in [('l', -(ow + sw) / 2, 0, sw, fh), ('r', (ow + sw) / 2, 0, sw, fh),
-                       ('t', 0, (oh + th) / 2, ow, th), ('b', 0, -(oh + th) / 2, ow, th)]:
-    pbox(f'bezel_{nm}', 'screen', u, v, w, h, 0.003, lift=BEZ, mat=M['gloss'], bev=0.001)
+    # 3) dalle (UV 0..1 : cible du DUI) + cadre noir brillant
+    ow, oh = scr_def['w'] + 0.016, scr_def['h'] + 0.016
+    fw, fh = scr_def['w'] + 0.13, scr_def['h'] + 0.05
+    if lod < 2:
+        plane_quad('screen_glass_frame', 'screen', 0, 0, ow, oh, 0.0002, M['gloss'])
+        plane_quad('screen', 'screen', scr_def['u'], scr_def['v'], scr_def['w'], scr_def['h'], 0.0008, M['screen'])
+        sw, th = (fw - ow) / 2, (fh - oh) / 2
+        for nm, u, v, w, h in [('l', -(ow + sw) / 2, 0, sw, fh), ('r', (ow + sw) / 2, 0, sw, fh),
+                               ('t', 0, (oh + th) / 2, ow, th), ('b', 0, -(oh + th) / 2, ow, th)]:
+            pbox(f'bezel_{nm}', 'screen', u, v, w, h, 0.003, lift=BEZ, mat=M['gloss'])
+    else:
+        plane_quad('bezel', 'screen', 0, 0, fw, fh, BEZ + 0.0005, M['gloss'])
+        plane_quad('screen', 'screen', scr_def['u'], scr_def['v'], scr_def['w'], scr_def['h'], BEZ + 0.0012, M['screen'])
+    if lod == 0:
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=6, radius=0.011)
+        dome = mesh_obj('cam_dome', bm, M['gloss'])
+        dome.location = P('screen', 0, 0.135, BEZ + 0.003)
+        dome.scale = (1, 1, .6)
 
-# camera de surveillance (dome) + haut-parleur
-cam_pos = P('screen', 0, 0.135, BEZ + 0.003)
-sphere('cam_dome', 0.011, cam_pos, M['gloss'], (1, 1, .6))
-cyl('cam_ring', 0.015, 0.004, P('screen', 0, 0.135, BEZ + 0.003), R('screen'), M['chrome'], bev=0.001)
+    # 4) boutons lateraux
+    if lod < 2:
+        for b in L['buttons']:
+            if b['kind'] == 'side':
+                abox(f"side_{b['id']}", b['plane'], b['u'], b['v'], b['w'], b['h'], 0.007, BEZ + 0.003, 'side', bev=0.0015)
 
-# 4) boutons lateraux (8)
-for b in L['buttons']:
-    if b['kind'] != 'side':
-        continue
-    pbox(f"side_{b['id']}_bezel", b['plane'], b['u'], b['v'], b['w'] + 0.010, b['h'] + 0.010, 0.003, lift=BEZ + 0.003, mat=M['black'], bev=0.0012)
-    pbox(f"side_{b['id']}", b['plane'], b['u'], b['v'], b['w'], b['h'], 0.007, lift=BEZ + 0.006, mat=M['key'], bev=0.0025)
-    # petite fleche gravee vers l'ecran
-    pbox(f"side_{b['id']}_mark", b['plane'], b['u'], b['v'], 0.018, 0.003, 0.0006, lift=BEZ + 0.013, mat=M['labelk'])
+    # 5) pave numerique (touches separees en High/Med, decalque plat en Low)
+    if lod < 2:
+        pbox('keypad_plate', 'console', -0.040, 0.0, 0.222, 0.190, 0.004, mat=M['steel'], bev=0.002, segs=1)
+        pbox('keypad_shield_l', 'console', -0.155, 0.0, 0.006, 0.19, 0.030, lift=0.004, mat=M['black'])
+        pbox('keypad_shield_r', 'console', 0.075, 0.0, 0.006, 0.19, 0.030, lift=0.004, mat=M['black'])
+        pbox('keypad_shield_t', 'console', -0.040, 0.098, 0.236, 0.006, 0.034, lift=0.004, mat=M['black'])
+        for b in L['buttons']:
+            if b['plane'] == 'console' and b['kind'] in ('digit', 'fn', 'blank'):
+                cellname = KEY_CELL.get(b['id'], f"key_{b['id']}")
+                abox(f"key_{b['id']}", 'console', b['u'], b['v'], b['w'], b['h'], 0.009, 0.004, cellname, bev=0.0025)
+    else:
+        plane_quad('keypad', 'console', -0.040, 0.0, 0.222, 0.190, 0.002, M['atlas'], CELLS['keypad'])
 
-# 5) console : platine inox du pave + touches + braille
-pbox('keypad_plate', 'console', -0.040, 0.0, 0.222, 0.190, 0.004, lift=0.0, mat=M['steel'], bev=0.002)
-pbox('keypad_shield_l', 'console', -0.155, 0.0, 0.006, 0.19, 0.030, lift=0.004, mat=M['black'], bev=0.002)
-pbox('keypad_shield_r', 'console', 0.075, 0.0, 0.006, 0.19, 0.030, lift=0.004, mat=M['black'], bev=0.002)
-pbox('keypad_shield_t', 'console', -0.040, 0.098, 0.236, 0.006, 0.034, lift=0.004, mat=M['black'], bev=0.002)
-KEY_D = 0.009
-KEY_LIFT = 0.004
-for b in L['buttons']:
-    if b['plane'] != 'console' or b['kind'] not in ('digit', 'fn', 'blank'):
-        continue
-    mat = M['key']
-    if b['kind'] == 'fn':
-        mat = {'CANCEL': M['red'], 'CLEAR': M['yellow'], 'ENTER': M['kgreen']}[b['id']]
-    pbox(f"key_{b['id']}", 'console', b['u'], b['v'], b['w'], b['h'], KEY_D, lift=KEY_LIFT, mat=mat, bev=0.0035, segs=4)
-    top = KEY_LIFT + KEY_D
-    if b['kind'] == 'digit':
-        text(f"lbl_{b['id']}", b['label'], 0.017, 'console', b['u'], b['v'] + 0.002, top, M['labelk'])
-    elif b['kind'] == 'fn':
-        text(f"lbl_{b['id']}", b['label'], 0.0082, 'console', b['u'], b['v'], top, M['label'] if b['id'] != 'CLEAR' else M['labelk'])
-    if b['id'] == '5':
-        sphere('braille_5', 0.0016, P('console', b['u'], b['v'] - 0.010, top), M['labelk'])
+    # 6) lecteur de carte (face superieure = case 'card' de l'atlas : anneau vert, fente, LED)
+    card = next(b for b in L['buttons'] if b['kind'] == 'card')
+    abox('card_reader', 'console', card['u'], card['v'], card['w'], card['h'], 0.030, 0.0, 'card', bev=0.005, segs=2)
 
-# 6) lecteur de carte anti-skimming avec fente lumineuse verte
-card = next(b for b in L['buttons'] if b['kind'] == 'card')
-CR_D = 0.030
-pbox('card_reader', 'console', card['u'], card['v'], card['w'], card['h'], CR_D, lift=0.0, mat=M['black'], bev=0.006, segs=4)
-pbox('card_reader_face', 'console', card['u'], card['v'], card['w'] - 0.014, card['h'] - 0.014, 0.002, lift=CR_D - 0.0005, mat=M['steel'], bev=0.002)
-top = CR_D + 0.0015
-pbox('card_slot_glow', 'console', card['u'], card['v'] + 0.010, 0.088, 0.022, 0.0012, lift=top, mat=M['glow'], bev=0.003)
-pbox('card_slot', 'console', card['u'], card['v'] + 0.010, 0.074, 0.0075, 0.0016, lift=top + 0.0002, mat=M['slot'], bev=0.0012)
-text('card_icon', 'INSERT CARD', 0.0075, 'console', card['u'], card['v'] - 0.020, top, M['label'])
-sphere('card_led', 0.0022, P('console', card['u'] + 0.040, card['v'] - 0.020, top), M['led'])
+    # 7) ticket, haut-parleur
+    rc = L['receipt']
+    if lod < 2:
+        abox('receipt', 'console', rc['u'], rc['v'], rc['w'], rc['h'], 0.004, 0.0, 'receipt')
+        abox('speaker', 'console', -0.235, -0.060, 0.06, 0.04, 0.002, 0.0, 'speaker')
+    else:
+        plane_quad('receipt', 'console', rc['u'], rc['v'], rc['w'], rc['h'], 0.001, M['atlas'], CELLS['receipt'])
 
-# 7) fente a ticket (recu)
-rc = L['receipt']
-pbox('receipt_plate', 'console', rc['u'], rc['v'], rc['w'], rc['h'], 0.004, lift=0.0, mat=M['steel'], bev=0.002)
-pbox('receipt_slot', 'console', rc['u'], rc['v'] + 0.008, 0.086, 0.005, 0.0012, lift=0.0042, mat=M['slot'], bev=0.0008)
-text('receipt_lbl', 'RECEIPT', 0.0085, 'console', rc['u'], rc['v'] - 0.014, 0.004, M['labelk'])
+    # 8) trappe a billets, porte de service, logo
+    abox('cash', 'front', 0.0, 0.845, 0.36, 0.115, 0.010, 0.0, 'cash', bev=0.003)
+    if lod < 2:
+        pbox('service_door', 'front', 0.0, 0.42, 0.66, 0.66, 0.004, mat=M['body'], bev=0.002, segs=1)
+        abox('logo', 'front', 0.0, 0.62, 0.30, 0.05, 0.002, 0.004, 'logo')
+    if lod == 0:
+        cyl('service_lock', 0.011, 0.006, P('front', 0.27, 0.62, 0.005), R('front'), M['chrome'], verts=12)
 
-# haut-parleur (grille) + prise casque a gauche du pave
-spk_u, spk_v = -0.235, -0.060
-pbox('speaker_plate', 'console', spk_u, spk_v, 0.06, 0.04, 0.002, lift=0.0, mat=M['black'], bev=0.001)
-for i in range(7):
-    for j in range(4):
-        cyl(f'spk_{i}_{j}', 0.0017, 0.003, P('console', spk_u - 0.021 + i * 0.007, spk_v - 0.0105 + j * 0.007, 0.0016), R('console'), M['slot'], verts=10)
-cyl('audio_jack', 0.0045, 0.004, P('console', -0.195, -0.060, 0.001), R('console'), M['chrome'], bev=0.0008)
+    # 9) enseigne retroeclairee (decalque de l'atlas, emissive)
+    box('topper', (W, 0.56, 0.17), (0, 0.025, 1.685), mat=M['body'], bev=0.004, segs=1)
+    plane_quad('sign_panel', 'sign', 0.0, 1.690, W - 0.03, 0.125, 0.0, M['sign'], CELLS['sign'])
 
-# 8) trappe a billets (facade basse)
-pbox('cash_bezel', 'front', 0.0, 0.845, 0.36, 0.115, 0.010, lift=0.0, mat=M['steel'], bev=0.004)
-pbox('cash_shutter', 'front', 0.0, 0.852, 0.27, 0.026, 0.004, lift=0.0095, mat=M['slot'], bev=0.002)
-pbox('cash_led', 'front', 0.0, 0.825, 0.18, 0.004, 0.002, lift=0.010, mat=M['glow'])
-text('cash_lbl', 'CASH', 0.014, 'front', 0.0, 0.808, 0.010, M['labelk'])
+    # 10) empties (trappe a billets / ticket) : une seule fois
+    if lod == 0:
+        for bone, pos in L['bones'].items():
+            e = bpy.data.objects.new(bone, None)
+            e.empty_display_type = 'ARROWS'
+            e.empty_display_size = 0.05
+            e.location = Vector(pos)
+            FIN.objects.link(e)
 
-# porte de service (joints) sur la facade basse
-pbox('service_door', 'front', 0.0, 0.42, 0.66, 0.66, 0.004, lift=0.0, mat=M['body'], bev=0.003)
-cyl('service_lock', 0.011, 0.006, P('front', 0.27, 0.62, 0.005), R('front'), M['chrome'], bev=0.001)
-pbox('logo_plate', 'front', 0.0, 0.62, 0.30, 0.05, 0.002, lift=0.004, mat=M['green'], bev=0.001)
-text('logo_txt', '24/7  ATM', 0.026, 'front', 0.0, 0.62, 0.006, M['label'])
-
-# 9) enseigne lumineuse "Self Service Banking"
-box('topper', (W, 0.56, 0.17), (0, 0.025, 1.685), mat=M['body'], bev=0.006)
-plane_quad('sign_panel', 'sign', 0.0, 1.690, W - 0.05, 0.125, 0.0, M['sign'])
-text('sign_txt', 'Self Service Banking', 0.050, 'sign', 0.0, 1.692, 0.0005, M['green'], extrude=0.0015)
-box('sign_stripe', (W + 0.002, 0.004, 0.012), (0, -0.2570, 1.608), mat=M['glow'])
-
-# 10) empties pour la suite du projet (trappe a billets / ticket)
-for bone, pos in L['bones'].items():
-    e = bpy.data.objects.new(bone, None)
-    e.empty_display_type = 'ARROWS'
-    e.empty_display_size = 0.05
-    e.location = Vector(pos)
-    FIN.objects.link(e)
 
 # --------------------------------------------------------------------------------------------
 # finalisation : modificateurs appliques, UV box-mapping, jointure en un seul objet
@@ -555,25 +564,46 @@ def box_uv(me, scale=1.6):
             uv[li].uv = (a * scale, b * scale)
 
 
-dg = bpy.context.evaluated_depsgraph_get()
-finals = []
-for ob in list(COL.objects):
-    ev = ob.evaluated_get(dg)
-    me = bpy.data.meshes.new_from_object(ev, preserve_all_data_layers=True, depsgraph=dg)
-    if not ob.get('keep_uv'):
-        box_uv(me)
-    nob = bpy.data.objects.new(ob.name, me)
-    nob.matrix_world = ob.matrix_world.copy()
-    FIN.objects.link(nob)
-    finals.append(nob)
+def join(objs, name):
+    with bpy.context.temp_override(active_object=objs[0], selected_editable_objects=objs, selected_objects=objs):
+        bpy.ops.object.join()
+    ob = objs[0]
+    ob.name = name
+    ob.data.name = name
+    with bpy.context.temp_override(active_object=ob, selected_editable_objects=[ob], selected_objects=[ob]):
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    return ob
 
-for ob in list(COL.objects) + list(CUT.objects):
-    bpy.data.objects.remove(ob, do_unlink=True)
+
+def finalize(name):
+    dg = bpy.context.evaluated_depsgraph_get()
+    parts = []
+    for ob in list(COL.objects):
+        ev = ob.evaluated_get(dg)
+        me = bpy.data.meshes.new_from_object(ev, preserve_all_data_layers=True, depsgraph=dg)
+        if not ob.get('keep_uv'):
+            box_uv(me)
+        nob = bpy.data.objects.new(ob.name, me)
+        nob.matrix_world = ob.matrix_world.copy()
+        FIN.objects.link(nob)
+        parts.append(nob)
+    for ob in list(COL.objects) + list(CUT.objects):
+        bpy.data.objects.remove(ob, do_unlink=True)
+    return join(parts, name)
+
+
+LODS = {}
+for lod, suffix in ((0, ''), (1, '_med'), (2, '_low')):
+    build_model(lod)
+    LODS[lod] = finalize(NAME + suffix)
+    tris = sum(len(p.vertices) - 2 for p in LODS[lod].data.polygons)
+    print(f'[atm] LOD{lod} {LODS[lod].name}: {tris} triangles')
 bpy.data.collections.remove(COL)
 bpy.data.collections.remove(CUT)
-
-tris = sum(len(p.vertices) - 2 for o in finals for p in o.data.polygons)
-print(f'[atm] {len(finals)} pieces, ~{tris} triangles')
+atm = LODS[0]
+for lod in (1, 2):
+    LODS[lod].hide_render = True
+    LODS[lod].hide_set(True)
 
 # --------------------------------------------------------------------------------------------
 # rendu photo (Cycles)
@@ -702,17 +732,6 @@ bpy.data.collections.remove(ENV)
 # --------------------------------------------------------------------------------------------
 # export : un seul mesh + collision + archetype
 # --------------------------------------------------------------------------------------------
-for o in finals:
-    o.select_set(True)
-view_layer = bpy.context.view_layer
-view_layer.objects.active = finals[0]
-with bpy.context.temp_override(active_object=finals[0], selected_editable_objects=finals, selected_objects=finals):
-    bpy.ops.object.join()
-atm = finals[0]
-atm.name = NAME
-atm.data.name = NAME
-with bpy.context.temp_override(active_object=atm, selected_editable_objects=[atm], selected_objects=[atm]):
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 for e in [o for o in FIN.objects if o.type == 'EMPTY']:
     e.parent = atm
 
