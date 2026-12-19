@@ -315,3 +315,23 @@ AddEventHandler('onResourceStop', function(res)
         pcall(function() exports.ox_target:removeModel(Config.Model, 'cfx_atm_test:use') end)
     end
 end)
+
+---------------------------------------------------------------------------
+-- /tpatm [n] : se teleporter devant le distributeur n (1 par defaut)
+---------------------------------------------------------------------------
+RegisterCommand('tpatm', function(_, args)
+    local i = tonumber(args[1]) or 1
+    local loc = Config.Locations[i]
+    if not loc then
+        return print(('^1[cfx_atm_test] Distributeur %d inexistant (1-%d)^0'):format(i, #Config.Locations))
+    end
+    local ped = PlayerPedId()
+    -- 1,4 m devant la facade (la facade regarde -Y local du prop)
+    local h = math.rad(loc.w)
+    local x, y = loc.x + math.sin(h) * 1.4, loc.y - math.cos(h) * 1.4
+    DoScreenFadeOut(250); Wait(300)
+    SetEntityCoords(ped, x, y, loc.z, false, false, false, false)
+    SetEntityHeading(ped, loc.w)
+    Wait(300); DoScreenFadeIn(300)
+end, false)
+TriggerEvent('chat:addSuggestion', '/tpatm', 'Se teleporter au distributeur de test', { { name = 'n', help = 'numero (1 par defaut)' } })

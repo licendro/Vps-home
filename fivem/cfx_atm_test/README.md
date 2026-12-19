@@ -31,6 +31,8 @@ dans le monde (ymap) sont aussi utilisables (`Config.ScanWorldProps`).
 
 États : `IDLE → INSERTING_CARD → PIN → CHECKING → WRONG_PIN (→ PIN) | LOCKED | MAMAN_SURPRISE → TAKE_CARD → EJECTING`.
 
+Commande `/tpatm [n]` : téléportation devant le distributeur n (1 par défaut).
+
 Commandes : clic sur les touches, ou clavier `0-9`, `Entrée` (ENTER), `Retour` (CLEAR), `Échap` (annuler).
 
 ## Modèle 3D
