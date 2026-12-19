@@ -1,0 +1,1581 @@
+{
+ "L": 160.0,
+ "levels": [
+  {
+   "id": "N0",
+   "name": "Cale - Chambre forte & darse",
+   "z": 2.5,
+   "h": 4.5,
+   "x0": 6,
+   "x1": 150,
+   "B": 19,
+   "inset": 1.0
+  },
+  {
+   "id": "N1",
+   "name": "Niveau 1 - Accueil, caisses & paris hippiques",
+   "z": 7.0,
+   "h": 6.0,
+   "x0": 0,
+   "x1": 160,
+   "B": 22,
+   "inset": 2.5
+  },
+  {
+   "id": "N2",
+   "name": "Niveau 2 - Jeux de table, restaurant & administration",
+   "z": 13.0,
+   "h": 6.0,
+   "x0": 4,
+   "x1": 154,
+   "B": 21,
+   "inset": 2.0
+  },
+  {
+   "id": "N3",
+   "name": "Niveau 3 - Espace VIP & grosses mises",
+   "z": 19.0,
+   "h": 6.0,
+   "x0": 10,
+   "x1": 146,
+   "B": 19,
+   "inset": 3.0
+  },
+  {
+   "id": "N4",
+   "name": "Niveau 4 - Hotel, suites & dortoirs du personnel",
+   "z": 25.0,
+   "h": 6.0,
+   "x0": 16,
+   "x1": 138,
+   "B": 16,
+   "inset": 2.5
+  },
+  {
+   "id": "N5",
+   "name": "Toit - Sky bar, piscine & heliport",
+   "z": 31.0,
+   "h": 4.0,
+   "x0": 22,
+   "x1": 138,
+   "B": 13,
+   "inset": 0.0
+  }
+ ],
+ "cats": {
+  "public": [
+   "#f3e6c8",
+   "Accueil / circulations publiques"
+  ],
+  "empty": [
+   "#fff6d6",
+   "Zone de jeu reservee (vide)"
+  ],
+  "cash": [
+   "#f4c7bd",
+   "Caisses / change / coffres"
+  ],
+  "bar": [
+   "#f6cf9f",
+   "Bars & restauration"
+  ],
+  "admin": [
+   "#c9dcf2",
+   "Bureaux / administration"
+  ],
+  "secu": [
+   "#a9b8cc",
+   "Securite / surveillance"
+  ],
+  "vip": [
+   "#e2cdea",
+   "Espace VIP"
+  ],
+  "hotel": [
+   "#cfe8cf",
+   "Hotel"
+  ],
+  "staff": [
+   "#bfe3de",
+   "Personnel"
+  ],
+  "tech": [
+   "#d5d5d5",
+   "Technique / logistique"
+  ],
+  "wc": [
+   "#cfeaf5",
+   "Sanitaires / vestiaires"
+  ],
+  "core": [
+   "#8f8f8f",
+   "Escaliers & ascenseurs"
+  ],
+  "deck": [
+   "#d9b98c",
+   "Pont exterieur / terrasse"
+  ],
+  "void": [
+   "#ffffff",
+   "Vide sur atrium"
+  ],
+  "water": [
+   "#9fd3e6",
+   "Eau"
+  ]
+ },
+ "cores": [
+  {
+   "n": "A",
+   "name": "Escalier + 2 ascenseurs publics",
+   "r": [
+    40,
+    47,
+    6,
+    13
+   ]
+  },
+  {
+   "n": "B",
+   "name": "Escalier + 2 ascenseurs publics",
+   "r": [
+    40,
+    47,
+    -13,
+    -6
+   ]
+  },
+  {
+   "n": "C",
+   "name": "Monte-charge + escalier de service",
+   "r": [
+    128,
+    134,
+    -5,
+    5
+   ]
+  }
+ ],
+ "atrium": [
+  48,
+  64,
+  -6,
+  6
+ ],
+ "rooms": {
+  "N0": [
+   {
+    "name": "Darse couverte - quai bateaux VIP & livraisons",
+    "cat": "water",
+    "r": [
+     6,
+     30,
+     -17,
+     17
+    ],
+    "f": [
+     "dock"
+    ],
+    "note": null
+   },
+   {
+    "name": "Bureau des convoyeurs de fonds",
+    "cat": "cash",
+    "r": [
+     30,
+     40,
+     7,
+     16
+    ],
+    "f": [
+     "desk"
+    ],
+    "note": null
+   },
+   {
+    "name": "Armurerie de la securite",
+    "cat": "secu",
+    "r": [
+     30,
+     40,
+     -16,
+     -7
+    ],
+    "f": [
+     "racks"
+    ],
+    "note": null
+   },
+   {
+    "name": "Salle de comptage principale",
+    "cat": "cash",
+    "r": [
+     47,
+     60,
+     7,
+     16
+    ],
+    "f": [
+     "counttables"
+    ],
+    "note": null
+   },
+   {
+    "name": "Poste de garde de la cale",
+    "cat": "secu",
+    "r": [
+     47,
+     56,
+     -16,
+     -7
+    ],
+    "f": [
+     "desk",
+     "screens_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Couloir de service blinde",
+    "cat": "public",
+    "r": [
+     30,
+     128,
+     5,
+     7
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Sas blinde (double porte)",
+    "cat": "cash",
+    "r": [
+     56,
+     60,
+     -7,
+     5
+    ],
+    "f": [
+     "door2"
+    ],
+    "note": null
+   },
+   {
+    "name": "CHAMBRE FORTE PRINCIPALE",
+    "cat": "cash",
+    "r": [
+     60,
+     80,
+     -7,
+     5
+    ],
+    "f": [
+     "vault"
+    ],
+    "note": null
+   },
+   {
+    "name": "Salle des coffres clients",
+    "cat": "cash",
+    "r": [
+     80,
+     94,
+     -7,
+     5
+    ],
+    "f": [
+     "lockers"
+    ],
+    "note": null
+   },
+   {
+    "name": "Vestiaires personnel H",
+    "cat": "wc",
+    "r": [
+     94,
+     108,
+     7,
+     16
+    ],
+    "f": [
+     "lockers2"
+    ],
+    "note": null
+   },
+   {
+    "name": "Vestiaires personnel F",
+    "cat": "wc",
+    "r": [
+     94,
+     108,
+     -16,
+     -7
+    ],
+    "f": [
+     "lockers2"
+    ],
+    "note": null
+   },
+   {
+    "name": "Laverie & lingerie",
+    "cat": "tech",
+    "r": [
+     108,
+     118,
+     7,
+     16
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Chambre froide",
+    "cat": "tech",
+    "r": [
+     118,
+     128,
+     7,
+     16
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Reserves bars & cuisines",
+    "cat": "tech",
+    "r": [
+     108,
+     128,
+     -16,
+     -7
+    ],
+    "f": [
+     "shelves"
+    ],
+    "note": null
+   },
+   {
+    "name": "Stockage general",
+    "cat": "tech",
+    "r": [
+     94,
+     128,
+     -7,
+     5
+    ],
+    "f": [
+     "shelves"
+    ],
+    "note": null
+   },
+   {
+    "name": "Machinerie, groupes electrogenes & dessalement",
+    "cat": "tech",
+    "r": [
+     134,
+     150,
+     -12,
+     12
+    ],
+    "f": [
+     "machines"
+    ],
+    "note": null
+   }
+  ],
+  "N1": [
+   {
+    "name": "Grand hall d'entree & portiques de securite",
+    "cat": "public",
+    "r": [
+     2.5,
+     22,
+     -8,
+     8
+    ],
+    "f": [
+     "gates",
+     "sofa"
+    ],
+    "note": null
+   },
+   {
+    "name": "Accueil & reception",
+    "cat": "public",
+    "r": [
+     8,
+     22,
+     8,
+     19.5
+    ],
+    "f": [
+     "counter_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Vestiaire clients",
+    "cat": "wc",
+    "r": [
+     8,
+     22,
+     -19.5,
+     -8
+    ],
+    "f": [
+     "counter_n"
+    ],
+    "note": null
+   },
+   {
+    "name": "Guichets des caisses & bureau de change",
+    "cat": "cash",
+    "r": [
+     22,
+     40,
+     6,
+     13
+    ],
+    "f": [
+     "guichets"
+    ],
+    "note": null
+   },
+   {
+    "name": "Salle de comptage des caisses",
+    "cat": "cash",
+    "r": [
+     22,
+     29,
+     13,
+     19.5
+    ],
+    "f": [
+     "counttables"
+    ],
+    "note": null
+   },
+   {
+    "name": "Coffre de caisse",
+    "cat": "cash",
+    "r": [
+     29,
+     36,
+     13,
+     19.5
+    ],
+    "f": [
+     "vaultsmall"
+    ],
+    "note": null
+   },
+   {
+    "name": "Bureau du chef de caisse",
+    "cat": "admin",
+    "r": [
+     36,
+     40,
+     13,
+     19.5
+    ],
+    "f": [
+     "desk"
+    ],
+    "note": null
+   },
+   {
+    "name": "Poste de securite d'entree",
+    "cat": "secu",
+    "r": [
+     22,
+     30,
+     -8,
+     -3
+    ],
+    "f": [
+     "desk",
+     "screens_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Boutique & bijouterie",
+    "cat": "public",
+    "r": [
+     22,
+     36,
+     -13,
+     -8
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Sanitaires H/F",
+    "cat": "wc",
+    "r": [
+     22,
+     36,
+     -19.5,
+     -13
+    ],
+    "f": [
+     "wc"
+    ],
+    "note": null
+   },
+   {
+    "name": "Atrium central (verriere sur 3 niveaux)",
+    "cat": "public",
+    "r": [
+     48,
+     64,
+     -6,
+     6
+    ],
+    "f": [
+     "fountain"
+    ],
+    "note": null
+   },
+   {
+    "name": "Salle des paris hippiques - postes PC individuels",
+    "cat": "cash",
+    "r": [
+     47,
+     84,
+     13,
+     20.5
+    ],
+    "f": [
+     "pcs",
+     "screens_n"
+    ],
+    "note": null
+   },
+   {
+    "name": "Guichets de prise de paris",
+    "cat": "cash",
+    "r": [
+     47,
+     84,
+     6,
+     13
+    ],
+    "f": [
+     "pcs2",
+     "guichets_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Lounge des courses & bar sportif",
+    "cat": "bar",
+    "r": [
+     47,
+     66,
+     -20.5,
+     -6
+    ],
+    "f": [
+     "sofa",
+     "screens_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Grand bar central",
+    "cat": "bar",
+    "r": [
+     66,
+     84,
+     -12,
+     6
+    ],
+    "f": [
+     "islandbar"
+    ],
+    "note": null
+   },
+   {
+    "name": "Zone machines a sous (vide)",
+    "cat": "empty",
+    "r": [
+     84,
+     128,
+     -18,
+     18
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Salle serveurs & informatique",
+    "cat": "tech",
+    "r": [
+     134,
+     142,
+     0,
+     8
+    ],
+    "f": [
+     "servers"
+    ],
+    "note": null
+   },
+   {
+    "name": "Local electrique & CVC",
+    "cat": "tech",
+    "r": [
+     134,
+     142,
+     -8,
+     0
+    ],
+    "f": [
+     "machines"
+    ],
+    "note": null
+   },
+   {
+    "name": "Lounge de proue panoramique",
+    "cat": "bar",
+    "r": [
+     142,
+     158,
+     -9,
+     9
+    ],
+    "f": [
+     "sofa"
+    ],
+    "note": null
+   }
+  ],
+  "N2": [
+   {
+    "name": "Restaurant panoramique",
+    "cat": "bar",
+    "r": [
+     6,
+     26,
+     -17,
+     17
+    ],
+    "f": [
+     "dining"
+    ],
+    "note": null
+   },
+   {
+    "name": "Cuisines & plonge",
+    "cat": "tech",
+    "r": [
+     26,
+     40,
+     -17,
+     -6
+    ],
+    "f": [
+     "kitchen"
+    ],
+    "note": null
+   },
+   {
+    "name": "Bar a cocktails & comptoir de degustation",
+    "cat": "bar",
+    "r": [
+     26,
+     40,
+     6,
+     17
+    ],
+    "f": [
+     "bar_n"
+    ],
+    "note": null
+   },
+   {
+    "name": "Vide sur atrium",
+    "cat": "void",
+    "r": [
+     48,
+     64,
+     -6,
+     6
+    ],
+    "f": [
+     "void"
+    ],
+    "note": null
+   },
+   {
+    "name": "Zone jeux de table : blackjack, poker, roulette (vide)",
+    "cat": "empty",
+    "r": [
+     47,
+     100,
+     -17,
+     17
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Zone roue de la fortune (vide)",
+    "cat": "empty",
+    "r": [
+     100,
+     116,
+     -8,
+     8
+    ],
+    "f": [
+     "wheel"
+    ],
+    "note": null
+   },
+   {
+    "name": "Salle de tournois de poker (vide)",
+    "cat": "empty",
+    "r": [
+     100,
+     116,
+     8,
+     17
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Espace baccarat / punto banco (vide)",
+    "cat": "empty",
+    "r": [
+     100,
+     116,
+     -17,
+     -8
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "PC securite & videosurveillance",
+    "cat": "secu",
+    "r": [
+     116,
+     128,
+     5,
+     16
+    ],
+    "f": [
+     "monitors"
+    ],
+    "note": null
+   },
+   {
+    "name": "Salle serveurs & archives",
+    "cat": "tech",
+    "r": [
+     116,
+     128,
+     -16,
+     -5
+    ],
+    "f": [
+     "servers"
+    ],
+    "note": null
+   },
+   {
+    "name": "Couloir administration",
+    "cat": "public",
+    "r": [
+     116,
+     150,
+     -5,
+     5
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Ressources humaines & comptabilite",
+    "cat": "admin",
+    "r": [
+     128,
+     134,
+     5,
+     14
+    ],
+    "f": [
+     "desk"
+    ],
+    "note": null
+   },
+   {
+    "name": "Salle de pause du personnel",
+    "cat": "staff",
+    "r": [
+     128,
+     134,
+     -14,
+     -5
+    ],
+    "f": [
+     "sofa"
+    ],
+    "note": null
+   },
+   {
+    "name": "Bureau du directeur general",
+    "cat": "admin",
+    "r": [
+     134,
+     146,
+     5,
+     12
+    ],
+    "f": [
+     "desk",
+     "sofa"
+    ],
+    "note": null
+   },
+   {
+    "name": "Salle du conseil",
+    "cat": "admin",
+    "r": [
+     134,
+     146,
+     -12,
+     -5
+    ],
+    "f": [
+     "meeting"
+    ],
+    "note": null
+   },
+   {
+    "name": "Secretariat de direction",
+    "cat": "admin",
+    "r": [
+     146,
+     152,
+     -5,
+     5
+    ],
+    "f": [
+     "desk"
+    ],
+    "note": null
+   }
+  ],
+  "N3": [
+   {
+    "name": "Belvedere & salon d'honneur",
+    "cat": "vip",
+    "r": [
+     13,
+     30,
+     -12,
+     12
+    ],
+    "f": [
+     "sofa"
+    ],
+    "note": null
+   },
+   {
+    "name": "Accueil VIP & conciergerie privee",
+    "cat": "vip",
+    "r": [
+     30,
+     40,
+     -5,
+     5
+    ],
+    "f": [
+     "counter_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Vestiaire VIP",
+    "cat": "wc",
+    "r": [
+     30,
+     40,
+     5,
+     16
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Salon cigare & cave",
+    "cat": "vip",
+    "r": [
+     30,
+     40,
+     -16,
+     -5
+    ],
+    "f": [
+     "sofa"
+    ],
+    "note": null
+   },
+   {
+    "name": "Vide sur atrium",
+    "cat": "void",
+    "r": [
+     48,
+     64,
+     -6,
+     6
+    ],
+    "f": [
+     "void"
+    ],
+    "note": null
+   },
+   {
+    "name": "Espace grosses mises - high limit (vide)",
+    "cat": "empty",
+    "r": [
+     47,
+     84,
+     -16,
+     16
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Salon prive 1 (vide)",
+    "cat": "empty",
+    "r": [
+     84,
+     96,
+     4,
+     16
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Salon prive 2 (vide)",
+    "cat": "empty",
+    "r": [
+     96,
+     108,
+     4,
+     16
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Salon prive 3 (vide)",
+    "cat": "empty",
+    "r": [
+     84,
+     96,
+     -16,
+     -4
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Salon prive 4 (vide)",
+    "cat": "empty",
+    "r": [
+     96,
+     108,
+     -16,
+     -4
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Couloir des salons",
+    "cat": "public",
+    "r": [
+     84,
+     116,
+     -4,
+     4
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Bureaux gestion VIP & relation joueurs",
+    "cat": "admin",
+    "r": [
+     108,
+     116,
+     4,
+     15
+    ],
+    "f": [
+     "desk"
+    ],
+    "note": null
+   },
+   {
+    "name": "Coffre VIP - depots des joueurs",
+    "cat": "cash",
+    "r": [
+     108,
+     116,
+     -15,
+     -4
+    ],
+    "f": [
+     "vaultsmall"
+    ],
+    "note": null
+   },
+   {
+    "name": "Bar VIP exclusif & club prive",
+    "cat": "bar",
+    "r": [
+     116,
+     128,
+     -13,
+     13
+    ],
+    "f": [
+     "bar_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Salle de reunion VIP",
+    "cat": "vip",
+    "r": [
+     134,
+     142,
+     -4,
+     4
+    ],
+    "f": [
+     "meeting"
+    ],
+    "note": null
+   }
+  ],
+  "N4": [
+   {
+    "name": "Suite presidentielle babord",
+    "cat": "hotel",
+    "r": [
+     19,
+     32,
+     0,
+     13
+    ],
+    "f": [
+     "bed2"
+    ],
+    "note": null
+   },
+   {
+    "name": "Suite presidentielle tribord",
+    "cat": "hotel",
+    "r": [
+     19,
+     32,
+     -13,
+     0
+    ],
+    "f": [
+     "bed2"
+    ],
+    "note": null
+   },
+   {
+    "name": "Lobby hotel & conciergerie d'etage",
+    "cat": "hotel",
+    "r": [
+     32,
+     40,
+     -5,
+     5
+    ],
+    "f": [
+     "counter_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Couloir de l'hotel",
+    "cat": "public",
+    "r": [
+     47,
+     92,
+     -1.5,
+     1.5
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Chambre 100",
+    "cat": "hotel",
+    "r": [
+     47,
+     52,
+     1.5,
+     13.5
+    ],
+    "f": [
+     "bed_n"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 101",
+    "cat": "hotel",
+    "r": [
+     52,
+     57,
+     1.5,
+     13.5
+    ],
+    "f": [
+     "bed_n"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 102",
+    "cat": "hotel",
+    "r": [
+     57,
+     62,
+     1.5,
+     13.5
+    ],
+    "f": [
+     "bed_n"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 103",
+    "cat": "hotel",
+    "r": [
+     62,
+     67,
+     1.5,
+     13.5
+    ],
+    "f": [
+     "bed_n"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 104",
+    "cat": "hotel",
+    "r": [
+     67,
+     72,
+     1.5,
+     13.5
+    ],
+    "f": [
+     "bed_n"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 105",
+    "cat": "hotel",
+    "r": [
+     72,
+     77,
+     1.5,
+     13.5
+    ],
+    "f": [
+     "bed_n"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 106",
+    "cat": "hotel",
+    "r": [
+     77,
+     82,
+     1.5,
+     13.5
+    ],
+    "f": [
+     "bed_n"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 107",
+    "cat": "hotel",
+    "r": [
+     82,
+     87,
+     1.5,
+     13.5
+    ],
+    "f": [
+     "bed_n"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 108",
+    "cat": "hotel",
+    "r": [
+     87,
+     92,
+     1.5,
+     13.5
+    ],
+    "f": [
+     "bed_n"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 200",
+    "cat": "hotel",
+    "r": [
+     47,
+     52,
+     -13.5,
+     -1.5
+    ],
+    "f": [
+     "bed_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 201",
+    "cat": "hotel",
+    "r": [
+     52,
+     57,
+     -13.5,
+     -1.5
+    ],
+    "f": [
+     "bed_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 202",
+    "cat": "hotel",
+    "r": [
+     57,
+     62,
+     -13.5,
+     -1.5
+    ],
+    "f": [
+     "bed_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 203",
+    "cat": "hotel",
+    "r": [
+     62,
+     67,
+     -13.5,
+     -1.5
+    ],
+    "f": [
+     "bed_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 204",
+    "cat": "hotel",
+    "r": [
+     67,
+     72,
+     -13.5,
+     -1.5
+    ],
+    "f": [
+     "bed_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 205",
+    "cat": "hotel",
+    "r": [
+     72,
+     77,
+     -13.5,
+     -1.5
+    ],
+    "f": [
+     "bed_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 206",
+    "cat": "hotel",
+    "r": [
+     77,
+     82,
+     -13.5,
+     -1.5
+    ],
+    "f": [
+     "bed_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 207",
+    "cat": "hotel",
+    "r": [
+     82,
+     87,
+     -13.5,
+     -1.5
+    ],
+    "f": [
+     "bed_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Chambre 208",
+    "cat": "hotel",
+    "r": [
+     87,
+     92,
+     -13.5,
+     -1.5
+    ],
+    "f": [
+     "bed_s"
+    ],
+    "note": null
+   },
+   {
+    "name": "Dortoirs individuels du personnel",
+    "cat": "staff",
+    "r": [
+     92,
+     110,
+     1.5,
+     13.5
+    ],
+    "f": [
+     "bunks"
+    ],
+    "note": null
+   },
+   {
+    "name": "Dortoirs collectifs / chambres de garde",
+    "cat": "staff",
+    "r": [
+     92,
+     110,
+     -13.5,
+     -1.5
+    ],
+    "f": [
+     "bunks"
+    ],
+    "note": null
+   },
+   {
+    "name": "Couloir du personnel",
+    "cat": "public",
+    "r": [
+     92,
+     128,
+     -1.5,
+     1.5
+    ],
+    "f": [],
+    "note": null
+   },
+   {
+    "name": "Refectoire & salle de detente",
+    "cat": "staff",
+    "r": [
+     110,
+     128,
+     1.5,
+     13
+    ],
+    "f": [
+     "dining"
+    ],
+    "note": null
+   },
+   {
+    "name": "Douches & sanitaires du personnel",
+    "cat": "wc",
+    "r": [
+     110,
+     120,
+     -13,
+     -1.5
+    ],
+    "f": [
+     "wc"
+    ],
+    "note": null
+   },
+   {
+    "name": "Intendance & lingerie d'etage",
+    "cat": "staff",
+    "r": [
+     120,
+     128,
+     -13,
+     -1.5
+    ],
+    "f": [
+     "shelves"
+    ],
+    "note": null
+   },
+   {
+    "name": "Bureau gestion hoteliere",
+    "cat": "admin",
+    "r": [
+     134,
+     137,
+     -4,
+     4
+    ],
+    "f": [
+     "desk"
+    ],
+    "note": null
+   }
+  ],
+  "N5": [
+   {
+    "name": "Sky bar & lounge",
+    "cat": "bar",
+    "r": [
+     24,
+     40,
+     -11,
+     11
+    ],
+    "f": [
+     "bar_s",
+     "sofa"
+    ],
+    "note": null
+   },
+   {
+    "name": "Verriere de l'atrium",
+    "cat": "void",
+    "r": [
+     48,
+     64,
+     -6,
+     6
+    ],
+    "f": [
+     "void"
+    ],
+    "note": null
+   },
+   {
+    "name": "Piscine a debordement",
+    "cat": "water",
+    "r": [
+     66,
+     92,
+     -6,
+     6
+    ],
+    "f": [
+     "pool"
+    ],
+    "note": null
+   },
+   {
+    "name": "Locaux techniques de toiture (CVC)",
+    "cat": "tech",
+    "r": [
+     96,
+     104,
+     -6,
+     6
+    ],
+    "f": [
+     "machines"
+    ],
+    "note": null
+   },
+   {
+    "name": "Heliport (prive / securite)",
+    "cat": "deck",
+    "r": [
+     106,
+     126,
+     -10,
+     10
+    ],
+    "f": [
+     "heli"
+    ],
+    "note": null
+   }
+  ]
+ },
+ "site": {
+  "bridge": {
+   "x0": -180,
+   "x1": 0,
+   "w": 8,
+   "z_beach": 3.0,
+   "z_ship": 7.0,
+   "pile_step": 12
+  },
+  "pavilion": {
+   "r": [
+    -210,
+    -180,
+    -14,
+    14
+   ],
+   "name": "Pavillon d'accueil plage : controle, voiturier, bar de plage"
+  },
+  "beach_x": -185,
+  "piles": {
+   "step_x": 12,
+   "rows": [
+    -14,
+    -5,
+    5,
+    14
+   ]
+  },
+  "water_depth": 7.0
+ }
+}
