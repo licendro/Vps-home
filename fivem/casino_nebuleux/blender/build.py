@@ -5,14 +5,19 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(os.path.dirname(HERE), 'out')
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; COL = sc.collection
 
-def mat(n, c, rough=.5, metal=0, alpha=1.):
-    m = bpy.data.materials.new(n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+TEX = os.path.join(OUT, 'textures')
+def mat(n, c, rough=.5, metal=0, alpha=1., tex=None, tile=4.0):
+    m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = (*c, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
     if alpha < 1: b.inputs['Alpha'].default_value = alpha; m.surface_render_method = 'BLENDED'
-    m.diffuse_color = (*c, alpha); return m
-M = dict(glass=mat('Vitrage', (.10, .16, .22), .05, .2, .45), frame=mat('Menuiserie', (.08, .08, .09), .4, .6),
-         slab=mat('Dalle', (.80, .80, .78), .6), fascia=mat('Bandeau', (.14, .14, .16), .35, .3),
-         conc=mat('Beton', (.65, .64, .62), .8), deck=mat('Plateforme', (.72, .70, .66), .7), pool=mat('Bassin', (.2, .45, .55), .05, 0, .7))
+    if tex:
+        im = nt.nodes.new('ShaderNodeTexImage'); im.image = bpy.data.images.load(os.path.join(TEX, tex + '.png'))
+        nt.links.new(im.outputs['Color'], b.inputs['Base Color'])
+    m['tile'] = tile; m.diffuse_color = (*c, alpha); return m
+M = dict(glass=mat('Vitrage', (.10, .16, .22), .04, .3, .5, 'vitrage', 6), frame=mat('Menuiserie', (.08, .08, .09), .35, .7, 1, 'alu_brosse', 2),
+         slab=mat('Dalle', (.80, .80, .78), .6, 0, 1, 'beton_lisse', 4), fascia=mat('Bardage', (.14, .14, .16), .3, .4, 1, 'bardage', 6),
+         conc=mat('Beton', (.65, .64, .62), .85, 0, 1, 'beton', 3), deck=mat('Teck', (.72, .70, .66), .6, 0, 1, 'bois_teck', 4),
+         pool=mat('Bassin', (.2, .45, .55), .1, 0, 1, 'mosaique', 4))
 
 def obj(name, bm, m):
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
@@ -137,15 +142,27 @@ for o in COL.objects:
     if o.type == 'MESH':
         for p in o.data.polygons: p.use_smooth = False
 os.makedirs(OUT, exist_ok=True)
+# UV en projection cubique a l'echelle du monde (tuile = m['tile'] metres), modificateurs appliques
+for o in list(COL.objects):
+    if o.type != 'MESH': continue
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    for md in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=md.name)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    tile = max((m.get('tile', 4.0) for m in o.data.materials if m), default=4.0)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.cube_project(cube_size=tile, scale_to_bounds=False, correct_aspect=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'nebuleux.blend'))
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'nebuleux.glb'), export_apply=True)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'nebuleux.blend'))
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'nebuleux.glb'), export_apply=True, export_image_format='AUTO')
 # sol/mer neutre pour l'apercu seulement
 bpy.ops.mesh.primitive_plane_add(size=3000, location=(0, 0, 0)); bpy.context.object.data.materials.append(mat('Mer_apercu', (.35, .42, .48), .3))
 world = bpy.data.worlds.new('w'); sc.world = world; world.use_nodes = True; world.node_tree.nodes['Background'].inputs['Color'].default_value = (.75, .8, .88, 1)
 world.node_tree.nodes['Background'].inputs['Strength'].default_value = .8
 sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = 3.5; so = bpy.data.objects.new('sun', sun); COL.objects.link(so); so.rotation_euler = (math.radians(45), 0, math.radians(-35))
 cam = bpy.data.cameras.new('cam'); cam.lens = 30; cam.clip_end = 3000; co = bpy.data.objects.new('cam', cam); COL.objects.link(co); sc.camera = co
-sc.render.engine = 'CYCLES'; sc.cycles.samples = 48; sc.cycles.use_denoising = True
+sc.render.engine = 'CYCLES'; sc.cycles.samples = 64; sc.cycles.use_denoising = True
 sc.render.resolution_x = 1800; sc.render.resolution_y = 950; sc.view_settings.view_transform = 'AgX'
 for name, loc, tgt in [('apercu_perspective', (-120, -150, 55), (20, 0, 14)), ('apercu_facade', (0, -170, 18), (0, 0, 16)), ('apercu_aerien', (90, -110, 130), (30, -10, 5))]:
     co.location = loc; co.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
