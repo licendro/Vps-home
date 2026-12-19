@@ -78,7 +78,8 @@ document.getElementById('moods').insertAdjacentHTML('beforeend',Object.keys(mood
 document.getElementById('views').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')setView(e.target.textContent)});
 document.getElementById('moods').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')setMood(e.target.textContent)});
 const rb=document.getElementById('rot');rb.addEventListener('click',()=>{ctl.autoRotate=!ctl.autoRotate;rb.setAttribute('aria-pressed',ctl.autoRotate)});
-new GLTFLoader().load('nebuleux.glb',g=>{model=g.scene;
+(async()=>{const r=await fetch('nebuleux.glb.txt');const b64=await r.text();const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+new GLTFLoader().parse(bin.buffer,'',g=>{model=g.scene;
  model.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const n=o.material.name||'';
   if(/Vitrage/.test(n)){o.material.transparent=true;o.material.opacity=.62;o.material.depthWrite=false;o.material.side=THREE.DoubleSide;o.material.envMapIntensity=1.5;o.castShadow=false}
   if(/Vitrage/.test(n)&&/Facade|Couronne/.test(o.name)){o.material=o.material.clone();o.userData.glow=1}
@@ -87,8 +88,7 @@ new GLTFLoader().load('nebuleux.glb',g=>{model=g.scene;
  // bandeaux lumineux sous les dalles
  [[11],[17],[23],[28]].forEach(([y])=>{const l=new THREE.PointLight(0xffb060,0,90,1.6);l.position.set(0,y-1.5,0);S.add(l);lamps.push(l)});
  load.remove();setMood('Couchant')},
- e=>{if(e.total)load.textContent=`Chargement de la maquette… ${Math.round(e.loaded/e.total*100)} %`},
- ()=>load.textContent='Impossible de charger la maquette.');
+ ()=>load.textContent='Impossible de charger la maquette.')})().catch(()=>load.textContent='Impossible de charger la maquette.');
 setView('Perspective');
 function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()}
 addEventListener('resize',size);size();
