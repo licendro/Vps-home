@@ -93,11 +93,25 @@ touche, modifier `layout.json` puis relancer le script Blender : modèle et hitb
 - `tools/make_sounds.sh` : régénère les sons (`ffmpeg`, synthèse, libres de droits).
 - `node tools/screenshot_screens.js` : captures des écrans DUI (Playwright) → `tools/previews/`. `screen_welcome.png` sert de texture d'écran par défaut du modèle.
 
-## Modules : coffre / porte à code, distributeur, râtelier d'armurerie
+## Appareils physiques : coffre-fort, digicode mural, distributeur, armoire d'armurerie
 
 Requis : ox_lib, oxmysql, ox_inventory, es_extended (tables SQL créées automatiquement).
+Aucun panneau d'interface : on clique directement sur les **touches 3D** (chaque touche est un prop qui s'enfonce),
+l'**écran DUI** de l'appareil affiche tout, et les pièces mobiles sont **animées** (synchronisées entre joueurs pour le coffre).
 
-- **Coffre / porte** (`Config.Safes`) : E pour taper le code sur le digicode, G pour le changer (managers), H pour crocheter (`lockpick`). Avec `luminol`, les touches usées brillent en UV. Codes hashés en bcrypt ; 3 erreurs = blocage 60 s.
-- **Distributeur** (`Config.Vending`) : fonctionne sur tous les props de distributeur du jeu. Saisie A1/B2 + OK, stock et caisse persistants ; forçage au `belier` (alerte police).
-- **Râtelier** (`Config.Armories`) : dépôt/retrait de l'arme en main (les armes apparaissent sur la caisse), journal, banc de vérification du numéro de série.
+| Modèle (stream/) | Rôle | Triangles |
+|---|---|---|
+| `prop_cfx_safe` + `_door` + `_wheel` | coffre : le volant tourne puis la porte pivote | 2104 / 1818 / 996 |
+| `prop_cfx_keypad` | digicode mural pour portes du jeu | 460 |
+| `prop_cfx_vend` + `_flap` | distributeur vitré, canette qui tombe, trappe | 4666 / 216 |
+| `prop_cfx_rack` + `_door` | armoire, porte vitrée, armes rangées debout | 2960 / 762 |
+| `prop_cfx_key_*` (17) | touches gravées 0-9 * # A B C CLR OK | 110 |
+
+- **Coffre** : E taper le code (`#` valider, `*` effacer), G changer le code (managers), H crocheter (`lockpick`, séquence affichée puis à retaper).
+  Avec `luminol` les touches usées ont un contour violet. 3 erreurs = blocage. Code bon → volant + porte s'ouvrent, inventaire du coffre.
+- **Distributeur** : E acheter (`A1`… puis `OK`) → la canette avance sur sa spirale, tombe, la trappe s'ouvre. G service (1 recharger, 2 vider la caisse).
+  H forcer au `belier` (trappe qui claque, alerte police).
+- **Armoire** : E → accès par métier, la porte s'ouvre ; `1-6` choisir le logement, `#` prendre/déposer l'arme en main, `*` scanner l'arme.
+- Géométrie unique : `shared/devices.json` (lu par Blender **et** par le Lua). Rebuild : `tools/build_stream.sh` (Blender → Sollumz → CodeWalker.Core).
+- Si les armes apparaissent couchées : ajuster `weaponRot` dans `shared/devices.json`.
 - Téléport de test : `/tpcfx coffre|boissons|armurerie`.

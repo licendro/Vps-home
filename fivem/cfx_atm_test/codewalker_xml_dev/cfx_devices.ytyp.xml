@@ -1,0 +1,459 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CMapTypes>
+  <extensions/>
+  <archetypes>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="150.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.350000" y="-0.334000" z="0.000000"/>
+      <bbMax x="0.350000" y="0.310000" z="1.050000"/>
+      <bsCentre x="0.000000" y="-0.012000" z="0.525000"/>
+      <bsRadius value="0.708385"/>
+      <hdTextureDist value="10.00000000"/>
+      <name>prop_cfx_safe</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_safe</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="150.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="0.005000" y="-0.013500" z="0.005000"/>
+      <bbMax x="0.615000" y="0.095000" z="0.925000"/>
+      <bsCentre x="0.310000" y="0.040750" z="0.465000"/>
+      <bsRadius value="0.554588"/>
+      <hdTextureDist value="10.00000000"/>
+      <name>prop_cfx_safe_door</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_safe_door</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.126253" y="-0.044000" z="-0.080500"/>
+      <bbMax x="0.126253" y="-0.006000" z="0.143000"/>
+      <bsCentre x="0.000000" y="-0.025000" z="0.031250"/>
+      <bsRadius value="0.169673"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_safe_wheel</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_safe_wheel</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.070000" y="-0.039000" z="0.000000"/>
+      <bbMax x="0.070000" y="0.000000" z="0.220000"/>
+      <bsCentre x="0.000000" y="-0.019500" z="0.110000"/>
+      <bsRadius value="0.131834"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_keypad</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_keypad</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="150.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.460000" y="-0.441000" z="0.000000"/>
+      <bbMax x="0.460000" y="0.400000" z="1.950000"/>
+      <bsCentre x="0.000000" y="-0.020500" z="0.975000"/>
+      <bsRadius value="1.157171"/>
+      <hdTextureDist value="10.00000000"/>
+      <name>prop_cfx_vend</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_vend</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="0.000000" y="-0.002000" z="-0.220000"/>
+      <bbMax x="0.500000" y="0.014000" z="0.000000"/>
+      <bsCentre x="0.250000" y="0.006000" z="-0.110000"/>
+      <bsRadius value="0.273247"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_vend_flap</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_vend_flap</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="150.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.550000" y="-0.269000" z="0.000000"/>
+      <bbMax x="0.550000" y="0.250000" z="1.950000"/>
+      <bsCentre x="0.000000" y="-0.009500" z="0.975000"/>
+      <bsRadius value="1.149115"/>
+      <hdTextureDist value="10.00000000"/>
+      <name>prop_cfx_rack</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_rack</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="150.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.012000" y="-0.035000" z="0.000000"/>
+      <bbMax x="0.830000" y="0.030000" z="1.830000"/>
+      <bsCentre x="0.409000" y="-0.002500" z="0.915000"/>
+      <bsRadius value="1.007731"/>
+      <hdTextureDist value="10.00000000"/>
+      <name>prop_cfx_rack_door</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_rack_door</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_0</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_0</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_1</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_1</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_2</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_2</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_3</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_3</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_4</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_4</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_5</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_5</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_6</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_6</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_7</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_7</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_8</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_8</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_9</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_9</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_star</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_star</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_hash</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_hash</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_a</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_a</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_b</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_b</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_c</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_c</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_clr</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_clr</assetName>
+      <extensions/>
+    </Item>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="30.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.013000" y="-0.011200" z="-0.013000"/>
+      <bbMax x="0.013000" y="0.000000" z="0.013000"/>
+      <bsCentre x="0.000000" y="-0.005600" z="0.000000"/>
+      <bsRadius value="0.019219"/>
+      <hdTextureDist value="5.00000000"/>
+      <name>prop_cfx_key_ok</name>
+      <textureDictionary>cfx_devices</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_cfx_key_ok</assetName>
+      <extensions/>
+    </Item>
+  </archetypes>
+  <name>cfx_devices</name>
+  <dependencies/>
+  <compositeEntityTypes/>
+</CMapTypes>

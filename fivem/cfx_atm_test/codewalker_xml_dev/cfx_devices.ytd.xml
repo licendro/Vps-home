@@ -1,0 +1,355 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<TextureDictionary>
+  <Item>
+    <Name>cfx_black_plastic_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_black_plastic_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_brass_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_brass_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_can0_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="256" />
+    <Height value="128" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_can0_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_can1_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="256" />
+    <Height value="128" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_can1_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_can2_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="256" />
+    <Height value="128" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_can2_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_can3_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="256" />
+    <Height value="128" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_can3_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_cavity_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_cavity_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_chrome_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_chrome_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_felt_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="512" />
+    <Height value="512" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_felt_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_foam_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="512" />
+    <Height value="512" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_foam_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_foam_n</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="512" />
+    <Height value="512" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_foam_n.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_glass_a</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="16" />
+    <Height value="16" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_glass_a.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_gloss_black_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_gloss_black_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_inner_light_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_inner_light_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_keypad_scr</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="416" />
+    <Height value="160" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_keypad_scr.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_keys_atlas</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="640" />
+    <Height value="640" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_keys_atlas.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_led_green_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_led_green_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_led_red_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_led_red_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_paint_n</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="512" />
+    <Height value="512" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_paint_n.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_rack_paint_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="512" />
+    <Height value="512" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_rack_paint_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_rack_scr</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="544" />
+    <Height value="352" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_rack_scr.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_rack_stripe</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="512" />
+    <Height value="96" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_rack_stripe.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_rubber_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_rubber_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_safe_paint_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="512" />
+    <Height value="512" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_safe_paint_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_safe_plate</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="512" />
+    <Height value="112" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_safe_plate.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_safe_scr</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="512" />
+    <Height value="192" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_safe_scr.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_steel_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="512" />
+    <Height value="512" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_steel_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_steel_n</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="512" />
+    <Height value="512" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_steel_n.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_vend_paint_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="512" />
+    <Height value="512" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_vend_paint_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_vend_scr</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="640" />
+    <Height value="336" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_vend_scr.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_vend_sign</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="1024" />
+    <Height value="112" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_vend_sign.dds</FileName>
+  </Item>
+  <Item>
+    <Name>cfx_white_plastic_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>cfx_white_plastic_d.dds</FileName>
+  </Item>
+</TextureDictionary>

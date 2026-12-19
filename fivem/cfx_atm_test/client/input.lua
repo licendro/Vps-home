@@ -4,7 +4,7 @@
 -- polygones SVG cliquables exactement par-dessus la touche, quelle que soit la resolution.
 
 Layout = { data = json.decode(LoadResourceFile(GetCurrentResourceName(), 'shared/layout.json')) }
-Input = { open = false, entity = nil, enabled = {}, onClick = nil, lastPayload = nil }
+Input = { open = false, entity = nil, enabled = {}, onClick = nil, lastPayload = nil, zonesFn = nil }
 
 local rad, sin, cos = math.rad, math.sin, math.cos
 
@@ -38,6 +38,7 @@ local function project(pos)
 end
 
 local function buildPayload(entity)
+    if Input.zonesFn then return Input.zonesFn() end -- appareils (client/devices.lua) : zones fournies par l'appelant
     local zones = {}
     for _, b in ipairs(Layout.data.buttons) do
         if b.kind ~= 'blank' then
@@ -63,8 +64,8 @@ function Input.SetEnabled(ids)
     Input.lastPayload = nil -- force le renvoi
 end
 
-function Input.Open(entity, onClick)
-    Input.open, Input.entity, Input.onClick = true, entity, onClick
+function Input.Open(entity, onClick, zonesFn)
+    Input.open, Input.entity, Input.onClick, Input.zonesFn = true, entity, onClick, zonesFn
     SetNuiFocus(true, true)
     SendNUIMessage({ action = 'open' })
 
@@ -83,7 +84,7 @@ end
 
 function Input.Close()
     if not Input.open then return end
-    Input.open, Input.entity, Input.onClick, Input.lastPayload = false, nil, nil, nil
+    Input.open, Input.entity, Input.onClick, Input.lastPayload, Input.zonesFn = false, nil, nil, nil, nil
     SendNUIMessage({ action = 'close' })
     SetNuiFocus(false, false)
 end

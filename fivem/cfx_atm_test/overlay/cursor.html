@@ -36,7 +36,7 @@
   <svg id="zones" viewBox="0 0 1 1" preserveAspectRatio="none"></svg>
   <div id="fx"></div>
   <div id="flash"></div>
-  <div id="hint">Clic sur le distributeur &nbsp;•&nbsp; Clavier <b>0-9</b> / <b>Entrée</b> / <b>Retour</b> &nbsp;•&nbsp; <b>Échap</b> annuler</div>
+  <div id="hint">Clic sur les touches &nbsp;•&nbsp; Clavier <b>0-9</b> / <b>Entrée</b> / <b>Retour</b> &nbsp;•&nbsp; <b>Échap</b> annuler</div>
 </div>
 <script>
   const RES = typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'cfx_atm_test';
@@ -109,10 +109,10 @@
     else if (e.key.startsWith('Numpad') && /^[0-9]$/.test(e.key.slice(6))) press(e.key.slice(6));
     else if (e.key === 'Enter') press('ENTER');
     else if (e.key === 'Backspace' || e.key === 'Delete') press('CLEAR');
+    else if (/^[a-cA-C]$/.test(e.key)) press(e.key.toUpperCase());
+    else if (e.key === '*' || e.key === '#') press(e.key);
     else if (e.key === 'Escape') post('atm_escape');
   });
 </script>
-<link rel="stylesheet" href="apps.css">
-<script src="apps.js"></script>
 </body>
 </html>

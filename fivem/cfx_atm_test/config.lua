@@ -48,11 +48,8 @@ Config.Debug = false
 ---------------------------------------------------------------------------
 Config.AdminGroups = { admin = true, superadmin = true }   -- groupes ESX qui passent toutes les restrictions
 
--- Camera de mise au point commune : offsets locaux au prop. Si la camera se retrouve
--- derriere un prop, inverser 'front' (-1 = la facade regarde -Y local, 1 = +Y).
+-- Modeles, cameras, touches et ecrans : shared/devices.json (meme fichier que le script Blender).
 Config.Safe = {
-    Model = 'p_v_43_safe_s',            -- coffre-fort GTA
-    KeypadModel = 'prop_ld_keypad_01',  -- digicode mural (portes)
     CodeLength = { min = 4, max = 6 },
     MaxAttempts = 3,
     LockoutSeconds = 60,
@@ -68,21 +65,19 @@ Config.Safe = {
 Config.Safes = {
     {
         id = 'legion_safe', label = 'Coffre de test', kind = 'safe',
-        coords = vector4(198.10, -930.40, 30.69, 145.0), spawn = true, front = -1,
+        coords = vector4(198.10, -930.40, 30.69, 145.0), spawn = true,   -- modele prop_cfx_safe
         defaultCode = '1234', managers = { police = 0 },
     },
     -- Exemple de porte : le digicode est pose au mur (spawn), la porte est une porte existante du jeu.
     -- {
     --     id = 'mrpd_armory_door', label = 'Armurerie LSPD', kind = 'door',
-    --     coords = vector4(x, y, z, h), spawn = true, front = -1, defaultCode = '0911', managers = { police = 3 },
+    --     coords = vector4(x, y, z, h), spawn = true, defaultCode   -- coords = point au mur (prop_cfx_keypad), h = face vers le couloir = '0911', managers = { police = 3 },
     --     door = { model = `v_ilev_arm_secdoor`, coords = vector3(x, y, z) },
     -- },
 }
 
 Config.Vending = {
-    Models = { 'prop_vend_soda_01', 'prop_vend_soda_02', 'prop_vend_water_01', 'prop_vend_snak_01', 'prop_vend_coffe_01' },
-    Spawn = { vector4(192.40, -936.30, 30.69, 145.0) },  -- distributeur de demo (ceux du jeu sont aussi utilisables)
-    Front = -1,
+    Spawn = { vector4(192.40, -936.30, 30.69, 145.0) },  -- modele prop_cfx_vend (stream/), ajoute autant de positions que voulu
     Products = {
         { code = 'A1', item = 'water',   label = 'Eau minerale', price = 4,  max = 12 },
         { code = 'A2', item = 'sprunk',  label = 'Sprunk',       price = 6,  max = 12 },
@@ -100,7 +95,7 @@ Config.Vending = {
 Config.Armories = {
     {
         id = 'legion_rack', label = 'Armurerie de test',
-        coords = vector4(200.60, -936.10, 30.69, 145.0), model = 'prop_mil_crate_01', front = -1,
+        coords = vector4(200.60, -936.10, 30.69, 145.0), -- modele prop_cfx_rack (stream/)
         jobs = { police = 0 },           -- acces : metier = grade minimum
         slots = 6,
     },

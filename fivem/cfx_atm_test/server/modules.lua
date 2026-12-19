@@ -116,6 +116,12 @@ local function unlock(src, s)
     end
     stashAuth[src] = stashAuth[src] or {}
     stashAuth[src]['cfx_safe_' .. s.id] = now() + 15
+    -- porte du coffre ouverte pour tout le monde (animation synchronisee), refermee apres le delai
+    local token = math.abs(GlobalState['cfx_safe_open_' .. s.id] or 0) + 1
+    GlobalState['cfx_safe_open_' .. s.id] = token
+    SetTimeout((Config.Safe.DoorOpenSeconds + 12) * 1000, function()
+        if GlobalState['cfx_safe_open_' .. s.id] == token then GlobalState['cfx_safe_open_' .. s.id] = -token end
+    end)
     return { ok = true, kind = 'safe', stash = 'cfx_safe_' .. s.id }
 end
 

@@ -15,6 +15,7 @@ client_scripts {
     'client/dui.lua',
     'client/input.lua',
     'client/main.lua',
+    'client/devices.lua',
     'client/modules.lua',
 }
 
@@ -28,9 +29,9 @@ ui_page 'overlay/cursor.html'
 
 files {
     'shared/layout.json',
+    'shared/devices.json',
+    'web/device.html',
     'overlay/cursor.html',
-    'overlay/apps.js',
-    'overlay/apps.css',
     'web/index.html',
     'web/style.css',
     'web/app.js',
@@ -39,3 +40,4 @@ files {
 
 -- Le prop custom (genere depuis tools/blender, exporte avec Sollumz -> CodeWalker)
 data_file 'DLC_ITYP_REQUEST' 'stream/prop_atm_ncr.ytyp'
+data_file 'DLC_ITYP_REQUEST' 'stream/cfx_devices.ytyp'   -- coffre, digicode, distributeur, armoire, touches

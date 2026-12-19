@@ -1,0 +1,58 @@
+{
+  "_doc": "Geometrie partagee Blender <-> Lua (metres, repere du prop : X droite, -Y vers le joueur, Z haut). Les touches sont des props separes attaches a leur piece ; 'y' = face avant de la piece ou la touche est posee.",
+  "txd": "cfx_devices",
+  "key": { "size": 0.026, "depth": 0.011, "press": 0.0045 },
+  "keyModels": { "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9",
+                 "*": "star", "#": "hash", "A": "a", "B": "b", "C": "c", "CLR": "clr", "OK": "ok" },
+
+  "safe": {
+    "body": "prop_cfx_safe",
+    "parts": {
+      "door":  { "model": "prop_cfx_safe_door",  "parent": "body", "offset": [-0.29, -0.31, 0.06], "axis": "z", "open": -105 },
+      "wheel": { "model": "prop_cfx_safe_wheel", "parent": "door", "offset": [0.20, 0.0, 0.47], "axis": "y", "open": 300 }
+    },
+    "screen": { "part": "door", "txn": "cfx_safe_scr", "rect": [0.43, 0.775, 0.15, 0.056], "y": -0.010, "px": [512, 192] },
+    "keypad": { "part": "door", "x": 0.43, "y": -0.010, "z": 0.665, "pitch": 0.036,
+                "rows": [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["*", "0", "#"]] },
+    "camera": { "pos": [0.14, -0.78, 0.86], "target": [0.14, -0.31, 0.70], "fov": 40 },
+    "prompt": [0.0, -0.42, 0.75]
+  },
+
+  "keypad": {
+    "body": "prop_cfx_keypad",
+    "parts": {},
+    "screen": { "part": "body", "txn": "cfx_keypad_scr", "rect": [0.0, 0.178, 0.104, 0.040], "y": -0.036, "px": [416, 160] },
+    "keypad": { "part": "body", "x": 0.0, "y": -0.036, "z": 0.133, "pitch": 0.031,
+                "rows": [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["*", "0", "#"]] },
+    "camera": { "pos": [0.0, -0.42, 0.16], "target": [0.0, -0.03, 0.12], "fov": 40 },
+    "prompt": [0.0, -0.15, 0.12]
+  },
+
+  "vend": {
+    "body": "prop_cfx_vend",
+    "parts": {
+      "flap": { "model": "prop_cfx_vend_flap", "parent": "body", "offset": [-0.40, -0.40, 0.40], "axis": "x", "open": 65 }
+    },
+    "screen": { "part": "body", "txn": "cfx_vend_scr", "rect": [0.30, 1.455, 0.20, 0.105], "y": -0.420, "px": [640, 336] },
+    "keypad": { "part": "body", "x": 0.30, "y": -0.420, "z": 1.330, "pitch": 0.040,
+                "rows": [["A", "B", "C"], ["1", "2", "3"], ["4", "5", "6"], ["CLR", "0", "OK"]] },
+    "shelves": { "z": [1.52, 1.22, 0.92, 0.62], "x": [-0.36, -0.22, -0.08, 0.06], "y": -0.30, "rows": ["A", "B", "C", "D"] },
+    "tray": [-0.15, -0.31, 0.22],
+    "camera": { "pos": [0.20, -1.22, 1.50], "target": [0.12, -0.40, 1.18], "fov": 50 },
+    "prompt": [0.30, -0.55, 1.10]
+  },
+
+  "rack": {
+    "body": "prop_cfx_rack",
+    "parts": {
+      "door": { "model": "prop_cfx_rack_door", "parent": "body", "offset": [-0.535, -0.25, 0.06], "axis": "z", "open": -100 }
+    },
+    "screen": { "part": "body", "txn": "cfx_rack_scr", "rect": [0.425, 1.42, 0.17, 0.11], "y": -0.258, "px": [544, 352] },
+    "keypad": { "part": "body", "x": 0.425, "y": -0.258, "z": 1.28, "pitch": 0.038,
+                "rows": [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["*", "0", "#"]] },
+    "slots": { "x": [-0.445, -0.31, -0.175, -0.04, 0.095, 0.23], "y": 0.06, "z": 0.95 },
+    "weaponRot": [0.0, -90.0, 0.0],
+    "camera": { "pos": [0.05, -1.62, 1.38], "target": [0.0, -0.25, 1.02], "fov": 55 },
+    "prompt": [0.42, -0.40, 1.30]
+  }
+}

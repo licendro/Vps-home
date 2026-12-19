@@ -1,47 +1,15 @@
--- Coffres / portes a code, distributeurs de boissons, armurerie (cote client).
--- Interaction : cfx_world_prompt (pastilles [E]/[G]/[H]) ou ox_target en secours.
--- Ecrans : panneaux de l'overlay NUI (overlay/apps.js), camera de mise au point sur le prop.
+-- Coffres / portes a code, distributeurs de boissons, armoires d'armurerie : vrais props animes (client/devices.lua).
+-- Pas de panneau d'interface : on clique sur les touches 3D, l'ecran DUI de l'appareil affiche tout,
+-- les portes / volants / trappes bougent et sont synchronises entre joueurs (GlobalState).
 
 local inv = exports.ox_inventory
+local Mods = { prompts = {}, busy = false, safes = {}, vends = {}, racks = {} }
 
----------------------------------------------------------------------------
--- outils communs
----------------------------------------------------------------------------
-local Mods = { props = {}, prompts = {}, busy = false }
-
-local function notify(msg, typ) lib.notify({ title = 'Distributeur / securite', description = msg, type = typ or 'inform' }) end
-
-local function loadModel(name)
-    local hash = type(name) == 'number' and name or joaat(name)
-    if not IsModelInCdimage(hash) then return nil end
-    RequestModel(hash)
-    local t = GetGameTimer() + 5000
-    while not HasModelLoaded(hash) and GetGameTimer() < t do Wait(0) end
-    return HasModelLoaded(hash) and hash or nil
-end
-
-local function spawnProp(model, c)
-    local hash = loadModel(model)
-    if not hash then print(('^3[cfx_atm_test] modele %s introuvable^0'):format(model)) return nil end
-    local obj = CreateObjectNoOffset(hash, c.x, c.y, c.z, false, false, false)
-    SetEntityHeading(obj, c.w)
-    PlaceObjectOnGroundProperly(obj)
-    FreezeEntityPosition(obj, true)
-    SetEntityInvincible(obj, true)
-    SetModelAsNoLongerNeeded(hash)
-    Mods.props[#Mods.props + 1] = obj
-    return obj
-end
-
--- hauteur utile du prop (centre de la facade) pour la pastille et la camera
-local function propCenter(obj)
-    local mn, mx = GetModelDimensions(GetEntityModel(obj))
-    return vector3(0.0, 0.0, (mn.z + mx.z) / 2), mx.z - mn.z
-end
-
+local function notify(msg, typ) lib.notify({ title = 'Securite / distributeurs', description = msg, type = typ or 'inform' }) end
 local function usePrompt() return GetResourceState('cfx_world_prompt') == 'started' end
+local function sound(name, set) PlaySoundFrontend(-1, name, set, true) end
+local function vec(t) return vector3(t[1], t[2], t[3]) end
 
--- options = { { key='E', label=..., onSelect=fn, canInteract=fn }, ... }
 local function addPrompt(key, obj, offset, options, dist)
     if usePrompt() then
         Mods.prompts[key] = exports['cfx_world_prompt']:register({
@@ -51,8 +19,8 @@ local function addPrompt(key, obj, offset, options, dist)
     elseif GetResourceState('ox_target') == 'started' then
         local opts = {}
         for i, o in ipairs(options) do
-            opts[i] = { name = key .. '_' .. i, label = o.label, icon = 'fa-solid fa-hand',
-                distance = dist or 1.8, canInteract = function() return not Mods.busy and (not o.canInteract or o.canInteract()) end,
+            opts[i] = { name = key .. '_' .. i, label = o.label, icon = 'fa-solid fa-hand', distance = dist or 1.8,
+                canInteract = function() return not Mods.busy and (not o.canInteract or o.canInteract()) end,
                 onSelect = function() o.onSelect() end }
         end
         exports.ox_target:addLocalEntity(obj, opts)
@@ -60,199 +28,338 @@ local function addPrompt(key, obj, offset, options, dist)
     end
 end
 
--- camera de mise au point devant le prop (front = -1 : facade vers -Y local)
-local Focus = {}
-function Focus.open(obj, front, dist, height)
-    local center, h = propCenter(obj)
-    local z = height or (center.z + h * 0.15)
-    local pos = GetOffsetFromEntityInWorldCoords(obj, 0.0, front * (dist or 1.1), z + 0.15)
-    local tgt = GetOffsetFromEntityInWorldCoords(obj, 0.0, 0.0, z)
-    Focus.cam = CreateCamWithParams('DEFAULT_SCRIPTED_CAMERA', pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, 50.0, false, 0)
-    PointCamAtCoord(Focus.cam, tgt.x, tgt.y, tgt.z)
-    SetCamActive(Focus.cam, true)
-    RenderScriptCams(true, true, 500, true, true)
-    FreezeEntityPosition(PlayerPedId(), true)
-end
-function Focus.close()
-    if not Focus.cam then return end
-    RenderScriptCams(false, true, 500, true, true)
-    DestroyCam(Focus.cam, false)
-    Focus.cam = nil
-    FreezeEntityPosition(PlayerPedId(), false)
-end
-
-local function faceEntity(obj)
-    local ped = PlayerPedId()
-    TaskTurnPedToFaceEntity(ped, obj, 600)
-    Wait(600)
-end
-
----------------------------------------------------------------------------
--- pont NUI : un panneau a la fois
----------------------------------------------------------------------------
-local App = { name = nil, handlers = nil, onClose = nil }
-
-function App.open(name, data, handlers, onClose)
-    App.name, App.handlers, App.onClose = name, handlers or {}, onClose
-    Mods.busy = true
-    SetNuiFocus(true, true)
-    SendNUIMessage({ app = name, action = 'open', data = data })
-end
-
-function App.update(data) if App.name then SendNUIMessage({ app = App.name, action = 'update', data = data }) end end
-
-function App.close()
-    if not App.name then return end
-    SendNUIMessage({ app = App.name, action = 'close' })
-    SetNuiFocus(false, false)
-    local cb = App.onClose
-    App.name, App.handlers, App.onClose = nil, nil, nil
-    Focus.close()
-    ClearPedTasks(PlayerPedId())
-    Mods.busy = false
-    if cb then cb() end
-end
-
-RegisterNUICallback('app_action', function(d, cb)
-    cb('ok')
-    local h = App.handlers and App.handlers[d.action]
-    if h then CreateThread(function() h(d.data or {}) end) end
-end)
-RegisterNUICallback('app_close', function(_, cb) cb('ok'); App.close() end)
-
 local function anim(dict, name, flag, dur)
     lib.requestAnimDict(dict)
     TaskPlayAnim(PlayerPedId(), dict, name, 4.0, -4.0, dur or -1, flag or 49, 0.0, false, false, false)
 end
 
----------------------------------------------------------------------------
--- COFFRES / PORTES A CODE
----------------------------------------------------------------------------
-local function openKeypad(s, obj, mode)
-    local info = lib.callback.await('cfx:safe:info', false, s.id)
-    if not info then return end
-    faceEntity(obj)
-    anim('anim@heists@keypad@', 'idle_a', 49)
-    Focus.open(obj, s.front or -1, s.kind == 'door' and 0.6 or 1.0)
-    App.open('keypad', { title = s.label, mode = mode, worn = info.worn, lockedFor = info.lockedFor,
-                         min = Config.Safe.CodeLength.min, max = Config.Safe.CodeLength.max }, {
-        submit = function(d)
-            if mode == 'change' then
-                local ok = lib.callback.await('cfx:safe:change', false, s.id, d.code)
-                App.update({ result = ok and 'changed' or 'denied' })
-                if ok then SetTimeout(1200, App.close) end
-                return
-            end
-            local r = lib.callback.await('cfx:safe:try', false, s.id, d.code)
-            if r.ok then
-                App.update({ result = 'open' })
-                Wait(900)
-                App.close()
-                if r.kind == 'safe' then inv:openInventory('stash', r.stash)
-                else notify('Porte deverrouillee', 'success') end
-            elseif r.locked then
-                App.update({ result = 'locked', seconds = r.locked })
-            else
-                App.update({ result = 'denied', left = r.left })
-            end
-        end,
-    })
+local function face(obj)
+    TaskTurnPedToFaceEntity(PlayerPedId(), obj, 500); Wait(500)
 end
 
-local function crack(s, obj)
+local function merge(d, extra)
+    if extra then for k, v in pairs(extra) do d[k] = v end end
+    return d
+end
+
+-- session commune : occupe le joueur, a la fermeture l'ecran repasse en veille
+local function startSession(inst, onKey, onClose)
+    Mods.busy = true
+    Dev.session.open(inst, onKey, function()
+        Mods.busy = false
+        Dev.outline(inst, nil)
+        SetTimeout(1500, function() if not Dev.session.inst then Dev.show(inst.t, nil) end end)
+        if onClose then onClose() end
+    end)
+end
+
+---------------------------------------------------------------------------
+-- COFFRES / DIGICODES
+---------------------------------------------------------------------------
+local function lockedScreen(inst, s, seconds)
+    CreateThread(function()
+        for left = seconds, 1, -1 do
+            if Dev.session.inst ~= inst then return end
+            Dev.show(inst.t, { title = s.label, big = 'BLOQUE', sub = left .. ' s', tone = 'err', blink = true })
+            Wait(1000)
+        end
+        if Dev.session.inst == inst then
+            Dev.show(inst.t, { title = s.label, dots = 0, max = Config.Safe.CodeLength.max, sub = 'CODE + #' })
+        end
+    end)
+end
+
+local function codeSession(s, inst, mode)
+    local info = lib.callback.await('cfx:safe:info', false, s.id)
+    if not info then return end
+    local min, max = Config.Safe.CodeLength.min, Config.Safe.CodeLength.max
+    local code, step, first = '', mode == 'change' and 'new' or 'enter', nil
+    local SUB = { enter = 'CODE + #', new = 'NOUVEAU CODE + #', confirm = 'CONFIRMER + #' }
+    local function screen(extra)
+        Dev.show(inst.t, merge({ title = s.label, dots = #code, max = max, sub = SUB[step] }, extra))
+    end
+    face(inst.body)
+    anim('anim@heists@keypad@', 'idle_a', 49)
+    if info.worn then                              -- luminol : les touches usees ressortent en violet
+        local w = {}
+        for dgt in info.worn:gmatch('%d') do w[dgt] = true end
+        Dev.outline(inst, w)
+    end
+    startSession(inst, function(k)
+        if k == 'ESCAPE' then return end
+        if k:match('^%d$') then
+            if #code < max then code = code .. k end
+            return screen()
+        elseif k == '*' then
+            code = ''
+            return screen()
+        elseif k ~= '#' then return end
+
+        if #code < min then
+            sound('ERROR', 'HUD_FRONTEND_DEFAULT_SOUNDSET')
+            return screen({ big = 'TROP COURT', tone = 'warn' })
+        end
+        if step == 'new' then first, code, step = code, '', 'confirm'; return screen() end
+        if step == 'confirm' then
+            if code ~= first then
+                code, step = '', 'new'
+                sound('ERROR', 'HUD_FRONTEND_DEFAULT_SOUNDSET')
+                return screen({ big = 'DIFFERENT', tone = 'err' })
+            end
+            local ok = lib.callback.await('cfx:safe:change', false, s.id, code)
+            code = ''
+            Dev.show(inst.t, { title = s.label, big = ok and 'ENREGISTRE' or 'REFUSE', tone = ok and 'ok' or 'err' })
+            sound(ok and 'Hack_Success' or 'Hack_Failed', 'DLC_HEIST_BIOLAB_PREP_HACKING_SOUNDS')
+            Wait(1300)
+            return Dev.session.close()
+        end
+
+        Dev.session.locked = true
+        Dev.show(inst.t, { title = s.label, big = '. . .' })
+        local r = lib.callback.await('cfx:safe:try', false, s.id, code)
+        code = ''
+        Dev.session.locked = false
+        if r.ok then
+            sound('Hack_Success', 'DLC_HEIST_BIOLAB_PREP_HACKING_SOUNDS')
+            Dev.show(inst.t, { title = s.label, big = 'OUVERT', tone = 'ok' })
+            Wait(900)
+            Dev.session.close()
+            if r.kind == 'safe' then
+                Wait(2600)                          -- le volant tourne puis la porte s'ouvre (state bag)
+                inv:openInventory('stash', r.stash)
+            else
+                notify('Porte deverrouillee', 'success')
+            end
+        elseif r.locked then
+            sound('Hack_Failed', 'DLC_HEIST_BIOLAB_PREP_HACKING_SOUNDS')
+            lockedScreen(inst, s, r.locked)
+        else
+            sound('Hack_Failed', 'DLC_HEIST_BIOLAB_PREP_HACKING_SOUNDS')
+            ShakeGameplayCam('SMALL_EXPLOSION_SHAKE', 0.04)
+            screen({ big = 'REFUSE', sub = r.left and (r.left .. ' ESSAI(S)') or SUB[step], tone = 'err' })
+        end
+    end)
+    if info.lockedFor and info.lockedFor > 0 then lockedScreen(inst, s, info.lockedFor) else screen() end
+end
+
+local function crackSession(s, inst)
     local c = lib.callback.await('cfx:safe:crackStart', false, s.id)
     if not c then return end
     if c.error == 'item' then return notify('Il te faut : ' .. Config.Safe.CrackItem, 'error') end
-    faceEntity(obj)
+    face(inst.body)
     anim('mini@safe_cracking', 'dial_turn_anti_fast_1', 49)
-    Focus.open(obj, s.front or -1, s.kind == 'door' and 0.6 or 1.0)
-    App.open('crack', { seq = c.seq, show = c.show, time = c.time }, {
-        submit = function(d)
-            local r = lib.callback.await('cfx:safe:crackEnd', false, d.code or '')
-            App.update({ result = r.ok and 'open' or 'fail', broke = r.broke })
-            Wait(1100)
-            App.close()
-            if r.ok and r.kind == 'safe' then inv:openInventory('stash', r.stash)
-            elseif r.ok then notify('Porte forcee', 'success')
-            elseif r.broke then notify(Config.Safe.CrackItem .. ' casse', 'error') end
-        end,
-    })
+    local code, phase, done = '', 'show', false
+    local function finish()
+        if done then return end
+        done = true
+        Dev.session.locked = true
+        local r = lib.callback.await('cfx:safe:crackEnd', false, code)
+        Dev.session.locked = false
+        Dev.show(inst.t, { title = 'CROCHETAGE', big = r.ok and 'OUVERT' or (r.broke and 'OUTIL CASSE' or 'ECHEC'),
+                           tone = r.ok and 'ok' or 'err' })
+        sound(r.ok and 'Hack_Success' or 'Hack_Failed', 'DLC_HEIST_BIOLAB_PREP_HACKING_SOUNDS')
+        Wait(1200)
+        Dev.session.close()
+        if r.ok and r.kind == 'safe' then Wait(2600); inv:openInventory('stash', r.stash)
+        elseif r.ok then notify('Porte forcee', 'success') end
+    end
+    startSession(inst, function(k)
+        if k == 'ESCAPE' or phase ~= 'type' or done then return end
+        if k:match('^%d$') then code = code .. k elseif k == '*' then code = '' elseif k == '#' then return finish() end
+        Dev.show(inst.t, { title = 'CROCHETAGE', dots = #code, max = #c.seq, sub = 'RETAPEZ LA SEQUENCE' })
+        if #code >= #c.seq then finish() end
+    end)
+    local spaced = c.seq:gsub('.', '%0 ')
+    Dev.show(inst.t, { title = 'CROCHETAGE', big = spaced, sub = 'MEMORISEZ', bar = c.show, tone = 'warn' })
+    Wait(c.show)
+    if Dev.session.inst ~= inst then return end
+    phase = 'type'
+    Dev.show(inst.t, { title = 'CROCHETAGE', dots = 0, max = #c.seq, sub = 'RETAPEZ LA SEQUENCE', bar = c.time })
+    SetTimeout(c.time, function() if not done and Dev.session.inst == inst then CreateThread(finish) end end)
 end
 
--- portes du jeu pilotees par GlobalState
+-- porte du coffre : le volant tourne, puis la porte pivote (et l'inverse a la fermeture)
+local function applySafeOpen(inst, value)
+    local open = (value or 0) > 0
+    CreateThread(function()
+        if open then
+            Dev.animate(inst, 'wheel', 1.0, 900); Wait(950)
+            PlaySoundFromEntity(-1, 'Drill_Pin_Break', inst.body, 'DLC_HEIST_FLEECA_SOUNDSET', false, 0)
+            Dev.animate(inst, 'door', 1.0, 1600)
+        else
+            Dev.animate(inst, 'door', 0.0, 1400); Wait(1450)
+            PlaySoundFromEntity(-1, 'Drill_Pin_Break', inst.body, 'DLC_HEIST_FLEECA_SOUNDSET', false, 0)
+            Dev.animate(inst, 'wheel', 0.0, 700)
+        end
+    end)
+end
+
 local doors = {}
 local function applyDoor(id, open)
-    local d = doors[id]
-    if d then DoorSystemSetDoorState(d, open and 0 or 1, false, true) end
+    if doors[id] then DoorSystemSetDoorState(doors[id], open and 0 or 1, false, true) end
 end
 
 local function setupSafes()
     for _, s in ipairs(Config.Safes) do
-        local obj = s.spawn and spawnProp(s.kind == 'door' and Config.Safe.KeypadModel or Config.Safe.Model, s.coords)
-        if obj then
-            local center = propCenter(obj)
-            local opts = {
-                { key = 'E', label = s.kind == 'door' and 'Saisir le code' or 'Ouvrir le coffre', onSelect = function() openKeypad(s, obj, 'enter') end },
-                { key = 'G', label = 'Changer le code', onSelect = function() openKeypad(s, obj, 'change') end },
-                { key = 'H', label = 'Crocheter', onSelect = function() crack(s, obj) end,
+        local t = s.kind == 'door' and 'keypad' or 'safe'
+        local inst = s.spawn ~= false and Dev.spawn(t, s.coords, t == 'safe')
+        if inst then
+            Mods.safes[s.id] = inst
+            addPrompt('cfx_safe_' .. s.id, inst.body, vec(inst.d.prompt), {
+                { key = 'E', label = 'Taper le code', onSelect = function() codeSession(s, inst, 'enter') end },
+                { key = 'G', label = 'Changer le code', onSelect = function() codeSession(s, inst, 'change') end },
+                { key = 'H', label = 'Crocheter', onSelect = function() crackSession(s, inst) end,
                   canInteract = function() return inv:Search('count', Config.Safe.CrackItem) > 0 end },
-            }
-            addPrompt('cfx_safe_' .. s.id, obj, center + vector3(0.0, (s.front or -1) * 0.25, 0.0), opts)
+            }, t == 'keypad' and 1.2 or 1.8)
+            if t == 'safe' then
+                if (GlobalState['cfx_safe_open_' .. s.id] or 0) > 0 then applySafeOpen(inst, 1) end
+                AddStateBagChangeHandler('cfx_safe_open_' .. s.id, 'global', function(_, _, v) applySafeOpen(inst, v) end)
+            end
         end
         if s.kind == 'door' and s.door then
             local h = joaat('cfx_door_' .. s.id)
             AddDoorToSystem(h, s.door.model, s.door.coords.x, s.door.coords.y, s.door.coords.z, false, false, false)
             doors[s.id] = h
             applyDoor(s.id, GlobalState['cfx_door_' .. s.id])
-            AddStateBagChangeHandler('cfx_door_' .. s.id, 'global', function(_, _, value) applyDoor(s.id, value) end)
+            AddStateBagChangeHandler('cfx_door_' .. s.id, 'global', function(_, _, v) applyDoor(s.id, v) end)
         end
     end
 end
 
 ---------------------------------------------------------------------------
--- DISTRIBUTEURS DE BOISSONS
+-- DISTRIBUTEURS
 ---------------------------------------------------------------------------
-local function vendCoords(obj)
-    local c = GetEntityCoords(obj)
-    return vector3(c.x, c.y, c.z)
+local function productList(view, sel)
+    local list = {}
+    for _, p in ipairs(view.products or {}) do
+        list[#list + 1] = { k = p.code, v = p.label, tag = p.stock > 0 and ('$' .. p.price) or 'EPUISE',
+                            dim = p.stock <= 0, sel = p.code == sel }
+    end
+    return list
 end
 
-local function openVending(obj)
-    local coords = vendCoords(obj)
-    local view = lib.callback.await('cfx:vend:get', false, coords)
+-- la canette avance sur sa spirale, tombe dans la baie, la trappe s'ouvre et on la recupere
+local function dropCan(inst, code)
+    local sh, tray = inst.d.shelves, inst.d.tray
+    local row, col = 1, tonumber(code:sub(2, 2)) or 1
+    for i, r in ipairs(sh.rows) do if r == code:sub(1, 1) then row = i end end
+    local x, z0 = sh.x[math.min(col, #sh.x)], sh.z[row] + 0.065
+    local model = Dev.loadModel('prop_ld_can_01')
+    if not model then return end
+    local can = CreateObjectNoOffset(model, 0.0, 0.0, 0.0, false, false, false)
+    SetEntityCollision(can, false, false)
+    local function at(y, z, rx)
+        AttachEntityToEntity(can, inst.body, 0, x, y, z, rx, 0.0, 0.0, false, false, false, false, 2, true)
+    end
+    PlaySoundFromEntity(-1, 'PURCHASE', inst.body, 'HUD_LIQUOR_STORE_SOUNDSET', false, 0)
+    local t0 = GetGameTimer()
+    while GetGameTimer() - t0 < 700 do                -- la spirale pousse la canette
+        at(sh.y - (GetGameTimer() - t0) / 700 * 0.07, z0, 0.0); Wait(0)
+    end
+    t0 = GetGameTimer()
+    local y0, fall = sh.y - 0.07, z0 - tray[3]
+    while true do                                    -- chute (acceleree) + bascule
+        local k = math.min(1.0, (GetGameTimer() - t0) / 420)
+        at(y0 + (tray[2] - y0) * k, z0 - fall * k * k, 90.0 * k)
+        if k >= 1.0 then break end
+        Wait(0)
+    end
+    PlaySoundFromEntity(-1, 'Drill_Pin_Break', inst.body, 'DLC_HEIST_FLEECA_SOUNDSET', false, 0)
+    Wait(350)
+    Dev.animate(inst, 'flap', 1.0, 450); Wait(700)
+    DeleteEntity(can)
+    Dev.animate(inst, 'flap', 0.0, 450)
+end
+
+local function vendSession(v, inst)
+    local view = lib.callback.await('cfx:vend:get', false, v.coords)
     if not view then return end
-    faceEntity(obj)
-    Focus.open(obj, Config.Vending.Front, 1.25)
-    App.open('vending', view, {
-        buy = function(d)
-            local r = lib.callback.await('cfx:vend:buy', false, coords, d.code)
-            if r and r.bought then
-                PlaySoundFrontend(-1, 'PURCHASE', 'HUD_LIQUOR_STORE_SOUNDSET', true)
-                anim('mini@sprunk', 'plyr_buy_drink_pt1', 48, 2200)
+    local sel = ''
+    local function screen(extra)
+        Dev.show('vend', merge({ title = 'Boissons fraiches', big = sel ~= '' and sel or 'CHOISIR',
+                                 sub = 'Lettre + chiffre puis OK  -  $' .. (view.money or 0), list = productList(view, sel) }, extra))
+    end
+    face(inst.body)
+    startSession(inst, function(k)
+        if k == 'ESCAPE' then return end
+        if k:match('^%u$') then sel = k
+        elseif k:match('^%d$') then if #sel == 1 then sel = sel .. k end
+        elseif k == 'CLR' then sel = ''
+        elseif k == 'OK' then
+            if #sel ~= 2 then return screen({ big = 'CODE ?', tone = 'warn' }) end
+            Dev.session.locked = true
+            local r = lib.callback.await('cfx:vend:buy', false, v.coords, sel)
+            Dev.session.locked = false
+            if not r or r.error then
+                sound('ERROR', 'HUD_FRONTEND_DEFAULT_SOUNDSET')
+                return screen({ big = r and r.error or 'ERREUR', tone = 'err' })
             end
-            App.update(r)
-        end,
-        restock = function() App.update(lib.callback.await('cfx:vend:restock', false, coords)) end,
-        collect = function() App.update(lib.callback.await('cfx:vend:collect', false, coords)) end,
-    })
+            view = r
+            local code = sel
+            sel = ''
+            screen({ big = 'MERCI !', sub = (r.bought or '') .. ' - servez-vous', tone = 'ok' })
+            anim('mini@sprunk', 'plyr_buy_drink_pt1', 48, 2200)
+            return dropCan(inst, code)
+        end
+        screen()
+    end)
+    screen()
 end
 
-local function forceVending(obj)
-    local coords = vendCoords(obj)
-    local r = lib.callback.await('cfx:vend:forceStart', false, coords)
+local function serviceSession(v, inst)
+    local view = lib.callback.await('cfx:vend:get', false, v.coords)
+    if not view then return end
+    face(inst.body)
+    local function screen(extra)
+        Dev.show('vend', merge({ title = 'Mode service', big = 'Caisse $' .. (view.cash or 0),
+                                 sub = '1 Recharger  -  2 Vider la caisse', list = productList(view) }, extra))
+    end
+    startSession(inst, function(k)
+        if k == 'ESCAPE' or not view.canManage then return end
+        local cb = (k == '1' and 'cfx:vend:restock') or (k == '2' and 'cfx:vend:collect')
+        if not cb then return end
+        local r = lib.callback.await(cb, false, v.coords)
+        if r and not r.error then view = r end
+        screen({ sub = r and (r.error or r.info) or 'ERREUR', tone = (not r or r.error) and 'err' or 'ok' })
+    end)
+    if not view.canManage then
+        screen({ big = 'ACCES REFUSE', sub = 'Reserve au gerant', tone = 'err' })
+        Wait(1500)
+        return Dev.session.close()
+    end
+    screen()
+end
+
+local function forceVend(v, inst)
+    local r = lib.callback.await('cfx:vend:forceStart', false, v.coords)
     if r.error then return notify(r.error, 'error') end
     Mods.busy = true
-    faceEntity(obj)
+    face(inst.body)
+    local rattle = true
+    CreateThread(function()                         -- la trappe force et claque
+        while rattle do
+            Dev.animate(inst, 'flap', 0.25 + math.random() * 0.25, 160); Wait(220)
+            Dev.animate(inst, 'flap', 0.05, 160); Wait(260)
+        end
+    end)
+    Dev.show('vend', { title = 'ALARME', big = 'EFFRACTION', tone = 'err', blink = true })
     local done = lib.progressCircle({
-        duration = r.seconds * 1000, label = 'Forcer la trappe…', position = 'bottom', useWhileDead = false,
+        duration = r.seconds * 1000, label = 'Forcer la trappe...', position = 'bottom', useWhileDead = false,
         canCancel = true, disable = { move = true, car = true, combat = true },
         anim = { dict = 'missheistfbi3b_ig7', clip = 'lift_fibagent_loop' },
     })
+    rattle = false
     Mods.busy = false
-    if not done then return notify('Interrompu', 'error') end
+    Wait(500)
+    if not done then
+        Dev.animate(inst, 'flap', 0.0, 300); Dev.show('vend', nil)
+        return notify('Interrompu', 'error')
+    end
+    Dev.animate(inst, 'flap', 1.0, 250)
     local e = lib.callback.await('cfx:vend:forceEnd', false)
+    SetTimeout(4000, function() Dev.animate(inst, 'flap', 0.0, 500); Dev.show('vend', nil) end)
     if e.error then return notify(e.error, 'error') end
-    notify(e.loot > 0 and ('Tu recuperes $' .. e.loot) or 'La caisse etait vide…', e.loot > 0 and 'success' or 'warning')
+    notify(e.loot > 0 and ('Tu recuperes $' .. e.loot) or 'La caisse etait vide...', e.loot > 0 and 'success' or 'warning')
 end
 
 RegisterNetEvent('cfx:vend:alert', function(coords)
@@ -262,105 +369,121 @@ RegisterNetEvent('cfx:vend:alert', function(coords)
     SetTimeout(90000, function() RemoveBlip(blip) end)
 end)
 
-local vendModels = {}
 local function setupVending()
-    for _, m in ipairs(Config.Vending.Models) do vendModels[joaat(m)] = true end
-    for _, c in ipairs(Config.Vending.Spawn) do spawnProp(Config.Vending.Models[1], c) end
-    -- tous les distributeurs du jeu proches du joueur recoivent leurs pastilles
-    CreateThread(function()
-        while true do
-            local pos = GetEntityCoords(PlayerPedId())
-            for _, obj in ipairs(GetGamePool('CObject')) do
-                local key = 'cfx_vend_' .. obj
-                if not Mods.prompts[key] and vendModels[GetEntityModel(obj)] and #(pos - GetEntityCoords(obj)) < 40.0 then
-                    local center = propCenter(obj)
-                    addPrompt(key, obj, center + vector3(0.0, Config.Vending.Front * 0.45, 0.0), {
-                        { key = 'E', label = 'Acheter', onSelect = function() openVending(obj) end },
-                        { key = 'H', label = 'Forcer la trappe', onSelect = function() forceVending(obj) end,
-                          canInteract = function() return inv:Search('count', Config.Vending.ForceItem) > 0 end },
-                    })
-                end
-            end
-            for key, id in pairs(Mods.prompts) do
-                local obj = tonumber(key:match('^cfx_vend_(%d+)$'))
-                if obj and not DoesEntityExist(obj) then
-                    if usePrompt() then exports['cfx_world_prompt']:remove(id) end
-                    Mods.prompts[key] = nil
-                end
-            end
-            Wait(2500)
+    for i, c in ipairs(Config.Vending.Spawn) do
+        local inst = Dev.spawn('vend', c, true)
+        if inst then
+            local v = { coords = c.xyz }               -- coordonnees de config : meme identifiant pour tous les joueurs
+            Mods.vends[i] = inst
+            addPrompt('cfx_vend_' .. i, inst.body, vec(inst.d.prompt), {
+                { key = 'E', label = 'Acheter', onSelect = function() vendSession(v, inst) end },
+                { key = 'G', label = 'Service', onSelect = function() serviceSession(v, inst) end },
+                { key = 'H', label = 'Forcer la trappe', onSelect = function() forceVend(v, inst) end,
+                  canInteract = function() return inv:Search('count', Config.Vending.ForceItem) > 0 end },
+            })
         end
-    end)
+    end
 end
 
 ---------------------------------------------------------------------------
 -- ARMURERIE
 ---------------------------------------------------------------------------
-local rackObjs, rackWeapons = {}, {}
+local rackWeapons = {}
 
 local function currentWeaponSlot()
     local w = inv:getCurrentWeapon()
     return w and w.slot or nil
 end
 
--- armes visibles sur le dessus de la caisse, une par emplacement
-local function drawRack(a)
-    local obj = rackObjs[a.id]
+-- armes rangees debout dans leurs logements
+local function drawRack(a, inst)
     for _, w in pairs(rackWeapons[a.id] or {}) do if DoesEntityExist(w) then DeleteObject(w) end end
     rackWeapons[a.id] = {}
-    if not obj then return end
-    local mn, mx = GetModelDimensions(GetEntityModel(obj))
     local state = GlobalState['cfx_rack_' .. a.id] or {}
-    for i = 1, a.slots do
+    local sl, rot = inst.d.slots, inst.d.weaponRot
+    for i = 1, math.min(a.slots, #sl.x) do
         local weapon = state[tostring(i)]
         if weapon then
             local hash = joaat(weapon)
             RequestWeaponAsset(hash, 31, 0)
             local t = GetGameTimer() + 3000
             while not HasWeaponAssetLoaded(hash) and GetGameTimer() < t do Wait(0) end
-            local y = mn.y + (mx.y - mn.y) * (i - 0.5) / a.slots
-            local p = GetOffsetFromEntityInWorldCoords(obj, 0.0, y, mx.z + 0.03)
+            local p = GetEntityCoords(inst.body)
             local w = CreateWeaponObject(hash, 0, p.x, p.y, p.z, true, 1.0, 0)
             if w ~= 0 then
-                SetEntityRotation(w, 90.0, 0.0, GetEntityHeading(obj) + 90.0, 2, true)
-                FreezeEntityPosition(w, true)
                 SetEntityCollision(w, false, false)
+                AttachEntityToEntity(w, inst.body, 0, sl.x[i], sl.y, sl.z, rot[1], rot[2], rot[3],
+                    false, false, false, false, 2, true)
                 rackWeapons[a.id][i] = w
             end
         end
     end
 end
 
-local function openArmory(a, obj)
+local function rackScreen(a, view, sel, extra)
+    local list = {}
+    for _, s in ipairs(view.slots or {}) do
+        list[#list + 1] = { k = s.slot, v = s.weapon and s.label or 'libre', tag = s.weapon and (s.serial or 'LIME') or '',
+                            sel = s.slot == sel, dim = not s.weapon }
+    end
+    Dev.show('rack', merge({ title = a.label, big = sel and ('Logement ' .. sel) or ('Choisir 1-' .. a.slots),
+                             sub = '# prendre / deposer   * scanner l\'arme', list = list }, extra))
+end
+
+local function rackSession(a, inst)
     local view = lib.callback.await('cfx:arm:get', false, a.id)
     if not view then return end
-    if view.denied then return notify('Acces refuse', 'error') end
-    faceEntity(obj)
-    Focus.open(obj, a.front or -1, 1.6)
-    App.open('armory', view, {
-        deposit = function(d) App.update(lib.callback.await('cfx:arm:deposit', false, a.id, d.slot, currentWeaponSlot())) end,
-        withdraw = function(d) App.update(lib.callback.await('cfx:arm:withdraw', false, a.id, d.slot)) end,
-        scan = function() App.update({ scan = lib.callback.await('cfx:arm:scan', false, a.id, currentWeaponSlot()) }) end,
-    })
+    face(inst.body)
+    anim('anim@heists@keypad@', 'idle_a', 49)
+    local sel
+    startSession(inst, function(k)
+        if k == 'ESCAPE' or view.denied then return end
+        local n = tonumber(k)
+        if n and n >= 1 and n <= a.slots then sel = n; return rackScreen(a, view, sel) end
+        if k == '*' then
+            local r = lib.callback.await('cfx:arm:scan', false, a.id, currentWeaponSlot())
+            if not r or r.status == 'none' then return rackScreen(a, view, sel, { big = 'AUCUNE ARME', tone = 'warn' }) end
+            local txt = ({ filed = 'NUMERO LIME', declared = 'DECLAREE', unknown = 'NON DECLAREE' })[r.status]
+            return rackScreen(a, view, sel, { big = txt, sub = (r.label or '') .. ' ' .. (r.serial or ''),
+                                             tone = r.status == 'declared' and 'ok' or 'err' })
+        end
+        if k ~= '#' or not sel then return end
+        local filled = false
+        for _, s in ipairs(view.slots or {}) do if s.slot == sel and s.weapon then filled = true end end
+        Dev.session.locked = true
+        local r
+        if filled then r = lib.callback.await('cfx:arm:withdraw', false, a.id, sel)
+        else r = lib.callback.await('cfx:arm:deposit', false, a.id, sel, currentWeaponSlot()) end
+        Dev.session.locked = false
+        if r and not r.error then view = r end
+        sound((r and not r.error) and 'PICK_UP' or 'ERROR', 'HUD_FRONTEND_DEFAULT_SOUNDSET')
+        rackScreen(a, view, sel, (r and r.error) and { big = r.error, tone = 'err' } or nil)
+    end, function()
+        Dev.animate(inst, 'door', 0.0, 1300)
+    end)
+    if view.denied then
+        Dev.show('rack', { title = a.label, big = 'ACCES REFUSE', sub = 'Badge non autorise', tone = 'err' })
+        sound('Hack_Failed', 'DLC_HEIST_BIOLAB_PREP_HACKING_SOUNDS')
+        Wait(1600)
+        return Dev.session.close()
+    end
+    sound('Hack_Success', 'DLC_HEIST_BIOLAB_PREP_HACKING_SOUNDS')
+    Dev.animate(inst, 'door', 1.0, 1500)
+    rackScreen(a, view, sel)
 end
 
 local function setupArmories()
     for _, a in ipairs(Config.Armories) do
-        local obj = spawnProp(a.model, a.coords)
-        if obj then
-            rackObjs[a.id] = obj
-            local center = propCenter(obj)
-            addPrompt('cfx_arm_' .. a.id, obj, center + vector3(0.0, 0.0, 0.35), {
-                { key = 'E', label = 'Ouvrir l\'armurerie', onSelect = function() openArmory(a, obj) end },
-                { key = 'G', label = 'Verifier l\'arme en main', onSelect = function()
-                    local r = lib.callback.await('cfx:arm:scan', false, a.id, currentWeaponSlot())
-                    if not r or r.status == 'none' then return notify('Aucune arme en main', 'error') end
-                    local txt = ({ filed = 'NUMERO LIME', declared = 'Declaree', unknown = 'Non declaree' })[r.status]
-                    notify(('%s — %s %s'):format(r.label, r.serial or '', txt), r.status == 'declared' and 'success' or 'warning')
-                end },
+        local inst = Dev.spawn('rack', a.coords, true)
+        if inst then
+            Mods.racks[a.id] = inst
+            addPrompt('cfx_arm_' .. a.id, inst.body, vec(inst.d.prompt), {
+                { key = 'E', label = 'Ouvrir l\'armoire', onSelect = function() rackSession(a, inst) end },
             }, 2.0)
-            drawRack(a)
-            AddStateBagChangeHandler('cfx_rack_' .. a.id, 'global', function() SetTimeout(0, function() drawRack(a) end) end)
+            CreateThread(function() drawRack(a, inst) end)
+            AddStateBagChangeHandler('cfx_rack_' .. a.id, 'global', function()
+                SetTimeout(0, function() drawRack(a, inst) end)
+            end)
         end
     end
 end
@@ -370,7 +493,7 @@ end
 ---------------------------------------------------------------------------
 CreateThread(function()
     if GetResourceState('ox_lib') ~= 'started' or GetResourceState('ox_inventory') ~= 'started' then
-        return print('^1[cfx_atm_test] modules desactives : ox_lib et ox_inventory requis^0')
+        return print('^1[cfx_atm_test] appareils desactives : ox_lib et ox_inventory requis^0')
     end
     local t = GetGameTimer() + 10000
     while GetResourceState('cfx_world_prompt') == 'starting' or
@@ -390,18 +513,15 @@ RegisterCommand('tpcfx', function(_, args)
     if not c then return notify('Usage : /tpcfx coffre | boissons | armurerie (et /tpatm pour l\'ATM)', 'inform') end
     local h = math.rad(c.w)
     DoScreenFadeOut(250); Wait(300)
-    SetEntityCoords(PlayerPedId(), c.x + math.sin(h) * 1.5, c.y - math.cos(h) * 1.5, c.z, false, false, false, false)
+    SetEntityCoords(PlayerPedId(), c.x + math.sin(h) * 1.6, c.y - math.cos(h) * 1.6, c.z, false, false, false, false)
     SetEntityHeading(PlayerPedId(), c.w)
     Wait(300); DoScreenFadeIn(300)
 end, false)
 
 AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() then return end
-    if App.name then App.close() end
-    Focus.close()
-    for _, obj in ipairs(Mods.props) do if DoesEntityExist(obj) then DeleteEntity(obj) end end
     for _, list in pairs(rackWeapons) do for _, w in pairs(list) do if DoesEntityExist(w) then DeleteObject(w) end end end
     if usePrompt() then
-        for key, id in pairs(Mods.prompts) do pcall(function() exports['cfx_world_prompt']:remove(id) end) end
+        for _, id in pairs(Mods.prompts) do pcall(function() exports['cfx_world_prompt']:remove(id) end) end
     end
 end)

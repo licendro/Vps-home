@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>cfx device screen</title>
+<!-- Ecran DUI des appareils (coffre, digicode mural, distributeur, armurerie) : device.html?t=safe|keypad|vend|rack
+     Le Lua envoie { action:'state', data:{ title, big, sub, dots, max, tone, bar, list } } -->
+<style>
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; }
+  body { font-family: "DejaVu Sans Mono", "Courier New", monospace; display: flex; flex-direction: column; box-sizing: border-box; }
+  #title { font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  #big { font-weight: 800; letter-spacing: .08em; white-space: nowrap; }
+  #sub { opacity: .85; white-space: nowrap; overflow: hidden; }
+  #dots { letter-spacing: .35em; }
+  #bar { height: 4%; min-height: 4px; background: rgba(255,255,255,.15); overflow: hidden; display: none; }
+  #bar i { display: block; height: 100%; width: 100%; background: currentColor; }
+  #list { display: grid; gap: 2%; }
+  .it { display: flex; justify-content: space-between; align-items: center; padding: 0 3%; border-radius: 3px; }
+  .it b { font-weight: 800; } .it.sel { outline: 2px solid currentColor; } .it.dim { opacity: .35; }
+  .blink { animation: bl 1s steps(1) infinite; } @keyframes bl { 50% { opacity: 0; } }
+  body::after { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,.10) 0 1px, transparent 1px 3px); }
+
+  /* coffre + digicode : LCD vert retroeclaire */
+  body.safe, body.keypad { background: radial-gradient(ellipse at 40% 30%, #a4d98a, #6fae5c 70%, #4d8a42); color: #0e2a10; padding: 4% 6%; justify-content: center; }
+  body.safe #title, body.keypad #title { font-size: 11vh; opacity: .75; }
+  body.safe #big, body.keypad #big { font-size: 34vh; line-height: 1.05; }
+  body.safe #sub, body.keypad #sub { font-size: 12vh; }
+  body.safe #dots, body.keypad #dots { font-size: 26vh; }
+  .tone-err.safe, .tone-err.keypad { background: radial-gradient(ellipse at 40% 30%, #f2a08f, #c8584a 70%, #973a30) !important; color: #2a0a06 !important; }
+  .tone-ok.safe, .tone-ok.keypad { background: radial-gradient(ellipse at 40% 30%, #b8ffb0, #5fe06a 70%, #2fae3d) !important; }
+  .tone-warn.safe, .tone-warn.keypad { background: radial-gradient(ellipse at 40% 30%, #ffe39a, #e0b24a 70%, #a77a1f) !important; }
+
+  /* distributeur : TFT couleur */
+  body.vend { background: linear-gradient(#0a1624, #050b14); color: #e6f4ff; padding: 3% 4%; }
+  body.vend #title { font: 800 8vh Arial, sans-serif; color: #ffcc33; letter-spacing: .1em; }
+  body.vend #big { font: 800 15vh Arial, sans-serif; margin: 1% 0; }
+  body.vend #sub { font: 600 7vh Arial, sans-serif; color: #8fd3ff; }
+  body.vend #list { grid-template-columns: 1fr 1fr; margin-top: 3%; font: 700 6.4vh Arial, sans-serif; }
+  body.vend .it { background: rgba(255,255,255,.07); height: 11vh; }
+  body.vend .it em { color: #4ade80; font-style: normal; }
+  body.vend.tone-err #big { color: #ff5a4f; } body.vend.tone-ok #big { color: #4ade80; }
+
+  /* armurerie : ambre */
+  body.rack { background: #0b0803; color: #ffb338; padding: 3% 4%; text-shadow: 0 0 6px rgba(255,170,40,.6); }
+  body.rack #title { font-size: 7vh; border-bottom: 2px solid currentColor; padding-bottom: 1%; }
+  body.rack #big { font-size: 11vh; margin: 2% 0 1%; }
+  body.rack #sub { font-size: 6vh; }
+  body.rack #list { grid-template-columns: 1fr; gap: 1%; margin-top: 2%; font-size: 5.6vh; }
+  body.rack .it { height: 8.4vh; }
+  body.rack.tone-err { color: #ff4b3a; } body.rack.tone-ok { color: #6bff8a; }
+</style>
+</head>
+<body>
+  <div id="title"></div>
+  <div id="big"></div>
+  <div id="dots"></div>
+  <div id="sub"></div>
+  <div id="bar"><i></i></div>
+  <div id="list"></div>
+<script>
+  const T = new URLSearchParams(location.search).get('t') || 'safe';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let barTimer;
+
+  const IDLE = {
+    safe:   { title: 'CFX Security', big: 'LOCKED', sub: 'ENTER CODE + #' },
+    keypad: { title: 'Acces', big: 'LOCKED', sub: 'CODE + #' },
+    vend:   { title: 'Boissons fraiches', big: 'CHOISIR', sub: 'Lettre + chiffre puis OK' },
+    rack:   { title: 'Armurerie - acces restreint', big: 'VERROUILLE', sub: 'Badge requis' },
+  };
+
+  function render(d) {
+    d = d || IDLE[T];
+    document.body.className = `${T} tone-${d.tone || 'none'}`;
+    $('title').textContent = d.title ?? '';
+    $('big').textContent = d.big ?? '';
+    $('big').className = d.blink ? 'blink' : '';
+    $('sub').textContent = d.sub ?? '';
+    const max = d.max || 0, n = d.dots ?? -1;
+    $('dots').textContent = n >= 0 ? ('\u25CF'.repeat(n) + '_'.repeat(Math.max(0, max - n))) : '';
+    $('dots').style.display = n >= 0 ? '' : 'none';
+    $('big').style.display = (n >= 0 && !d.big) ? 'none' : '';
+    const bar = $('bar'), fill = bar.firstElementChild;
+    clearTimeout(barTimer);
+    if (d.bar) {
+      bar.style.display = 'block'; fill.style.transition = 'none'; fill.style.width = '100%';
+      void fill.offsetWidth; fill.style.transition = `width ${d.bar}ms linear`; fill.style.width = '0%';
+    } else bar.style.display = 'none';
+    $('list').innerHTML = (d.list || []).map(it =>
+      `<div class="it ${it.sel ? 'sel' : ''} ${it.dim ? 'dim' : ''}"><span><b>${esc(it.k)}</b> ${esc(it.v)}</span><em>${esc(it.tag)}</em></div>`).join('');
+  }
+
+  window.addEventListener('message', e => {
+    let m = e.data;
+    if (typeof m === 'string') { try { m = JSON.parse(m); } catch { return; } }
+    if (m && m.action === 'state') render(m.data);
+  });
+  // apercu hors jeu : device.html?t=vend&demo={json}
+  const demo = new URLSearchParams(location.search).get('demo');
+  render(demo ? JSON.parse(demo) : null);
+</script>
+</body>
+</html>
