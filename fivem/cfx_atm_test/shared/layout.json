@@ -1,0 +1,47 @@
+{
+  "_doc": "Source unique de verite de la geometrie de l'ATM. Lue par client/input.lua (hitboxes, camera, ecran DUI en mode poly) ET par tools/blender/build_atm_ncr.py (modelisation). Unites : metres, repere local du prop : X = droite (vu de face), Y = arriere (la facade regarde -Y), Z = haut, origine au sol au centre. Un 'plane' est defini par une origine et une inclinaison 'tilt' (degres, le haut part vers l'arriere). Un point (u, v) d'un plan = origin + u * X + v * (0, sin(tilt), cos(tilt)). La normale (vers l'utilisateur) = (0, -cos(tilt), sin(tilt)).",
+  "model": "prop_atm_ncr",
+  "planes": {
+    "screen":  { "origin": [0.0, -0.265, 1.330], "tilt": 12 },
+    "console": { "origin": [0.0, -0.395, 1.035], "tilt": 62 }
+  },
+  "screen": { "plane": "screen", "u": 0.0, "v": 0.0, "w": 0.400, "h": 0.200, "px": [1024, 512] },
+  "buttons": [
+    { "id": "L1", "plane": "screen", "u": -0.245, "v":  0.0675, "w": 0.042, "h": 0.030, "kind": "side" },
+    { "id": "L2", "plane": "screen", "u": -0.245, "v":  0.0225, "w": 0.042, "h": 0.030, "kind": "side" },
+    { "id": "L3", "plane": "screen", "u": -0.245, "v": -0.0225, "w": 0.042, "h": 0.030, "kind": "side" },
+    { "id": "L4", "plane": "screen", "u": -0.245, "v": -0.0675, "w": 0.042, "h": 0.030, "kind": "side" },
+    { "id": "R1", "plane": "screen", "u":  0.245, "v":  0.0675, "w": 0.042, "h": 0.030, "kind": "side" },
+    { "id": "R2", "plane": "screen", "u":  0.245, "v":  0.0225, "w": 0.042, "h": 0.030, "kind": "side" },
+    { "id": "R3", "plane": "screen", "u":  0.245, "v": -0.0225, "w": 0.042, "h": 0.030, "kind": "side" },
+    { "id": "R4", "plane": "screen", "u":  0.245, "v": -0.0675, "w": 0.042, "h": 0.030, "kind": "side" },
+
+    { "id": "1", "plane": "console", "u": -0.115, "v":  0.060, "w": 0.036, "h": 0.032, "kind": "digit", "label": "1" },
+    { "id": "2", "plane": "console", "u": -0.070, "v":  0.060, "w": 0.036, "h": 0.032, "kind": "digit", "label": "2" },
+    { "id": "3", "plane": "console", "u": -0.025, "v":  0.060, "w": 0.036, "h": 0.032, "kind": "digit", "label": "3" },
+    { "id": "4", "plane": "console", "u": -0.115, "v":  0.020, "w": 0.036, "h": 0.032, "kind": "digit", "label": "4" },
+    { "id": "5", "plane": "console", "u": -0.070, "v":  0.020, "w": 0.036, "h": 0.032, "kind": "digit", "label": "5" },
+    { "id": "6", "plane": "console", "u": -0.025, "v":  0.020, "w": 0.036, "h": 0.032, "kind": "digit", "label": "6" },
+    { "id": "7", "plane": "console", "u": -0.115, "v": -0.020, "w": 0.036, "h": 0.032, "kind": "digit", "label": "7" },
+    { "id": "8", "plane": "console", "u": -0.070, "v": -0.020, "w": 0.036, "h": 0.032, "kind": "digit", "label": "8" },
+    { "id": "9", "plane": "console", "u": -0.025, "v": -0.020, "w": 0.036, "h": 0.032, "kind": "digit", "label": "9" },
+    { "id": "BLANK1", "plane": "console", "u": -0.115, "v": -0.060, "w": 0.036, "h": 0.032, "kind": "blank" },
+    { "id": "0", "plane": "console", "u": -0.070, "v": -0.060, "w": 0.036, "h": 0.032, "kind": "digit", "label": "0" },
+    { "id": "BLANK2", "plane": "console", "u": -0.025, "v": -0.060, "w": 0.036, "h": 0.032, "kind": "blank" },
+
+    { "id": "CANCEL", "plane": "console", "u": 0.035, "v":  0.060, "w": 0.056, "h": 0.032, "kind": "fn", "label": "CANCEL", "color": [0.78, 0.07, 0.06] },
+    { "id": "CLEAR",  "plane": "console", "u": 0.035, "v":  0.020, "w": 0.056, "h": 0.032, "kind": "fn", "label": "CLEAR",  "color": [0.95, 0.72, 0.05] },
+    { "id": "ENTER",  "plane": "console", "u": 0.035, "v": -0.020, "w": 0.056, "h": 0.032, "kind": "fn", "label": "ENTER",  "color": [0.06, 0.55, 0.22] },
+    { "id": "BLANK3", "plane": "console", "u": 0.035, "v": -0.060, "w": 0.056, "h": 0.032, "kind": "blank" },
+
+    { "id": "card_slot", "plane": "console", "u": 0.185, "v": 0.015, "w": 0.105, "h": 0.080, "kind": "card" }
+  ],
+  "receipt": { "plane": "console", "u": -0.235, "v": 0.010, "w": 0.110, "h": 0.060 },
+  "bones": {
+    "slot_cash":    [0.0, -0.312, 0.860],
+    "slot_receipt": [-0.235, -0.386, 1.040]
+  },
+  "camera":         { "offset": [0.0, -0.92, 1.45], "target": [0.0, -0.32, 1.195], "fov": 50.0 },
+  "surpriseCamera": { "offset": [0.0, -0.64, 1.38], "target": [0.0, -0.265, 1.330], "fov": 40.0 },
+  "ped": { "offset": [0.0, -0.66, 0.0] }
+}

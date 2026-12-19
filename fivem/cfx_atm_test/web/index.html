@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ATM screen</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Ecran 1024x512 plaque sur le modele 3D (DUI). Les libelles lateraux sont alignes
+     sur les 8 boutons physiques (shared/layout.json : v = +/-0.0675, +/-0.0225). -->
+<div id="screen" class="state-welcome">
+  <div class="scanlines"></div>
+
+  <header class="bar">
+    <div class="brand"><span class="logo">◆</span> Self Service Banking</div>
+    <div class="clock" id="clock">--:--</div>
+  </header>
+
+  <!-- libelles des boutons lateraux -->
+  <div class="side left">
+    <div class="slot s1" data-slot="L1"></div><div class="slot s2" data-slot="L2"></div>
+    <div class="slot s3" data-slot="L3"></div><div class="slot s4" data-slot="L4"></div>
+  </div>
+  <div class="side right">
+    <div class="slot s1" data-slot="R1"></div><div class="slot s2" data-slot="R2"></div>
+    <div class="slot s3" data-slot="R3"></div><div class="slot s4" data-slot="R4"></div>
+  </div>
+
+  <main>
+    <!-- WELCOME -->
+    <section class="view v-welcome">
+      <h1>Welcome</h1>
+      <p class="lead">Please insert your card to begin your transaction</p>
+      <div class="card-anim"><div class="card"><div class="chip"></div><div class="stripe"></div></div><div class="arrow">➜</div></div>
+      <p class="small">Contactless &amp; chip cards accepted &nbsp;·&nbsp; 24/7</p>
+    </section>
+
+    <!-- CARD -->
+    <section class="view v-card">
+      <div class="spinner"></div>
+      <h2 id="cardTitle">Reading your card…</h2>
+      <p class="small" id="cardSub">Please wait</p>
+    </section>
+
+    <!-- PIN -->
+    <section class="view v-pin">
+      <h2>Enter your PIN</h2>
+      <div class="dots" id="dots"></div>
+      <p class="small" id="pinHint">Press <b class="k green">ENTER</b> to confirm · <b class="k yellow">CLEAR</b> to correct · <b class="k red">CANCEL</b> to exit</p>
+      <p class="small shield">🔒 Cover the keypad when entering your PIN</p>
+    </section>
+
+    <!-- CHECKING -->
+    <section class="view v-checking">
+      <div class="spinner"></div>
+      <h2>Verifying your PIN…</h2>
+    </section>
+
+    <!-- WRONG PIN -->
+    <section class="view v-wrong">
+      <div class="icon-x">✕</div>
+      <h2>Incorrect PIN — Try again</h2>
+      <p class="small" id="attempts"></p>
+    </section>
+
+    <!-- LOCKED -->
+    <section class="view v-locked">
+      <div class="icon-x">✕</div>
+      <h2>Too many incorrect attempts</h2>
+      <p class="small">Your card will be returned. Please contact your bank.</p>
+    </section>
+
+    <!-- EJECT -->
+    <section class="view v-eject">
+      <div class="card-anim out"><div class="card"><div class="chip"></div><div class="stripe"></div></div></div>
+      <h2>Please take your card</h2>
+      <p class="small">Thank you for banking with us</p>
+    </section>
+
+    <!-- MAMAN SURPRISE -->
+    <section class="view v-surprise">
+      <div class="party-bg"></div>
+      <div class="rain" id="rain"></div>
+      <div class="phone">📱<span class="call">Maman ❤️ appel entrant…</span></div>
+      <div class="kiss">😘</div>
+      <h1 class="maman" id="maman"></h1>
+      <div class="ticker"><span>Pense à ranger ta chambre avant de retirer des sous ! &nbsp;✦&nbsp; Et mets un pull, il fait froid ! &nbsp;✦&nbsp; Tu as mangé ? &nbsp;✦&nbsp;</span></div>
+      <div class="takecard">Prendre ma carte ➜</div>
+    </section>
+  </main>
+
+  <div class="glitch-layer"></div>
+</div>
+
+<audio id="snd-beep" src="sounds/beep.ogg" preload="auto"></audio>
+<audio id="snd-card_in" src="sounds/card_in.ogg" preload="auto"></audio>
+<audio id="snd-card_out" src="sounds/card_out.ogg" preload="auto"></audio>
+<audio id="snd-error" src="sounds/error.ogg" preload="auto"></audio>
+<audio id="snd-surprise" src="sounds/surprise.ogg" preload="auto"></audio>
+<script src="app.js"></script>
+</body>
+</html>

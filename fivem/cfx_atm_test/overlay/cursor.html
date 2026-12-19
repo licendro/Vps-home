@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>ATM overlay</title>
+<style>
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; font-family: "Segoe UI", Arial, sans-serif; user-select: none; }
+  #root { position: fixed; inset: 0; display: none; }
+  #root.open { display: block; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  polygon { fill: transparent; stroke: transparent; stroke-width: 2px; vector-effect: non-scaling-stroke; transition: fill .12s, stroke .12s; }
+  polygon.on { cursor: pointer; }
+  polygon.on:hover { fill: rgba(255,255,255,.10); stroke: rgba(255,255,255,.55); }
+  polygon.on.kind-card { animation: pulse 1.4s ease-in-out infinite; }
+  polygon.on.kind-card:hover { fill: rgba(34,197,94,.22); stroke: #22c55e; }
+  polygon.pressed { fill: rgba(255,255,255,.28) !important; }
+  @keyframes pulse { 0%,100% { stroke: rgba(34,197,94,.0); } 50% { stroke: rgba(34,197,94,.85); } }
+
+  #hint { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px;
+          background: rgba(10,14,12,.62); color: #e5e7eb; font-size: 13px; letter-spacing: .02em; backdrop-filter: blur(4px); }
+  #hint b { color: #4ade80; font-weight: 600; }
+  .vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.45) 100%); }
+
+  /* confettis plein ecran pendant la surprise */
+  #fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .bit { position: absolute; top: -8vh; font-size: 4vh; will-change: transform; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate3d(var(--dx), 115vh, 0) rotate(var(--rot)); } }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  #flash.go { animation: flash .45s ease-out; }
+  @keyframes flash { 0% { opacity: .85; } 100% { opacity: 0; } }
+</style>
+</head>
+<body>
+<div id="root">
+  <div class="vignette"></div>
+  <svg id="zones" viewBox="0 0 1 1" preserveAspectRatio="none"></svg>
+  <div id="fx"></div>
+  <div id="flash"></div>
+  <div id="hint">Clic sur le distributeur &nbsp;•&nbsp; Clavier <b>0-9</b> / <b>Entrée</b> / <b>Retour</b> &nbsp;•&nbsp; <b>Échap</b> annuler</div>
+</div>
+<script>
+  const RES = typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'cfx_atm_test';
+  const root = document.getElementById('root');
+  const svg = document.getElementById('zones');
+  const fx = document.getElementById('fx');
+  const flash = document.getElementById('flash');
+  let fxTimer = null;
+
+  const post = (name, body) => fetch(`https://${RES}/${name}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify(body || {})
+  }).catch(() => {});
+
+  function press(id) {
+    const el = svg.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    if (el) { el.classList.add('pressed'); setTimeout(() => el.classList.remove('pressed'), 120); }
+    post('atm_click', { id });
+  }
+
+  function renderZones(zones) {
+    svg.innerHTML = '';
+    for (const z of zones) {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+      p.setAttribute('points', z.pts.map(([x, y]) => `${x},${y}`).join(' '));
+      p.dataset.id = z.id;
+      p.setAttribute('class', `kind-${z.kind}` + (z.enabled ? ' on' : ''));
+      p.addEventListener('mousedown', e => { e.preventDefault(); press(z.id); });
+      svg.appendChild(p);
+    }
+  }
+
+  function confetti() {
+    const chars = ['❤️','💖','🎉','✨','⭐','🎊','😘','💐','📱','🥳'];
+    const colors = ['#f43f5e','#facc15','#22c55e','#38bdf8','#a855f7','#fb923c'];
+    let n = 0;
+    clearInterval(fxTimer);
+    fxTimer = setInterval(() => {
+      for (let i = 0; i < 6; i++) {
+        const b = document.createElement('div');
+        b.className = 'bit';
+        if (Math.random() < .55) { b.textContent = chars[Math.random() * chars.length | 0]; }
+        else { b.style.width = '1.1vh'; b.style.height = '1.8vh'; b.style.background = colors[Math.random() * colors.length | 0]; b.style.borderRadius = '2px'; }
+        b.style.left = (Math.random() * 100) + 'vw';
+        b.style.setProperty('--dx', ((Math.random() - .5) * 30) + 'vw');
+        b.style.setProperty('--rot', ((Math.random() - .5) * 1440) + 'deg');
+        b.style.animationDuration = (2.6 + Math.random() * 2.4) + 's';
+        fx.appendChild(b);
+        b.addEventListener('animationend', () => b.remove());
+      }
+      if (++n > 40) clearInterval(fxTimer);
+    }, 120);
+  }
+
+  function stopFx() { clearInterval(fxTimer); fx.innerHTML = ''; }
+
+  window.addEventListener('message', e => {
+    const d = e.data || {};
+    switch (d.action) {
+      case 'open': root.classList.add('open'); break;
+      case 'close': root.classList.remove('open'); svg.innerHTML = ''; stopFx(); break;
+      case 'zones': renderZones(d.zones || []); break;
+      case 'surprise': flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go'); confetti(); break;
+      case 'stop_fx': stopFx(); break;
+    }
+  });
+
+  window.addEventListener('keydown', e => {
+    if (!root.classList.contains('open') || e.repeat) return;
+    if (/^[0-9]$/.test(e.key)) press(e.key);
+    else if (e.key.startsWith('Numpad') && /^[0-9]$/.test(e.key.slice(6))) press(e.key.slice(6));
+    else if (e.key === 'Enter') press('ENTER');
+    else if (e.key === 'Backspace' || e.key === 'Delete') press('CLEAR');
+    else if (e.key === 'Escape') post('atm_escape');
+  });
+</script>
+</body>
+</html>
