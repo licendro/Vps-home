@@ -1,0 +1,250 @@
+{
+ "N1": [
+  {
+   "name": "Passerelle d'arrivee & grand atrium d'accueil",
+   "cat": "public",
+   "area": 595
+  },
+  {
+   "name": "Caisses centrales & change",
+   "cat": "cash",
+   "area": 342
+  },
+  {
+   "name": "Coffre-fort & salle de comptage",
+   "cat": "cash",
+   "area": 106
+  },
+  {
+   "name": "Poste de securite d'entree & vestiaire",
+   "cat": "secu",
+   "area": 110
+  },
+  {
+   "name": "Bureau chef de caisse & change",
+   "cat": "admin",
+   "area": 338
+  },
+  {
+   "name": "Zone machines a sous (vide)",
+   "cat": "empty",
+   "area": 1034
+  },
+  {
+   "name": "Grand bar central & lounges",
+   "cat": "bar",
+   "area": 901
+  },
+  {
+   "name": "Salle de paris hippiques (racebook)",
+   "cat": "cash",
+   "area": 913
+  },
+  {
+   "name": "Guichets de paris & mur d'ecrans",
+   "cat": "cash",
+   "area": 750
+  },
+  {
+   "name": "Sanitaires & local technique",
+   "cat": "tech",
+   "area": 261
+  }
+ ],
+ "N2": [
+  {
+   "name": "Zone blackjack, poker & roulettes (vide)",
+   "cat": "empty",
+   "area": 1135
+  },
+  {
+   "name": "Salle de poker (vide)",
+   "cat": "empty",
+   "area": 331
+  },
+  {
+   "name": "Zone roue de la fortune (vide)",
+   "cat": "empty",
+   "area": 462
+  },
+  {
+   "name": "Bar & lounge ouest",
+   "cat": "bar",
+   "area": 332
+  },
+  {
+   "name": "Restaurant & bars de niveau",
+   "cat": "bar",
+   "area": 824
+  },
+  {
+   "name": "Bureaux administratifs & direction",
+   "cat": "admin",
+   "area": 310
+  },
+  {
+   "name": "Salle du conseil",
+   "cat": "admin",
+   "area": 357
+  },
+  {
+   "name": "Poste de securite & videosurveillance",
+   "cat": "secu",
+   "area": 304
+  },
+  {
+   "name": "Cuisines",
+   "cat": "tech",
+   "area": 310
+  },
+  {
+   "name": "Salle serveurs & archives",
+   "cat": "tech",
+   "area": 357
+  },
+  {
+   "name": "RH & comptabilite",
+   "cat": "admin",
+   "area": 70
+  }
+ ],
+ "N3": [
+  {
+   "name": "Espace grosses mises (vide)",
+   "cat": "empty",
+   "area": 801
+  },
+  {
+   "name": "Salon prive VIP 1",
+   "cat": "vip",
+   "area": 130
+  },
+  {
+   "name": "Salon prive VIP 2",
+   "cat": "vip",
+   "area": 97
+  },
+  {
+   "name": "Salon prive VIP 3",
+   "cat": "vip",
+   "area": 133
+  },
+  {
+   "name": "Salon prive VIP 4",
+   "cat": "vip",
+   "area": 133
+  },
+  {
+   "name": "Salon prive VIP 5",
+   "cat": "vip",
+   "area": 97
+  },
+  {
+   "name": "Salon prive VIP 6",
+   "cat": "vip",
+   "area": 130
+  },
+  {
+   "name": "Accueil VIP & conciergerie",
+   "cat": "vip",
+   "area": 316
+  },
+  {
+   "name": "Galerie lounge",
+   "cat": "public",
+   "area": 533
+  },
+  {
+   "name": "Bureaux de gestion VIP & conciergerie",
+   "cat": "admin",
+   "area": 210
+  },
+  {
+   "name": "Coffre VIP - depots des joueurs",
+   "cat": "cash",
+   "area": 83
+  },
+  {
+   "name": "Bar VIP exclusif",
+   "cat": "bar",
+   "area": 458
+  },
+  {
+   "name": "Salon panoramique & acces terrasses",
+   "cat": "vip",
+   "area": 548
+  }
+ ],
+ "N4": [
+  {
+   "name": "Suite prestige 1",
+   "cat": "hotel",
+   "area": 129
+  },
+  {
+   "name": "Suite prestige 2",
+   "cat": "hotel",
+   "area": 77
+  },
+  {
+   "name": "Suite prestige 3",
+   "cat": "hotel",
+   "area": 93
+  },
+  {
+   "name": "Suite prestige 4",
+   "cat": "hotel",
+   "area": 194
+  },
+  {
+   "name": "Suite prestige 5",
+   "cat": "hotel",
+   "area": 194
+  },
+  {
+   "name": "Suite prestige 6",
+   "cat": "hotel",
+   "area": 93
+  },
+  {
+   "name": "Suite prestige 7",
+   "cat": "hotel",
+   "area": 77
+  },
+  {
+   "name": "Suite prestige 8",
+   "cat": "hotel",
+   "area": 129
+  },
+  {
+   "name": "Patio jardin interieur",
+   "cat": "garden",
+   "area": 323
+  },
+  {
+   "name": "Lobby hotel & conciergerie",
+   "cat": "public",
+   "area": 208
+  },
+  {
+   "name": "Dortoirs du personnel",
+   "cat": "staff",
+   "area": 251
+  },
+  {
+   "name": "Vestiaires & douches du personnel",
+   "cat": "wc",
+   "area": 199
+  },
+  {
+   "name": "Bureaux d'intendance & gestion hoteliere",
+   "cat": "admin",
+   "area": 212
+  },
+  {
+   "name": "Refectoire & salle de repos",
+   "cat": "staff",
+   "area": 149
+  }
+ ]
+}
