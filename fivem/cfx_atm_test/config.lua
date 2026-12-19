@@ -24,7 +24,7 @@ Config.Locations = {
 Config.ScanWorldProps = true
 
 -- Interaction
-Config.Target = 'auto'           -- 'auto' (ox_target si demarre, sinon touche E), 'ox_target' ou 'key'
+Config.Target = 'auto'           -- 'auto' (cfx_world_prompt > ox_target > touche E), 'world_prompt', 'ox_target' ou 'key'
 Config.InteractDistance = 1.6
 Config.InteractKey = 38          -- INPUT_CONTEXT (E)
 

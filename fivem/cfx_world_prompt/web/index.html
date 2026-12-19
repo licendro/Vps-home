@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div id="prompt-root" class="hidden"></div>
+
+    <script>
+        const root = document.getElementById('prompt-root');
+
+        window.addEventListener('message', (event) => {
+            const d = event.data;
+            if (d.action === 'hide') {
+                root.classList.add('hidden');
+                return;
+            }
+
+            if (d.action === 'show') {
+                root.style.left = `${d.x}%`;
+                root.style.top = `${d.y}%`;
+                root.innerHTML = d.options.map((opt) => `
+                    <div class="prompt-row">
+                        <div class="key-circle">${opt.key}</div>
+                        ${opt.label ? `<span class="key-label">${opt.label}</span>` : ''}
+                    </div>
+                `).join('');
+                root.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

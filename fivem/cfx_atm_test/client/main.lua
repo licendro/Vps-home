@@ -245,9 +245,56 @@ local function spawnProps()
     SetModelAsNoLongerNeeded(model)
 end
 
-local function useTarget()
-    if Config.Target == 'key' then return false end
-    return GetResourceState('ox_target') == 'started'
+-- mode d'interaction : 'world_prompt' (pastille [E] 3D), 'ox_target' ou 'key'
+local function interactionMode()
+    local t = Config.Target
+    if t == 'auto' then
+        if GetResourceState('cfx_world_prompt') == 'started' then return 'world_prompt' end
+        if GetResourceState('cfx_world_prompt') == 'started' then
+        for _, id in pairs(prompts) do pcall(function() exports['cfx_world_prompt']:remove(id) end) end
+    end
+    if GetResourceState('ox_target') == 'started' then return 'ox_target' end
+        return 'key'
+    end
+    return t
+end
+
+-- cfx_world_prompt : une pastille par distributeur, ancree sur la fente de carte
+local prompts = {}   -- entite -> id du prompt
+
+local function registerPrompt(obj)
+    if prompts[obj] then return end
+    local card = Layout.Local('console', 0.185, 0.015, 0.04)
+    prompts[obj] = exports['cfx_world_prompt']:register({
+        id = ('cfx_atm_test_%d'):format(obj),
+        entity = obj,
+        offset = vector3(card.x, card.y, card.z),
+        dist = Config.InteractDistance,
+        canInteract = function() return session == nil end,
+        options = {
+            { key = 'E', label = 'Utiliser le distributeur', onSelect = function() startSession(obj) end },
+        },
+    })
+end
+
+local function setupWorldPrompt()
+    for _, obj in ipairs(spawned) do registerPrompt(obj) end
+    -- instances du modele deja placees dans le monde (ymap), enregistrees a l'approche
+    while Config.ScanWorldProps do
+        local pos = GetEntityCoords(PlayerPedId())
+        for _, obj in ipairs(GetGamePool('CObject')) do
+            if not prompts[obj] and GetEntityModel(obj) == model and #(pos - GetEntityCoords(obj)) < 50.0 then
+                registerPrompt(obj)
+            end
+        end
+        for obj, id in pairs(prompts) do
+            if not DoesEntityExist(obj) then
+                exports['cfx_world_prompt']:remove(id)
+                prompts[obj] = nil
+            end
+        end
+        Wait(2000)
+    end
 end
 
 local function setupTarget()
@@ -299,7 +346,15 @@ end
 CreateThread(function()
     DUI.Create()
     spawnProps()
-    if useTarget() then setupTarget() else keyLoop() end
+    -- cfx_world_prompt installe mais pas encore demarre (meme dossier [jdev]) : on l'attend 10 s max
+    local t = GetGameTimer() + 10000
+    while GetResourceState('cfx_world_prompt') == 'starting' or
+          (GetResourceState('cfx_world_prompt') == 'stopped' and GetGameTimer() < t) do Wait(250) end
+    local mode = interactionMode()
+    print(('[cfx_atm_test] interaction : %s'):format(mode))
+    if mode == 'world_prompt' then setupWorldPrompt()
+    elseif mode == 'ox_target' then setupTarget()
+    else keyLoop() end
 end)
 
 AddEventHandler('onResourceStop', function(res)
@@ -310,6 +365,9 @@ AddEventHandler('onResourceStop', function(res)
     DUI.Destroy()
     for _, obj in ipairs(spawned) do
         if DoesEntityExist(obj) then DeleteEntity(obj) end
+    end
+    if GetResourceState('cfx_world_prompt') == 'started' then
+        for _, id in pairs(prompts) do pcall(function() exports['cfx_world_prompt']:remove(id) end) end
     end
     if GetResourceState('ox_target') == 'started' then
         pcall(function() exports.ox_target:removeModel(Config.Model, 'cfx_atm_test:use') end)
