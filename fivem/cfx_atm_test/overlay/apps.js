@@ -225,14 +225,16 @@
     };
   }
 
+  const root = document.getElementById('root');
+  const setRoot = (v) => { if (root) root.style.visibility = v ? '' : 'hidden'; };
   const APPS = { keypad, crack, vending, armory };
 
   window.addEventListener('message', e => {
     const m = e.data || {};
     if (!m.app) return;
-    if (m.action === 'open') { current = APPS[m.app](m.data || {}); host.className = 'open app-' + m.app; }
+    if (m.action === 'open') { current = APPS[m.app](m.data || {}); host.className = 'open app-' + m.app; setRoot(false); }
     else if (m.action === 'update' && current) current.onUpdate(m.data);
-    else if (m.action === 'close') { current = null; host.className = ''; host.innerHTML = ''; }
+    else if (m.action === 'close') { current = null; host.className = ''; host.innerHTML = ''; setRoot(true); }
   });
   window.addEventListener('keydown', e => {
     if (!current) return;
