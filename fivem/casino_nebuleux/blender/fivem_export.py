@@ -41,6 +41,8 @@ for name, objs in groups.items():
             conv = MaterialConverter(ob, mat); new = conv.convert(mat['sz_shader'])
             nodes = new.node_tree.nodes
             nodes['DiffuseSampler'].image = bpy.data.images[mat['sz_diffuse']]
+            if 'sz_spec' in mat and 'SpecSampler' in nodes:
+                si = bpy.data.images.load(os.path.join(ROOT, 'out', 'textures', mat['sz_spec'])); nodes['SpecSampler'].image = si
             if 'sz_normal' in mat and 'BumpSampler' in nodes: nodes['BumpSampler'].image = bpy.data.images[mat['sz_normal']]
             mapping[mat.name] = new; print('[sz]', mat.name, '->', new.shader_properties.filename)
         me.materials[i] = mapping[mat.name]
@@ -58,7 +60,7 @@ for img in images:
     base = 'neb_' + os.path.splitext(img.name)[0]
     src = bpy.path.abspath(img.filepath); dst = os.path.join(DDS, base + '.dds')
     fmt = 'dxt5' if base.endswith(('_n', '_a')) else 'dxt1'
-    subprocess.run(['convert', src, '-resize', '1024x1024', '-define', f'dds:compression={fmt}', '-define', 'dds:mipmaps=10', dst], check=True)
+    subprocess.run(['convert', src, '-resize', '512x512' if base.endswith('_s') else '1024x1024', '-define', f'dds:compression={fmt}', '-define', 'dds:mipmaps=10', dst], check=True)
     img.name = base; img.filepath = dst; img.reload()
 txd = sc.sz_txds.new_texture_dictionary(TXD)
 for img in sorted(images, key=lambda i: i.name): txd.new_texture(img)

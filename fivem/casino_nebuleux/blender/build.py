@@ -18,14 +18,19 @@ def mat(n, c, rough=.5, metal=0, alpha=1., tex=None, tile=4.0):
             ni = nt.nodes.new('ShaderNodeTexImage'); ni.image = bpy.data.images.load(npath); ni.image.colorspace_settings.name = 'Non-Color'
             nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(ni.outputs['Color'], nm.inputs['Color']); nt.links.new(nm.outputs['Normal'], b.inputs['Normal'])
             m['sz_normal'] = ni.image.name
+        rpath = os.path.join(TEX, tex + '_r.png')
+        if os.path.exists(rpath):
+            ri = nt.nodes.new('ShaderNodeTexImage'); ri.image = bpy.data.images.load(rpath); ri.image.colorspace_settings.name = 'Non-Color'
+            nt.links.new(ri.outputs['Color'], b.inputs['Roughness'])
+        if os.path.exists(os.path.join(TEX, tex + '_s.png')): m['sz_spec'] = tex + '_s.png'
         m['sz_diffuse'] = im.image.name
         m['sz_shader'] = 'normal_spec.sps' if os.path.exists(npath) else 'spec.sps'
     if alpha < 1: m['sz_shader'] = 'glass_env.sps'
     m['tile'] = tile; m.diffuse_color = (*c, alpha); return m
-M = dict(glass=mat('Vitrage', (.10, .16, .22), .04, .3, .5, 'vitrage_a', 6), frame=mat('Menuiserie', (.08, .08, .09), .35, .7, 1, 'alu_brosse', 2),
-         slab=mat('Dalle', (.80, .80, .78), .6, 0, 1, 'beton_lisse', 4), fascia=mat('Bardage', (.14, .14, .16), .3, .4, 1, 'bardage', 6),
-         conc=mat('Beton', (.65, .64, .62), .85, 0, 1, 'beton', 3), deck=mat('Teck', (.72, .70, .66), .6, 0, 1, 'bois_teck', 4),
-         pool=mat('Bassin', (.2, .45, .55), .1, 0, 1, 'mosaique', 4))
+M = dict(glass=mat('Vitrage', (.10, .16, .22), .04, .3, .5, 'vitrage_a', 6), frame=mat('Menuiserie', (.08, .08, .09), .35, .7, 1, 'alu_brosse', 1.5),
+         slab=mat('Dalle', (.80, .80, .78), .6, 0, 1, 'beton_lisse', 4), fascia=mat('Bardage', (.14, .14, .16), .3, .4, 1, 'bardage', 2.5),
+         conc=mat('Beton', (.65, .64, .62), .85, 0, 1, 'beton', 3), deck=mat('Teck', (.72, .70, .66), .6, 0, 1, 'bois_teck', 3),
+         pool=mat('Bassin', (.2, .45, .55), .1, 0, 1, 'mosaique', 2))
 
 def obj(name, bm, m):
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
@@ -163,7 +168,7 @@ for o in list(COL.objects):
 
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'nebuleux.blend'))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'nebuleux.blend'))
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'nebuleux.glb'), export_apply=True, export_image_format='AUTO')
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'nebuleux.glb'), export_apply=True, export_image_format='JPEG', export_image_quality=85)
 # sol/mer neutre pour l'apercu seulement
 bpy.ops.mesh.primitive_plane_add(size=3000, location=(0, 0, 0)); bpy.context.object.data.materials.append(mat('Mer_apercu', (.35, .42, .48), .3))
 world = bpy.data.worlds.new('w'); sc.world = world; world.use_nodes = True; world.node_tree.nodes['Background'].inputs['Color'].default_value = (.75, .8, .88, 1)
