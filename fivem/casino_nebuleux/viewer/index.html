@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le Nébuleux des Flots - maquette 3D</title>
+<meta name="claude:search" content="Visionneuse 3D interactive de la maquette du casino sur pilotis Le Nébuleux des Flots. On fait tourner le bâtiment à la souris ou au doigt, on choisit des points de vue et l'ambiance jour, couchant ou nuit. Bâtiment facetté en verre sombre et bardage anthracite sur une plateforme en teck, passerelle vers la plage.">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a1320;--ink:#eef2f6;--mute:#9fb0c3;--acc:#e8b86a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+header{position:fixed;top:0;left:0;right:0;padding:16px 20px;pointer-events:none;background:linear-gradient(#0a1320e6,#0a132000)}
+h1{font:700 clamp(22px,3.4vw,38px)/1.05 'Inter Tight',sans-serif;margin:0}
+header p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+nav{position:fixed;left:0;right:0;bottom:0;padding:12px 16px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:linear-gradient(#0a132000,#0a1320f0)}
+nav .g{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+nav span{color:var(--mute);font-size:13px;margin-right:2px}
+button{font:500 14px Inter,sans-serif;color:var(--ink);background:#ffffff14;border:1px solid #ffffff26;border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);color:#1a1206;border-color:var(--acc)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none}
+.sep{flex:1}
+small{color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<header><h1>Le Nébuleux des Flots</h1><p>Maquette d'architecture : enveloppe vitrée facettée, plateforme sur pilotis et passerelle vers la plage. Intérieur laissé vide.</p></header>
+<div id="load">Chargement de la maquette…</div>
+<nav>
+ <div class="g" id="views"><span>Vue</span></div>
+ <div class="g" id="moods"><span>Ambiance</span></div>
+ <div class="g"><button id="rot" aria-pressed="true">Rotation auto</button></div>
+ <div class="sep"></div>
+ <small>Glisser pour tourner · molette ou pincer pour zoomer</small>
+</nav>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {Water} from 'three/addons/objects/Water.js';
+import {Sky} from 'three/addons/objects/Sky.js';
+{
+const cv=document.getElementById('c'),load=document.getElementById('load');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.toneMapping=THREE.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(40,1,1,8000);
+const ctl=new OrbitControls(C,cv);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.49;ctl.minDistance=40;ctl.maxDistance=900;ctl.autoRotate=true;ctl.autoRotateSpeed=.5;
+// Blender Z-up -> glTF Y-up : x reste x, z(Blender)=hauteur=y, y(Blender) = -z
+const sun=new THREE.DirectionalLight(0xffffff,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-160,right:160,top:160,bottom:-160,near:10,far:900});S.add(sun,sun.target);
+const hemi=new THREE.HemisphereLight(0xbfd6ff,0x223344,.6);S.add(hemi);
+const sky=new Sky();sky.scale.setScalar(6000);S.add(sky);
+const wn=new THREE.TextureLoader().load('data:image/png;base64,'+genNormals(),t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping});
+const water=new Water(new THREE.PlaneGeometry(8000,8000),{textureWidth:512,textureHeight:512,waterNormals:wn,sunDirection:new THREE.Vector3(),sunColor:0xffffff,waterColor:0x0b3a4a,distortionScale:2.2,fog:false});
+water.rotation.x=-Math.PI/2;S.add(water);
+const lamps=[];let model;const pm=new THREE.PMREMGenerator(R);let envRT;
+const moods={
+ 'Jour':{el:45,az:210,turb:2,ray:1,sun:3,col:0xffffff,hemi:.6,exp:.5,win:0},
+ 'Couchant':{el:4,az:255,turb:8,ray:2.5,sun:2.2,col:0xffb070,hemi:.35,exp:.55,win:1.2},
+ 'Nuit':{el:-6,az:255,turb:10,ray:.6,sun:.05,col:0x8899ff,hemi:.12,exp:.9,win:3}};
+const views={'Perspective':[-170,70,-190],'Façade':[0,22,-200],'Aérien':[120,230,-130],'Passerelle':[260,12,70]};
+function setMood(k){const m=moods[k],u=sky.material.uniforms;u.turbidity.value=m.turb;u.rayleigh.value=m.ray;u.mieCoefficient.value=.005;u.mieDirectionalG.value=.8;
+ const p=new THREE.Vector3().setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-m.el),THREE.MathUtils.degToRad(m.az));
+ u.sunPosition.value.copy(p);water.material.uniforms.sunDirection.value.copy(p).normalize();
+ sun.position.copy(p).multiplyScalar(400);sun.intensity=m.sun;sun.color.set(m.col);hemi.intensity=m.hemi;R.toneMappingExposure=m.exp;
+ S.traverse(o=>{if(o.isMesh&&o.userData.glow){o.material.emissive.set(0xffb060);o.material.emissiveIntensity=m.win}});
+ lamps.forEach(l=>l.intensity=m.win*40);
+ const es=new THREE.Scene();es.add(sky.clone());if(envRT)envRT.dispose();envRT=pm.fromScene(es);S.environment=envRT.texture;
+ mark('moods',k)}
+function setView(k){const v=views[k];C.position.set(...v);ctl.target.set(20,12,0);mark('views',k)}
+function mark(id,k){document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===k))}
+document.getElementById('views').insertAdjacentHTML('beforeend',Object.keys(views).map(k=>`<button>${k}</button>`).join(''));
+document.getElementById('moods').insertAdjacentHTML('beforeend',Object.keys(moods).map(k=>`<button>${k}</button>`).join(''));
+document.getElementById('views').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')setView(e.target.textContent)});
+document.getElementById('moods').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')setMood(e.target.textContent)});
+const rb=document.getElementById('rot');rb.addEventListener('click',()=>{ctl.autoRotate=!ctl.autoRotate;rb.setAttribute('aria-pressed',ctl.autoRotate)});
+new GLTFLoader().load('nebuleux.glb',g=>{model=g.scene;
+ model.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const n=o.material.name||'';
+  if(/Vitrage/.test(n)){o.material.transparent=true;o.material.opacity=.62;o.material.depthWrite=false;o.material.side=THREE.DoubleSide;o.material.envMapIntensity=1.5;o.castShadow=false}
+  if(/Vitrage/.test(n)&&/Facade|Couronne/.test(o.name)){o.material=o.material.clone();o.userData.glow=1}
+  if(o.material.map)o.material.map.anisotropy=8});
+ S.add(model);
+ // bandeaux lumineux sous les dalles
+ [[11],[17],[23],[28]].forEach(([y])=>{const l=new THREE.PointLight(0xffb060,0,90,1.6);l.position.set(0,y-1.5,0);S.add(l);lamps.push(l)});
+ load.remove();setMood('Couchant')},
+ e=>{if(e.total)load.textContent=`Chargement de la maquette… ${Math.round(e.loaded/e.total*100)} %`},
+ ()=>load.textContent='Impossible de charger la maquette.');
+setView('Perspective');
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+R.setAnimationLoop(()=>{water.material.uniforms.time.value+=1/90;ctl.update();R.render(S,C)});
+function genNormals(){const n=256,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),d=x.createImageData(n,n);
+ const h=(i,j)=>Math.sin(i*.19+Math.sin(j*.07)*2)*.5+Math.sin(j*.23+i*.05)*.5+Math.sin((i+j)*.41)*.25;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const dx=h(i+1,j)-h(i-1,j),dy=h(i,j+1)-h(i,j-1),l=Math.hypot(dx,dy,2),k=(j*n+i)*4;
+  d.data[k]=(-dx/l*.5+.5)*255;d.data[k+1]=(-dy/l*.5+.5)*255;d.data[k+2]=(2/l*.5+.5)*255;d.data[k+3]=255}
+ x.putImageData(d,0,0);return c.toDataURL().split(',')[1]}
+}
+</script>
+</body>
+</html>

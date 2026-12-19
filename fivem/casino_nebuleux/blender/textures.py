@@ -51,3 +51,15 @@ d = col((.80, .79, .76)) * (.92 + .1 * noise(4, 4))[..., None]; save('beton_liss
 # mosaique du bassin
 t = (x * 32).astype(int) + 7 * (y * 32).astype(int); tc = rng.uniform(.85, 1.1, 32 * 32 * 8)[t % (32 * 32 * 8)]
 m = col((.10, .48, .60)) * tc[..., None]; m[((x * 32) % 1 < .07) | ((y * 32) % 1 < .07)] = (.85, .88, .86); save('mosaique', m)
+
+# ---- cartes de normales (depuis des hauteurs) + vitrage avec alpha
+def nmap(name, h, k=4.0):
+    gy, gx = np.gradient(h); n = np.dstack([-gx * k * N / 64, gy * k * N / 64, np.ones_like(h)])
+    n /= np.linalg.norm(n, axis=2, keepdims=True); save(name, n * .5 + .5)
+hp = grain * .15 + .85; hp[gap] = 0; nmap('bois_teck_n', hp, 2)
+hb = .9 + .05 * noise(16, 4); hb[seam] = 0; nmap('bardage_n', hb, 2)
+hc = noise(6) * .6 + noise(32, 3) * .4; nmap('beton_n', hc, 6)
+hm = np.ones((N, N)); hm[((x * 32) % 1 < .07) | ((y * 32) % 1 < .07)] = .4; nmap('mosaique_n', hm, 1)
+ha = noise(4, 2)[:, :1] * np.ones((1, N)) * .3 + noise(64, 2) * .1; nmap('alu_brosse_n', ha, 3)
+Image.fromarray(np.dstack([np.clip(g * 255, 0, 255).astype(np.uint8), np.full((N, N, 1), 150, np.uint8)])).save(os.path.join(OUT, 'vitrage_a.png'))
+print('normales + alpha')
