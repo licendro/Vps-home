@@ -198,6 +198,11 @@ def material(name, color=(.5, .5, .5), metal=0.0, rough=.5, coat=0.0, aniso=0.0,
         t = nt.nodes.new('ShaderNodeTexImage')
         t.image = img
         return t
+    if d is None:
+        # texture unie : les shaders GTA (default/normal/emissive) prennent la couleur dans la texture
+        c = emit if emit is not None else color
+        srgb = np.array([ch ** (1 / 2.2) for ch in c])
+        d = save_img(name + '_d', np.tile(srgb, (8, 8, 1)))
     if d is not None:
         nt.links.new(tex(d).outputs['Color'], b.inputs['Base Color'])
     if r is not None:

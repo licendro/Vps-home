@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CMapTypes>
+  <extensions/>
+  <archetypes>
+    <Item type="CBaseArchetypeDef">
+      <lodDist value="120.00000000"/>
+      <flags value="32"/>
+      <specialAttribute value="0"/>
+      <bbMin x="-0.400000" y="-0.504330" z="0.000000"/>
+      <bbMax x="0.400000" y="0.365000" z="1.770000"/>
+      <bsCentre x="0.000000" y="-0.069665" z="0.885000"/>
+      <bsRadius value="1.064029"/>
+      <hdTextureDist value="8.00000000"/>
+      <name>prop_atm_ncr</name>
+      <textureDictionary>prop_atm_ncr</textureDictionary>
+      <clipDictionary/>
+      <drawableDictionary/>
+      <physicsDictionary/>
+      <assetType>ASSET_TYPE_DRAWABLE</assetType>
+      <assetName>prop_atm_ncr</assetName>
+      <extensions/>
+    </Item>
+  </archetypes>
+  <name>prop_atm_ncr</name>
+  <dependencies/>
+  <compositeEntityTypes/>
+</CMapTypes>

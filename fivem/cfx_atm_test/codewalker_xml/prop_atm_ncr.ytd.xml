@@ -1,0 +1,223 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<TextureDictionary>
+  <Item>
+    <Name>atm_black_plastic_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_black_plastic_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_chrome_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_chrome_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_gloss_black_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_gloss_black_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_green_glow_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_green_glow_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_green_paint_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_green_paint_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_key_green_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_key_green_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_key_red_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_key_red_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_key_yellow_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_key_yellow_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_label_black_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_label_black_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_label_white_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_label_white_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_led_green_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_led_green_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_paint_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="1024" />
+    <Height value="1024" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_paint_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_paint_n</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="1024" />
+    <Height value="1024" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_paint_n.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_plastic_n</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="1024" />
+    <Height value="1024" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_plastic_n.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_rubber_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_rubber_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_screen_txd</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="1024" />
+    <Height value="512" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_screen_txd.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_sign_backlit_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_sign_backlit_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_slot_dark_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="8" />
+    <Height value="8" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_slot_dark_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_steel_d</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="1024" />
+    <Height value="1024" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_steel_d.dds</FileName>
+  </Item>
+  <Item>
+    <Name>atm_steel_n</Name>
+    <Unk32 value="0" />
+    <Usage>UNKNOWN</Usage>
+    <ExtraFlags value="0" />
+    <Width value="1024" />
+    <Height value="1024" />
+    <MipLevels value="0" />
+    <Format>D3DFMT_DXT1</Format>
+    <FileName>atm_steel_n.dds</FileName>
+  </Item>
+</TextureDictionary>

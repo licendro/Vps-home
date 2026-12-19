@@ -49,7 +49,23 @@ blender -b -P tools/blender/build_atm_ncr.py -- --render --samples 64
 
 Sorties dans `tools/blender/out/` : `prop_atm_ncr.blend`, `.glb`, `prop_atm_ncr.ytyp.xml`, `textures/`, rendus.
 
-### Conversion en .ydr / .ytd / .ytyp (Sollumz + CodeWalker)
+### Déjà converti avec Sollumz : `codewalker_xml/`
+
+`tools/blender/sollumz_export.py` (Sollumz 2.9, en headless) a déjà fait la conversion :
+materiaux → shaders GTA (`normal.sps`, `default.sps`, `emissive.sps` pour l'écran, les LED et l'enseigne),
+Drawable + collision Composite (`METAL_SOLID`), textures en DDS (DXT1/DXT5 + mipmaps).
+Il reste **une seule étape sous Windows** (le binaire natif de Sollumz, PyMateria, n'existe que sur Windows) :
+
+1. CodeWalker → *Tools › RPF Explorer* (ou *Tools › Import XML*), importer depuis `codewalker_xml/` :
+   `prop_atm_ncr.ydr.xml` (+ son dossier `prop_atm_ncr/`), `prop_atm_ncr.ytd.xml`, `prop_atm_ncr.ytyp.xml`.
+2. Copier les `prop_atm_ncr.ydr`, `.ytd`, `.ytyp` obtenus dans `stream/`.
+
+Alternative : ouvrir `tools/blender/out/prop_atm_ncr_sollumz.blend` dans Blender + Sollumz sous Windows,
+format d'export **Native** → les binaires sortent directement.
+
+Pour regénérer : `blender -b -P tools/blender/sollumz_export.py -- codewalker_xml` (addon Sollumz + `pip install szio`).
+
+### Conversion manuelle (si tu modifies le modèle)
 
 1. Ouvrir `prop_atm_ncr.blend` dans Blender avec l'addon **Sollumz**.
 2. Sélectionner `prop_atm_ncr` → *Sollumz Tools › Convert to Drawable*. Laisser le matériau
