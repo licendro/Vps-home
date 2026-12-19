@@ -118,7 +118,7 @@ function Dev.press(inst, label)
     local k = inst.keys[label]
     if not k then return end
     attachKey(inst, label, true)
-    PlaySoundFromEntity(-1, 'PIN_BUTTON', k.ent, 'ATM_SOUNDS', false, 0)
+    Dev.sfx(inst, 'key', 6.0, 0.8)
     SetTimeout(110, function() attachKey(inst, label, false) end)
 end
 
@@ -152,6 +152,17 @@ end
 function Dev.show(t, data)
     local obj = Dev.duis[t]
     if obj then SendDuiMessage(obj, json.encode({ action = 'state', data = data })) end -- sans data : veille
+end
+
+-- son realiste (web/sounds/dev_<name>.ogg) joue par l'ecran DUI, attenue selon la distance a l'appareil
+function Dev.sfx(inst, name, range, gain)
+    local obj = Dev.duis[inst.t]
+    if not obj or not DoesEntityExist(inst.body) then return end
+    local d = #(GetFinalRenderedCamCoord() - GetEntityCoords(inst.body))
+    range = range or 15.0
+    if d > range then return end
+    local vol = (1.0 - d / range) ^ 2 * (gain or 1.0)
+    SendDuiMessage(obj, json.encode({ action = 'sfx', name = name, vol = vol }))
 end
 
 ---------------------------------------------------------------------------

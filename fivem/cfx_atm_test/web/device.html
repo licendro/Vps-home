@@ -92,10 +92,22 @@
       `<div class="it ${it.sel ? 'sel' : ''} ${it.dim ? 'dim' : ''}"><span><b>${esc(it.k)}</b> ${esc(it.v)}</span><em>${esc(it.tag)}</em></div>`).join('');
   }
 
+  // sons : web/sounds/dev_<nom>.ogg, volume calcule cote Lua selon la distance au joueur
+  const cache = {};
+  function sfx(name, vol) {
+    const base = cache[name] ||= new Audio(`sounds/dev_${name}.ogg`);
+    const a = base.paused ? base : base.cloneNode();
+    a.volume = Math.max(0, Math.min(1, vol ?? 1));
+    a.currentTime = 0;
+    a.play().catch(() => {});
+  }
+
   window.addEventListener('message', e => {
     let m = e.data;
     if (typeof m === 'string') { try { m = JSON.parse(m); } catch { return; } }
-    if (m && m.action === 'state') render(m.data);
+    if (!m) return;
+    if (m.action === 'state') render(m.data);
+    else if (m.action === 'sfx') sfx(m.name, m.vol);
   });
   // apercu hors jeu : device.html?t=vend&demo={json}
   const demo = new URLSearchParams(location.search).get('demo');

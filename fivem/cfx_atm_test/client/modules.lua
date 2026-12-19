@@ -7,7 +7,6 @@ local Mods = { prompts = {}, busy = false, safes = {}, vends = {}, racks = {} }
 
 local function notify(msg, typ) lib.notify({ title = 'Securite / distributeurs', description = msg, type = typ or 'inform' }) end
 local function usePrompt() return GetResourceState('cfx_world_prompt') == 'started' end
-local function sound(name, set) PlaySoundFrontend(-1, name, set, true) end
 local function vec(t) return vector3(t[1], t[2], t[3]) end
 
 local function addPrompt(key, obj, offset, options, dist)
@@ -96,20 +95,20 @@ local function codeSession(s, inst, mode)
         elseif k ~= '#' then return end
 
         if #code < min then
-            sound('ERROR', 'HUD_FRONTEND_DEFAULT_SOUNDSET')
+            Dev.sfx(inst, 'err')
             return screen({ big = 'TROP COURT', tone = 'warn' })
         end
         if step == 'new' then first, code, step = code, '', 'confirm'; return screen() end
         if step == 'confirm' then
             if code ~= first then
                 code, step = '', 'new'
-                sound('ERROR', 'HUD_FRONTEND_DEFAULT_SOUNDSET')
+                Dev.sfx(inst, 'err')
                 return screen({ big = 'DIFFERENT', tone = 'err' })
             end
             local ok = lib.callback.await('cfx:safe:change', false, s.id, code)
             code = ''
             Dev.show(inst.t, { title = s.label, big = ok and 'ENREGISTRE' or 'REFUSE', tone = ok and 'ok' or 'err' })
-            sound(ok and 'Hack_Success' or 'Hack_Failed', 'DLC_HEIST_BIOLAB_PREP_HACKING_SOUNDS')
+            Dev.sfx(inst, ok and 'ok' or 'err')
             Wait(1300)
             return Dev.session.close()
         end
@@ -120,7 +119,7 @@ local function codeSession(s, inst, mode)
         code = ''
         Dev.session.locked = false
         if r.ok then
-            sound('Hack_Success', 'DLC_HEIST_BIOLAB_PREP_HACKING_SOUNDS')
+            Dev.sfx(inst, 'ok')
             Dev.show(inst.t, { title = s.label, big = 'OUVERT', tone = 'ok' })
             Wait(900)
             Dev.session.close()
@@ -131,10 +130,10 @@ local function codeSession(s, inst, mode)
                 notify('Porte deverrouillee', 'success')
             end
         elseif r.locked then
-            sound('Hack_Failed', 'DLC_HEIST_BIOLAB_PREP_HACKING_SOUNDS')
+            Dev.sfx(inst, 'err')
             lockedScreen(inst, s, r.locked)
         else
-            sound('Hack_Failed', 'DLC_HEIST_BIOLAB_PREP_HACKING_SOUNDS')
+            Dev.sfx(inst, 'err')
             ShakeGameplayCam('SMALL_EXPLOSION_SHAKE', 0.04)
             screen({ big = 'REFUSE', sub = r.left and (r.left .. ' ESSAI(S)') or SUB[step], tone = 'err' })
         end
@@ -157,7 +156,7 @@ local function crackSession(s, inst)
         Dev.session.locked = false
         Dev.show(inst.t, { title = 'CROCHETAGE', big = r.ok and 'OUVERT' or (r.broke and 'OUTIL CASSE' or 'ECHEC'),
                            tone = r.ok and 'ok' or 'err' })
-        sound(r.ok and 'Hack_Success' or 'Hack_Failed', 'DLC_HEIST_BIOLAB_PREP_HACKING_SOUNDS')
+        Dev.sfx(inst, r.ok and 'ok' or 'err')
         Wait(1200)
         Dev.session.close()
         if r.ok and r.kind == 'safe' then Wait(2600); inv:openInventory('stash', r.stash)
@@ -183,12 +182,15 @@ local function applySafeOpen(inst, value)
     local open = (value or 0) > 0
     CreateThread(function()
         if open then
+            Dev.sfx(inst, 'safe_wheel', 12.0)
             Dev.animate(inst, 'wheel', 1.0, 900); Wait(950)
-            PlaySoundFromEntity(-1, 'Drill_Pin_Break', inst.body, 'DLC_HEIST_FLEECA_SOUNDSET', false, 0)
+            Dev.sfx(inst, 'safe_unlock', 15.0); Wait(600)        -- servomoteur + 3 pennes
+            Dev.sfx(inst, 'safe_open', 15.0)
             Dev.animate(inst, 'door', 1.0, 1600)
         else
-            Dev.animate(inst, 'door', 0.0, 1400); Wait(1450)
-            PlaySoundFromEntity(-1, 'Drill_Pin_Break', inst.body, 'DLC_HEIST_FLEECA_SOUNDSET', false, 0)
+            Dev.sfx(inst, 'safe_close', 20.0)
+            Dev.animate(inst, 'door', 0.0, 1250); Wait(1450)
+            Dev.sfx(inst, 'safe_wheel', 12.0, 0.7)
             Dev.animate(inst, 'wheel', 0.0, 700)
         end
     end)
@@ -251,7 +253,7 @@ local function dropCan(inst, code)
     local function at(y, z, rx)
         AttachEntityToEntity(can, inst.body, 0, x, y, z, rx, 0.0, 0.0, false, false, false, false, 2, true)
     end
-    PlaySoundFromEntity(-1, 'PURCHASE', inst.body, 'HUD_LIQUOR_STORE_SOUNDSET', false, 0)
+    Dev.sfx(inst, 'vend_motor', 12.0)
     local t0 = GetGameTimer()
     while GetGameTimer() - t0 < 700 do                -- la spirale pousse la canette
         at(sh.y - (GetGameTimer() - t0) / 700 * 0.07, z0, 0.0); Wait(0)
@@ -264,11 +266,13 @@ local function dropCan(inst, code)
         if k >= 1.0 then break end
         Wait(0)
     end
-    PlaySoundFromEntity(-1, 'Drill_Pin_Break', inst.body, 'DLC_HEIST_FLEECA_SOUNDSET', false, 0)
-    Wait(350)
+    Dev.sfx(inst, 'can_drop', 15.0)
+    Wait(450)
+    Dev.sfx(inst, 'flap', 8.0)
     Dev.animate(inst, 'flap', 1.0, 450); Wait(700)
     DeleteEntity(can)
     Dev.animate(inst, 'flap', 0.0, 450)
+    Wait(300); Dev.sfx(inst, 'flap', 8.0, 0.6)
 end
 
 local function vendSession(v, inst)
@@ -291,7 +295,7 @@ local function vendSession(v, inst)
             local r = lib.callback.await('cfx:vend:buy', false, v.coords, sel)
             Dev.session.locked = false
             if not r or r.error then
-                sound('ERROR', 'HUD_FRONTEND_DEFAULT_SOUNDSET')
+                Dev.sfx(inst, 'err')
                 return screen({ big = r and r.error or 'ERREUR', tone = 'err' })
             end
             view = r
@@ -338,11 +342,13 @@ local function forceVend(v, inst)
     local rattle = true
     CreateThread(function()                         -- la trappe force et claque
         while rattle do
+            Dev.sfx(inst, 'force_hit', 25.0)
             Dev.animate(inst, 'flap', 0.25 + math.random() * 0.25, 160); Wait(220)
             Dev.animate(inst, 'flap', 0.05, 160); Wait(260)
         end
     end)
     Dev.show('vend', { title = 'ALARME', big = 'EFFRACTION', tone = 'err', blink = true })
+    Dev.sfx(inst, 'alarm', 60.0)
     local done = lib.progressCircle({
         duration = r.seconds * 1000, label = 'Forcer la trappe...', position = 'bottom', useWhileDead = false,
         canCancel = true, disable = { move = true, car = true, combat = true },
@@ -386,7 +392,8 @@ local function setupVending()
 end
 
 ---------------------------------------------------------------------------
--- ARMURERIE
+-- ARMURERIE : la porte s'ouvre, on VISE l'arme qu'on veut (contour), E pour la prendre,
+-- E sur un logement vide pour y deposer l'arme en main, G pour scanner, Retour pour fermer.
 ---------------------------------------------------------------------------
 local rackWeapons = {}
 
@@ -420,56 +427,168 @@ local function drawRack(a, inst)
     end
 end
 
-local function rackScreen(a, view, sel, extra)
-    local list = {}
-    for _, s in ipairs(view.slots or {}) do
-        list[#list + 1] = { k = s.slot, v = s.weapon and s.label or 'libre', tag = s.weapon and (s.serial or 'LIME') or '',
-                            sel = s.slot == sel, dim = not s.weapon }
+local function rotToDir(r)
+    local x, z = math.rad(r.x), math.rad(r.z)
+    return vector3(-math.sin(z) * math.abs(math.cos(x)), math.cos(z) * math.abs(math.cos(x)), math.sin(x))
+end
+
+-- logement vise : rayon camera -> plan des logements (repere local de l'armoire)
+local function aimedSlot(a, inst)
+    local sl = inst.d.slots
+    local cam = GetFinalRenderedCamCoord()
+    local dir = rotToDir(GetFinalRenderedCamRot(2))
+    local lo = GetOffsetFromEntityGivenWorldCoords(inst.body, cam.x, cam.y, cam.z)
+    local p1 = cam + dir
+    local l1 = GetOffsetFromEntityGivenWorldCoords(inst.body, p1.x, p1.y, p1.z)
+    local ld = l1 - lo
+    if ld.y <= 0.01 then return nil end
+    local t = (sl.y - lo.y) / ld.y
+    if t <= 0 or t > 3.0 then return nil end
+    local hx, hz = lo.x + ld.x * t, lo.z + ld.z * t
+    if hz < 0.12 or hz > 1.45 then return nil end
+    for i = 1, math.min(a.slots, #sl.x) do
+        if math.abs(hx - sl.x[i]) < 0.065 then return i end
     end
-    Dev.show('rack', merge({ title = a.label, big = sel and ('Logement ' .. sel) or ('Choisir 1-' .. a.slots),
-                             sub = '# prendre / deposer   * scanner l\'arme', list = list }, extra))
+end
+
+local function slotInfo(view, i)
+    for _, s in ipairs(view.slots or {}) do if s.slot == i then return s end end
+end
+
+local function outlineSlot(a, i, on)
+    local w = rackWeapons[a.id] and rackWeapons[a.id][i]
+    if w and DoesEntityExist(w) then
+        SetEntityDrawOutline(w, on)
+        if on then SetEntityDrawOutlineColor(255, 255, 255, 255); SetEntityDrawOutlineShader(1) end
+    end
+end
+
+local function drawEmptySlot(inst, i)
+    local sl = inst.d.slots
+    local c = {}
+    for n, xz in ipairs({ { -0.05, 0.18 }, { 0.05, 0.18 }, { 0.05, 1.32 }, { -0.05, 1.32 } }) do
+        c[n] = GetOffsetFromEntityInWorldCoords(inst.body, sl.x[i] + xz[1], sl.y - 0.04, xz[2])
+    end
+    for n = 1, 4 do
+        local p, q = c[n], c[n % 4 + 1]
+        DrawLine(p.x, p.y, p.z, q.x, q.y, q.z, 80, 220, 120, 200)
+    end
+end
+
+local function help(text)
+    AddTextEntry('CFX_RACK_HELP', text)
+    BeginTextCommandDisplayHelp('CFX_RACK_HELP')
+    EndTextCommandDisplayHelp(0, false, false, -1)
+end
+
+local function rackScreen(a, view, i, extra)
+    local s = i and slotInfo(view, i)
+    local d = { title = a.label,
+                big = s and s.weapon and s.label or (i and ('Logement ' .. i .. ' libre') or 'Visez une arme'),
+                sub = s and s.weapon and ('N° ' .. (s.serial or 'LIME') .. ' - ' .. (s.ammo or 0) .. ' mun.') or 'E prendre / deposer - G scanner' }
+    Dev.show('rack', merge(d, extra))
 end
 
 local function rackSession(a, inst)
+    if Mods.busy then return end
     local view = lib.callback.await('cfx:arm:get', false, a.id)
     if not view then return end
     face(inst.body)
-    anim('anim@heists@keypad@', 'idle_a', 49)
-    local sel
-    startSession(inst, function(k)
-        if k == 'ESCAPE' or view.denied then return end
-        local n = tonumber(k)
-        if n and n >= 1 and n <= a.slots then sel = n; return rackScreen(a, view, sel) end
-        if k == '*' then
-            local r = lib.callback.await('cfx:arm:scan', false, a.id, currentWeaponSlot())
-            if not r or r.status == 'none' then return rackScreen(a, view, sel, { big = 'AUCUNE ARME', tone = 'warn' }) end
-            local txt = ({ filed = 'NUMERO LIME', declared = 'DECLAREE', unknown = 'NON DECLAREE' })[r.status]
-            return rackScreen(a, view, sel, { big = txt, sub = (r.label or '') .. ' ' .. (r.serial or ''),
-                                             tone = r.status == 'declared' and 'ok' or 'err' })
-        end
-        if k ~= '#' or not sel then return end
-        local filled = false
-        for _, s in ipairs(view.slots or {}) do if s.slot == sel and s.weapon then filled = true end end
-        Dev.session.locked = true
-        local r
-        if filled then r = lib.callback.await('cfx:arm:withdraw', false, a.id, sel)
-        else r = lib.callback.await('cfx:arm:deposit', false, a.id, sel, currentWeaponSlot()) end
-        Dev.session.locked = false
-        if r and not r.error then view = r end
-        sound((r and not r.error) and 'PICK_UP' or 'ERROR', 'HUD_FRONTEND_DEFAULT_SOUNDSET')
-        rackScreen(a, view, sel, (r and r.error) and { big = r.error, tone = 'err' } or nil)
-    end, function()
-        Dev.animate(inst, 'door', 0.0, 1300)
-    end)
+    anim('anim@heists@keypad@', 'idle_a', 49, 1200)
+    Wait(600)
     if view.denied then
+        Dev.sfx(inst, 'err')
         Dev.show('rack', { title = a.label, big = 'ACCES REFUSE', sub = 'Badge non autorise', tone = 'err' })
-        sound('Hack_Failed', 'DLC_HEIST_BIOLAB_PREP_HACKING_SOUNDS')
-        Wait(1600)
-        return Dev.session.close()
+        SetTimeout(2500, function() Dev.show('rack', nil) end)
+        return
     end
-    sound('Hack_Success', 'DLC_HEIST_BIOLAB_PREP_HACKING_SOUNDS')
+    Mods.busy = true
+    Dev.sfx(inst, 'rack_unlock')
+    Dev.show('rack', { title = a.label, big = 'ACCES AUTORISE', tone = 'ok' })
+    Wait(350)
+    Dev.sfx(inst, 'rack_open')
     Dev.animate(inst, 'door', 1.0, 1500)
-    rackScreen(a, view, sel)
+    Wait(900)
+    ClearPedTasks(PlayerPedId())
+
+    local hovered, busy, msgUntil, lastEnt = nil, false, 0, nil
+    local ped = PlayerPedId()
+    while true do
+        if IsControlJustReleased(0, 177) or IsEntityDead(ped)
+           or #(GetEntityCoords(ped) - GetEntityCoords(inst.body)) > 2.6 then break end
+        DisableControlAction(0, 24, true); DisableControlAction(0, 25, true); DisableControlAction(0, 37, true)
+        DisableControlAction(0, 140, true); DisableControlAction(0, 141, true); DisableControlAction(0, 142, true)
+        DisableControlAction(0, 257, true); DisableControlAction(0, 263, true)
+
+        local i = aimedSlot(a, inst)
+        if i ~= hovered then
+            if hovered then outlineSlot(a, hovered, false) end
+            hovered = i
+            if i then outlineSlot(a, i, true) end
+            if GetGameTimer() > msgUntil then rackScreen(a, view, i) end
+        end
+        local ent = hovered and rackWeapons[a.id] and rackWeapons[a.id][hovered]
+        if ent ~= lastEnt then                      -- arme recreee apres un depot / retrait
+            if ent then outlineSlot(a, hovered, true) end
+            lastEnt = ent
+        end
+        local s = hovered and slotInfo(view, hovered)
+        if hovered and not (s and s.weapon) then drawEmptySlot(inst, hovered) end
+
+        local lines = {}
+        if s and s.weapon then lines[#lines + 1] = ('~INPUT_CONTEXT~ Prendre ~b~%s~s~ (%s)'):format(s.label, s.serial or 'lime')
+        elseif hovered then lines[#lines + 1] = ('~INPUT_CONTEXT~ Deposer l\'arme en main (logement %d)'):format(hovered)
+        else lines[#lines + 1] = 'Visez une arme ou un logement' end
+        lines[#lines + 1] = '~INPUT_DETONATE~ Scanner l\'arme en main'
+        lines[#lines + 1] = '~INPUT_CELLPHONE_CANCEL~ Fermer l\'armoire'
+        help(table.concat(lines, '~n~'))
+
+        if not busy and hovered and IsControlJustReleased(0, 38) then
+            busy = true
+            local slot, filled = hovered, s and s.weapon
+            CreateThread(function()
+                anim('mp_common', 'givetake1_a', 48, 1000)
+                local r
+                if filled then r = lib.callback.await('cfx:arm:withdraw', false, a.id, slot)
+                else r = lib.callback.await('cfx:arm:deposit', false, a.id, slot, currentWeaponSlot()) end
+                if r and not r.error then
+                    view = r
+                    Dev.sfx(inst, filled and 'weapon_take' or 'weapon_place', 8.0)
+                    rackScreen(a, view, slot, { tone = 'ok' })
+                else
+                    Dev.sfx(inst, 'err')
+                    rackScreen(a, view, slot, { big = r and r.error or 'ERREUR', tone = 'err' })
+                end
+                msgUntil = GetGameTimer() + 1500
+                hovered = nil                       -- force le rafraichissement (l'arme a ete recreee)
+                busy = false
+            end)
+        end
+        if not busy and IsControlJustReleased(0, 47) then
+            busy = true
+            CreateThread(function()
+                Dev.sfx(inst, 'scan', 8.0)
+                local r = lib.callback.await('cfx:arm:scan', false, a.id, currentWeaponSlot())
+                Wait(600)
+                if not r or r.status == 'none' then
+                    rackScreen(a, view, nil, { big = 'AUCUNE ARME EN MAIN', tone = 'warn' })
+                else
+                    local txt = ({ filed = 'NUMERO LIME', declared = 'DECLAREE', unknown = 'NON DECLAREE' })[r.status]
+                    Dev.sfx(inst, r.status == 'declared' and 'ok' or 'err', 8.0)
+                    rackScreen(a, view, nil, { big = txt, sub = (r.label or '') .. ' ' .. (r.serial or ''),
+                                               tone = r.status == 'declared' and 'ok' or 'err' })
+                end
+                msgUntil = GetGameTimer() + 3000
+                busy = false
+            end)
+        end
+        Wait(0)
+    end
+    if hovered then outlineSlot(a, hovered, false) end
+    Dev.sfx(inst, 'rack_close')
+    Dev.animate(inst, 'door', 0.0, 900)
+    SetTimeout(2000, function() Dev.show('rack', nil) end)
+    Mods.busy = false
 end
 
 local function setupArmories()
@@ -478,7 +597,7 @@ local function setupArmories()
         if inst then
             Mods.racks[a.id] = inst
             addPrompt('cfx_arm_' .. a.id, inst.body, vec(inst.d.prompt), {
-                { key = 'E', label = 'Ouvrir l\'armoire', onSelect = function() rackSession(a, inst) end },
+                { key = 'E', label = 'Ouvrir l\'armoire (badge)', onSelect = function() CreateThread(function() rackSession(a, inst) end) end },
             }, 2.0)
             CreateThread(function() drawRack(a, inst) end)
             AddStateBagChangeHandler('cfx_rack_' .. a.id, 'global', function()

@@ -111,7 +111,8 @@ l'**écran DUI** de l'appareil affiche tout, et les pièces mobiles sont **anim�
   Avec `luminol` les touches usées ont un contour violet. 3 erreurs = blocage. Code bon → volant + porte s'ouvrent, inventaire du coffre.
 - **Distributeur** : E acheter (`A1`… puis `OK`) → la canette avance sur sa spirale, tombe, la trappe s'ouvre. G service (1 recharger, 2 vider la caisse).
   H forcer au `belier` (trappe qui claque, alerte police).
-- **Armoire** : E → accès par métier, la porte s'ouvre ; `1-6` choisir le logement, `#` prendre/déposer l'arme en main, `*` scanner l'arme.
+- **Armoire** : E → badge (accès par métier), la porte s'ouvre ; **on vise l'arme voulue** (contour blanc) et E la prend, E sur un logement vide (cadre vert) y dépose l'arme en main, G scanne, Retour ferme.
+- **Sons** : `tools/make_device_sounds.py` synthétise 18 sons réalistes (`web/sounds/dev_*.ogg`), joués par l'écran DUI avec un volume selon la distance.
 - Géométrie unique : `shared/devices.json` (lu par Blender **et** par le Lua). Rebuild : `tools/build_stream.sh` (Blender → Sollumz → CodeWalker.Core).
 - Si les armes apparaissent couchées : ajuster `weaponRot` dans `shared/devices.json`.
 - Téléport de test : `/tpcfx coffre|boissons|armurerie`.
