@@ -92,3 +92,12 @@ touche, modifier `layout.json` puis relancer le script Blender : modèle et hitb
 
 - `tools/make_sounds.sh` : régénère les sons (`ffmpeg`, synthèse, libres de droits).
 - `node tools/screenshot_screens.js` : captures des écrans DUI (Playwright) → `tools/previews/`. `screen_welcome.png` sert de texture d'écran par défaut du modèle.
+
+## Modules : coffre / porte à code, distributeur, râtelier d'armurerie
+
+Requis : ox_lib, oxmysql, ox_inventory, es_extended (tables SQL créées automatiquement).
+
+- **Coffre / porte** (`Config.Safes`) : E pour taper le code sur le digicode, G pour le changer (managers), H pour crocheter (`lockpick`). Avec `luminol`, les touches usées brillent en UV. Codes hashés en bcrypt ; 3 erreurs = blocage 60 s.
+- **Distributeur** (`Config.Vending`) : fonctionne sur tous les props de distributeur du jeu. Saisie A1/B2 + OK, stock et caisse persistants ; forçage au `belier` (alerte police).
+- **Râtelier** (`Config.Armories`) : dépôt/retrait de l'arme en main (les armes apparaissent sur la caisse), journal, banc de vérification du numéro de série.
+- Téléport de test : `/tpcfx coffre|boissons|armurerie`.

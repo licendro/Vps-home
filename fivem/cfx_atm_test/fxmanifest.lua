@@ -6,21 +6,31 @@ name 'cfx_atm_test'
 description 'Prototype ATM "Self Service Banking" realiste : prop 3D + ecran DUI + pave physique cliquable'
 version '0.1.0'
 
-shared_script 'config.lua'
+shared_scripts {
+    '@ox_lib/init.lua',
+    'config.lua',
+}
 
 client_scripts {
     'client/dui.lua',
     'client/input.lua',
     'client/main.lua',
+    'client/modules.lua',
 }
 
-server_script 'server/main.lua'
+server_scripts {
+    '@oxmysql/lib/MySQL.lua',
+    'server/main.lua',
+    'server/modules.lua',
+}
 
 ui_page 'overlay/cursor.html'
 
 files {
     'shared/layout.json',
     'overlay/cursor.html',
+    'overlay/apps.js',
+    'overlay/apps.css',
     'web/index.html',
     'web/style.css',
     'web/app.js',
