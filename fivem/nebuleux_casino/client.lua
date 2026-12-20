@@ -5,8 +5,10 @@ local function despawn()
     objs = {}
 end
 
+local curC, curH = Config.Coords, Config.Heading
+
 local function spawn(c, h)
-    despawn()
+    despawn(); curC, curH = c, h
     for _, name in ipairs(Config.Models) do
         local m = joaat(name)
         RequestModel(m)
@@ -40,3 +42,59 @@ RegisterCommand('casino_ici', function()
     spawn(c, h)
     print(('Config.Coords  = vector3(%.1f, %.1f, 0.0)\nConfig.Heading = %.1f'):format(c.x, c.y, h))
 end)
+
+-- ===== Statue geante du croupier "OUVERT" sur le toit (deployable) =====
+-- Etat partage : GlobalState.orionStatue (true = deployee), change par /orion_statue cote serveur.
+local statue, prog, target = nil, 0.0, false
+
+local function statueMatrix(k)
+    local h = math.rad(curH); local s = Config.Statue
+    local ox, oy = s.Offset.x, s.Offset.y
+    local x = curC.x + ox * math.cos(h) - oy * math.sin(h)
+    local y = curC.y + ox * math.sin(h) + oy * math.cos(h)
+    local e = k * k * (3 - 2 * k)                      -- smoothstep
+    local sc = math.max(0.02, e)
+    local z = curC.z + s.Offset.z - (1 - e) * s.Sink    -- sort du socle en montant
+    local sp = (1 - e) * math.pi * 2                    -- un tour sur lui-meme pendant la sortie
+    local a = h + sp
+    -- SetEntityMatrix(ent, fwd, right, up, pos) : axes mis a l'echelle
+    return vector3(-math.sin(a) * sc, math.cos(a) * sc, 0.0), vector3(math.cos(a) * sc, math.sin(a) * sc, 0.0), vector3(0.0, 0.0, sc), vector3(x, y, z)
+end
+
+local function ensureStatue()
+    if statue and DoesEntityExist(statue) then return statue end
+    local m = joaat('orion_croupier'); RequestModel(m)
+    local t = GetGameTimer() + 10000
+    while not HasModelLoaded(m) and GetGameTimer() < t do Wait(0) end
+    if not HasModelLoaded(m) then print('^1[orion] modele orion_croupier introuvable') return nil end
+    statue = CreateObjectNoOffset(m, curC.x, curC.y, curC.z + 40.0, false, false, false)
+    FreezeEntityPosition(statue, true); SetEntityCollision(statue, false, false); SetEntityLodDist(statue, 800)
+    SetModelAsNoLongerNeeded(m); return statue
+end
+
+local function animate()
+    local dir = target and 1 or -1
+    if target then ensureStatue() end
+    if not statue then return end
+    local last = GetGameTimer()
+    while (dir > 0 and prog < 1.0) or (dir < 0 and prog > 0.0) do
+        if (target and 1 or -1) ~= dir then return animate() end
+        local now = GetGameTimer(); prog = math.min(1.0, math.max(0.0, prog + dir * (now - last) / (Config.Statue.Duration * 1000))); last = now
+        local f, r, u, p = statueMatrix(prog); SetEntityMatrix(statue, f, r, u, p)
+        if prog > 0.98 and dir > 0 then SetEntityCollision(statue, true, true) end
+        Wait(0)
+    end
+    if prog <= 0.0 and statue then DeleteObject(statue); statue = nil end
+end
+
+local function setStatue(on)
+    target = on and true or false
+    CreateThread(animate)
+end
+
+AddStateBagChangeHandler('orionStatue', 'global', function(_, _, value) setStatue(value) end)
+CreateThread(function()
+    Wait(2000)
+    if GlobalState.orionStatue then prog = 0.999; setStatue(true) end
+end)
+AddEventHandler('onResourceStop', function(r) if r == GetCurrentResourceName() and statue then DeleteObject(statue) end end)

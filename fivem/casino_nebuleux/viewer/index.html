@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Le Nébuleux des Flots - maquette 3D</title>
-<meta name="claude:search" content="Visionneuse 3D interactive de la maquette du casino sur pilotis Le Nébuleux des Flots. On fait tourner le bâtiment, on choisit un étage pour voir les pièces nommées, un point de vue et l'ambiance jour, couchant ou nuit. Bâtiment facetté en verre sombre et bardage anthracite sur une plateforme en teck, passerelle vers la plage.">
+<title>Orion Resort &amp; Casino - maquette 3D</title>
+<meta name="claude:search" content="Visionneuse 3D interactive de la maquette du casino sur pilotis Orion Resort & Casino, avec logos lumineux et statue géante de croupier déployable sur le toit. On fait tourner le bâtiment, on choisit un étage pour voir les pièces nommées, un point de vue et l'ambiance jour, couchant ou nuit. Bâtiment facetté en verre sombre et bardage anthracite sur une plateforme en teck, passerelle vers la plage.">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0a1320;--ink:#eef2f6;--mute:#9fb0c3;--acc:#e8b86a}
@@ -28,14 +28,14 @@ small{color:var(--mute);font-size:13px}
 </head>
 <body>
 <canvas id="c"></canvas>
-<header><h1>Le Nébuleux des Flots</h1><p>Maquette d'architecture : enveloppe vitrée facettée, plateforme sur pilotis et passerelle vers la plage. Choisis un étage pour voir l'intérieur ; les zones dorées sont laissées vides pour poser machines, tables et bar à la main.</p></header>
+<header><h1>Orion Resort &amp; Casino</h1><p>Maquette d'architecture : enveloppe vitrée facettée, plateforme sur pilotis et passerelle vers la plage. Choisis un étage pour voir l'intérieur ; les zones dorées sont laissées vides pour poser machines, tables et bar à la main. Le bouton Statue déploie ou range le croupier géant du toit (commande /orion_statue en jeu).</p></header>
 <div id="tags"></div>
 <div id="load">Chargement de la maquette…</div>
 <nav>
  <div class="g" id="views"><span>Vue</span></div>
  <div class="g" id="moods"><span>Ambiance</span></div>
  <div class="g" id="lvls"><span>Étage</span></div>
- <div class="g"><button id="lab" aria-pressed="true">Noms</button><button id="rot" aria-pressed="true">Rotation auto</button></div>
+ <div class="g"><button id="lab" aria-pressed="true">Noms</button><button id="rot" aria-pressed="true">Rotation auto</button><button id="stat" aria-pressed="true">Statue « OUVERT »</button></div>
  <div class="sep"></div>
  <small>Glisser pour tourner · molette ou pincer pour zoomer</small>
 </nav>
@@ -98,6 +98,7 @@ new GLTFLoader().parse(bin.buffer,'',g=>{model=g.scene;
   if(/Vitrage/.test(n)&&/Facade|Couronne/.test(o.name)){o.material=o.material.clone();o.userData.glow=1}
   if(o.material.map)o.material.map.anisotropy=8});
  S.add(model);
+ const st=[];model.traverse(o=>{if(o.isMesh&&/^STATUE/.test(o.name))st.push(o)});pivot=new THREE.Group();pivot.position.set(-24,33.2,0);model.add(pivot);model.updateMatrixWorld(true);st.forEach(o=>pivot.attach(o));
  // bandeaux lumineux sous les dalles
  [[11],[17],[23],[28]].forEach(([y])=>{const l=new THREE.PointLight(0xffb060,0,90,1.6);l.position.set(0,y-1.5,0);S.add(l);lamps.push(l)});
  load.remove();setMood('Couchant');setLevel(9)},
@@ -105,7 +106,8 @@ new GLTFLoader().parse(bin.buffer,'',g=>{model=g.scene;
 setView('Perspective');
 function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()}
 addEventListener('resize',size);size();
-R.setAnimationLoop(()=>{water.material.uniforms.time.value+=1/90;ctl.update();placeTags();R.render(S,C)});
+let pivot=null,sProg=1,sOn=true;const sb=document.getElementById('stat');sb.addEventListener('click',()=>{sOn=!sOn;sb.setAttribute('aria-pressed',sOn)});
+R.setAnimationLoop(()=>{if(pivot){sProg=Math.min(1,Math.max(0,sProg+(sOn?1:-1)/(6*60)));const e=sProg*sProg*(3-2*sProg),k=Math.max(.001,e);pivot.scale.setScalar(k);pivot.position.y=33.2-(1-e)*12;pivot.rotation.y=(1-e)*Math.PI*2;pivot.visible=sProg>0}water.material.uniforms.time.value+=1/90;ctl.update();placeTags();R.render(S,C)});
 function genNormals(){const n=256,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),d=x.createImageData(n,n);
  const h=(i,j)=>Math.sin(i*.19+Math.sin(j*.07)*2)*.5+Math.sin(j*.23+i*.05)*.5+Math.sin((i+j)*.41)*.25;
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const dx=h(i+1,j)-h(i-1,j),dy=h(i,j+1)-h(i,j-1),l=Math.hypot(dx,dy,2),k=(j*n+i)*4;
