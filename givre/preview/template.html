@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Givre — aperçu</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{position:absolute;left:0;top:0}</style>
+</head><body>
+<canvas id="gl"></canvas><canvas id="ui"></canvas>
+<script>
+// Aperçu de Givre : mêmes shaders que l'app Windows (WebGL2).
+// Paramètres d'URL : t (temps fixe), w, h, q (qualité), still=1 (une seule image)
+const P = new URLSearchParams(location.search);
+const W = +(P.get('w') || innerWidth), H = +(P.get('h') || innerHeight);
+const Q = +(P.get('q') || 0.75), FIXED = P.has('t') ? +P.get('t') : null;
+const gl = document.getElementById('gl'), ui = document.getElementById('ui');
+gl.width = ui.width = W; gl.height = ui.height = H;
+const g = gl.getContext('webgl2', {antialias: false});
+const VS = `#version 300 es
+void main(){ vec2 p = vec2(float((gl_VertexID<<1)&2), float(gl_VertexID&2)); gl_Position = vec4(p*2.0-1.0,0.0,1.0); }`;
+function prog(fs){
+  const mk=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);
+    if(!g.getShaderParameter(o,g.COMPILE_STATUS)){const e=g.getShaderInfoLog(o);document.title='ERREUR';console.error(e);throw e;}return o;};
+  const p=g.createProgram();g.attachShader(p,mk(g.VERTEX_SHADER,VS));g.attachShader(p,mk(g.FRAGMENT_SHADER,fs));g.linkProgram(p);
+  if(!g.getProgramParameter(p,g.LINK_STATUS)) throw g.getProgramInfoLog(p); return p;}
+const sceneP = prog(/*SCENE_FS*/), compP = prog(/*COMP_FS*/);
+const sw = Math.round(W*Q), sh = Math.round(H*Q);
+const tex = g.createTexture(); g.bindTexture(g.TEXTURE_2D, tex);
+const levels = Math.floor(Math.log2(Math.max(sw,sh)))+1;
+g.texStorage2D(g.TEXTURE_2D, levels, g.RGBA8, sw, sh);
+g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
+g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+const fb = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, fb);
+g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, tex, 0);
+
+// ---- disposition des widgets (identique à src/widgets.rs)
+const S = 1.0;
+function layout(){
+  const heights=[205,252,182,100], gap=34, Wd=380, margin=48, top=70;
+  const need = top + heights.reduce((a,b)=>a+b,0) + gap*3 + 40;
+  const s = Math.min(S, (H-48) / need);
+  let y = top*s; const out=[];
+  for (const h of heights){ out.push([W - (margin+Wd)*s, y, Wd*s, h*s]); y += (h+gap)*s; }
+  return {s, panels: out};
+}
+const L = layout();
+let mouse=[W*0.36,H*0.55];
+addEventListener('mousemove', e=>{mouse=[e.clientX,e.clientY];});
+
+function u(p,n){return g.getUniformLocation(p,n);}
+function draw(t){
+  // passe 1 : scène
+  g.bindFramebuffer(g.FRAMEBUFFER, fb); g.viewport(0,0,sw,sh); g.useProgram(sceneP);
+  g.uniform2f(u(sceneP,'iResolution'), sw, sh); g.uniform1f(u(sceneP,'iTime'), t); g.uniform1f(u(sceneP,'iQuality'), 1.0);
+  g.uniform2f(u(sceneP,'iMouse'), mouse[0]*Q, mouse[1]*Q); g.uniform1f(u(sceneP,'iMouseOn'), 1.0); g.uniform1f(u(sceneP,'iSleigh'), 1.0);
+  g.drawArrays(g.TRIANGLES,0,3);
+  g.bindTexture(g.TEXTURE_2D, tex); g.generateMipmap(g.TEXTURE_2D);
+  // passe 2 : composition
+  g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0,0,W,H); g.useProgram(compP);
+  g.uniform2f(u(compP,'iOut'), W, H); g.uniform1f(u(compP,'iTime'), t);
+  g.uniform4f(u(compP,'iPanelInfo'), 4, 22*L.s, 1, L.s);
+  g.uniform4fv(u(compP,'iPanels'), new Float32Array(L.panels.flat()));
+  g.uniform1i(u(compP,'sceneTex'), 0);
+  g.drawArrays(g.TRIANGLES,0,3);
+  drawUI();
+}
+
+// ---- texte des widgets (imitation de ce que fait Direct2D dans l'app)
+const c2 = ui.getContext('2d');
+const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function txt(s,x,y,size,weight,col,align){c2.font=`${weight} ${size}px "Segoe UI", "DejaVu Sans", sans-serif`;c2.textAlign=align||'left';c2.textBaseline='top';
+  c2.fillStyle='rgba(0,10,30,0.45)';c2.fillText(s,x+1.5*L.s,y+2*L.s);c2.fillStyle=col;c2.fillText(s,x,y);}
+function drawUI(){
+  c2.clearRect(0,0,W,H); const s=L.s; const now=new Date(2026,11,20,21,47,12);
+  let [x,y,w,h]=L.panels[0];
+  txt('21:47',x+26*s,y+18*s,92*s,'200','#fff'); txt('12',x+262*s,y+74*s,30*s,'300','rgba(200,225,255,0.8)');
+  txt('samedi 20 décembre',x+28*s,y+122*s,22*s,'400','rgba(225,238,255,0.95)');
+  txt('❄  Noël dans 4 j 2 h 12 min',x+28*s,y+158*s,19*s,'600','#ffd98a');
+  [x,y,w,h]=L.panels[1];
+  txt('Décembre 2026',x+26*s,y+18*s,22*s,'600','#fff');
+  const hd=['L','M','M','J','V','S','D']; const cw=(w-44*s)/7;
+  hd.forEach((d,i)=>txt(d,x+22*s+cw*i+cw/2,y+60*s,14*s,'600','rgba(170,200,255,0.8)','center'));
+  const first=(new Date(2026,11,1).getDay()+6)%7;
+  for(let d=1;d<=31;d++){const k=first+d-1, col=k%7,row=Math.floor(k/7);const cx=x+22*s+cw*col+cw/2, cy=y+90*s+row*30*s;
+    if(d===20){c2.beginPath();c2.arc(cx,cy+9*s,13*s,0,7);c2.fillStyle='rgba(140,200,255,0.35)';c2.fill();c2.strokeStyle='rgba(200,235,255,0.9)';c2.lineWidth=1.5*s;c2.stroke();}
+    if(d===25){c2.beginPath();c2.arc(cx,cy+9*s,13*s,0,7);c2.fillStyle='rgba(200,40,50,0.55)';c2.fill();}
+    txt(String(d),cx,cy,15*s,d===20||d===25?'700':'400',d===25?'#ffe7a0':'rgba(235,242,255,0.92)','center');}
+  [x,y,w,h]=L.panels[2];
+  txt('Système',x+26*s,y+16*s,20*s,'600','#fff');
+  const bars=[['Processeur',0.18],['Mémoire',0.46]];
+  bars.forEach(([n,v],i)=>{const by=y+54*s+i*44*s; txt(n,x+26*s,by,14*s,'400','rgba(210,228,255,0.9)'); txt(Math.round(v*100)+' %',x+w-26*s,by,14*s,'600','#fff','right');
+    c2.fillStyle='rgba(255,255,255,0.12)';c2.beginPath();c2.roundRect(x+26*s,by+22*s,w-52*s,8*s,4*s);c2.fill();
+    const gr=c2.createLinearGradient(x+26*s,0,x+w-26*s,0);gr.addColorStop(0,'#7fc8ff');gr.addColorStop(1,'#ffffff');c2.fillStyle=gr;c2.beginPath();c2.roundRect(x+26*s,by+22*s,(w-52*s)*v,8*s,4*s);c2.fill();});
+  txt('Allumé depuis 3 h 25 min',x+26*s,y+146*s,14*s,'400','rgba(190,215,255,0.8)');
+  [x,y,w,h]=L.panels[3];
+  txt('« Il neige sur ton bureau… »',x+w/2,y+26*s,17*s,'italic 400','rgba(240,246,255,0.95)','center');
+  txt('Ho ho ho ! 🎅',x+w/2,y+56*s,15*s,'600','#ffd98a','center');
+}
+if (FIXED!==null){ draw(FIXED); document.title='PRET'; }
+else { const t0=performance.now(); (function loop(){ draw((performance.now()-t0)/1000+8); requestAnimationFrame(loop); })(); }
+</script></body></html>
