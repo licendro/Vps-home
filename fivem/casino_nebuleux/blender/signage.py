@@ -10,7 +10,7 @@ def emissive(name, tex, power=3.0):
     nt.links.new(nt.nodes['Image Texture'].outputs['Color'], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = power
     m['sz_shader'] = 'emissive.sps'; return m
 M['logo'] = emissive('Logo_Orion', 'logo_orion', 3.0)
-M['medaillon'] = emissive('Logo_Medaillon', 'logo_medaillon', .6)
+M.setdefault('medaillon', emissive('Logo_Medaillon2', 'logo_medaillon', .6))
 M['ouvert'] = emissive('Panneau_Ouvert', 'panneau_ouvert', 4.0)
 
 def quad(name, c, u, v, m):
@@ -60,11 +60,10 @@ for k in (1, 2, 3, 4):
     logo_wall(f'N{k}_cageA', (-9.0, 8.5 - .12, zc), (0, -1), 2.4)
     logo_wall(f'N{k}_cageB', (22.0 - .12, -12.0, zc), (-1, 0), 2.4)
 disc('SIGL_N1_medaillon_hall', (26.0, 1.0, ZP + .06), 2.6, M['medaillon'], 32)
-disc('SIGL_N1_medaillon_atrium', (0.0, 0.0, ZP + .06), 3.2, M['medaillon'], 32)
+
 disc('SIGL_N3_medaillon_vip', (-24.0, -1.0, LVZ[3][0] + .06), 2.0, M['medaillon'], 32)
 # totem d'accueil derriere la reception
-box('SIG_N1_totem_accueil', 31.4, 31.8, -3.5, 3.5, ZP, ZP + 4.2, M['noyer'])
-logo_wall('N1_accueil', (31.4 - .02, 0, ZP + 2.6), (-1, 0), 5.6)
+logo_wall('N1_accueil', (22.62, 0, ZP + 2.9), (1, 0), 4.6)
 # dessus des bars (N1 bar central, N2 restaurant, N3 bar VIP, terrasse ext.)
 logo_wall('N1_bar', (-9.0, -15.5 + .12, ZP + 3.6), (0, 1), 3.2)
 logo_wall('N2_bar', (-21.0, 1.0, LVZ[2][0] + 3.6), (1, 0), 2.6)

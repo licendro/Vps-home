@@ -81,6 +81,14 @@
  },
  {
   "niveau": 1,
+  "nom": "Reception & conciergerie",
+  "x0": 22,
+  "x1": 26,
+  "y0": -4.5,
+  "y1": 4.5
+ },
+ {
+  "niveau": 1,
   "nom": "Caisses centrales & change",
   "x0": 6,
   "x1": 18,
@@ -125,6 +133,14 @@
   "x0": -24,
   "x1": -16,
   "y0": -15.5,
+  "y1": -8
+ },
+ {
+  "niveau": 1,
+  "nom": "Grand bar ilot Orion",
+  "x0": -14.5,
+  "x1": -4.5,
+  "y0": -14.5,
   "y1": -8
  },
  {
@@ -200,6 +216,14 @@
   "y1": 15.5
  },
  {
+  "niveau": 2,
+  "nom": "Bar du restaurant",
+  "x0": -21,
+  "x1": -17,
+  "y0": -4,
+  "y1": 6
+ },
+ {
   "niveau": 3,
   "nom": "Salon prive VIP 1",
   "x0": -32,
@@ -270,6 +294,14 @@
   "x1": 22,
   "y0": -15.5,
   "y1": -8.5
+ },
+ {
+  "niveau": 3,
+  "nom": "Bar VIP exclusif",
+  "x0": 26,
+  "x1": 32,
+  "y0": -6.5,
+  "y1": 0.5
  },
  {
   "niveau": 3,

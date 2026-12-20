@@ -164,10 +164,7 @@ def lounge(x, y, lv, rot=0, sofa_='canape', arm='fauteuil'):
     put(arm, *R2(-1.3, .3), lv, rot - 90); put(arm, *R2(1.3, .3), lv, rot + 90)
 
 # ------------------------------------------------------------------ N1 : accueil / caisses / racebook
-put('banque_hotel', 24.6, -2, 1, 90); put('banque_hotel', 24.6, 2, 1, 90)
-put('chaise_bureau', 23.5, -2, 1, -90); put('chaise_bureau', 23.5, 2, 1, -90)
 lounge(29.5, 10, 1, 180, 'canape_cuir', 'fauteuil_cuir'); lounge(29.5, -5.5, 1, 0, 'canape_cuir', 'fauteuil_cuir')
-for x, y in ((19, 14.8), (31.3, 14.8), (19, -7.8), (31.3, 1.8), (31.3, -1.8)): put('palmier_pot', x, y, 1)
 for k in range(8): x = 7.2 + k * 1.45; put('vitre_guichet', x, 9.35, 1, 0, 1.08); put('chaise_bureau', x, 10.5, 1, 180); put('compteuse', x + .35, 9.45, 1, 0, 1.08)
 put('casiers', 9.5, 15.1, 1, 180); put('casiers', 14.5, 15.1, 1, 180)
 put('porte_coffre', 11.3, -8.75, 1, 0)                      # porte ronde ouverte contre la facade nord du coffre
@@ -184,8 +181,6 @@ for x in (-31, -29.3, -27.6): put('chaise_bureau', x, -.3, 1, 180)
 for k in range(4): put('cabine_wc', -31.4 + k * 1.25, -14.7, 1, 0)
 for k in range(3): put('lavabo', -24.6, -13.8 + k * 1.1, 1, 90)
 for k in range(4): put('baie_serveur', -22.8 + k * .7, -15.0, 1, 0)
-put('arriere_bar', -9, -11.0, 1, 0); 
-for k in range(6): put('tabouret', -12.5 + k * 1.4, -7.9, 1)
 for x, y in ((-9, 7), (9.5, 7.2), (-9.2, -7), (9.5, -7.2)): put('plante', x, y, 1)
 
 # ------------------------------------------------------------------ N2 : administration / restaurant
@@ -204,8 +199,6 @@ put('piano_cuisine', -27, -10.5, 2, 0); put('frigo', -31.4, -8.0, 2, 90); put('f
 for x in (-30, -26.5, -23):
     for y in (-3.5, 0, 3.5, 7, 10.5, 14):
         put('table_ronde', x, y, 2); chairs_around(x, y, 2)
-put('arriere_bar', -17.2, 1, 2, 90)
-for k in range(6): put('tabouret', -20.7, -3.2 + k * 1.5, 2)
 for x, y in ((-16.6, 14.8), (-16.6, -5.4), (-9, 7), (9.5, 7.2), (-9.2, -7), (9.5, -7.2)): put('palmier_pot' if x < -16 else 'plante', x, y, 2)
 
 # ------------------------------------------------------------------ N3 : VIP
@@ -220,8 +213,6 @@ put('banque_hotel', 28.5, 9, 3, 0); put('chaise_bureau', 28.5, 10, 3, 0); lounge
 put('porte_coffre', 19.6, -8.0, 3); o = PLACED[-1]; o.rotation_euler = (math.radians(90), 0, math.radians(-25)); o.location.z += 1.0
 for y in (-14.8,): put('casiers', 20, y, 3, 0)
 put('casiers', 18.6, -12, 3, 90)
-put('arriere_bar', 30.6, -2.5, 3, 90)
-for k in range(5): put('tabouret', 26.3, -5.2 + k * 1.4, 3)
 lounge(23.8, -5.5, 3, 90, 'canape_cuir', 'fauteuil_cuir'); lounge(23.8, .2, 3, 90, 'canape_cuir', 'fauteuil_cuir')
 for x, y in ((-9, 7), (9.5, 7.2), (-9.2, -7), (9.5, -7.2), (31.2, -8), (31.2, 1.6)): put('palmier_pot', x, y, 3)
 
@@ -247,8 +238,6 @@ put('bureau', 20, -12, 4, 90); put('chaise_bureau', 20.9, -12, 4, -90); put('eta
 for x in (-28, -20, -2, 6, 14): put('plante', x, 0, 4)
 
 # ------------------------------------------------------------------ exterieur (rien sur l'emplacement des tables de casino)
-put('comptoir_bar', 26, -25.5, 0, 180); put('comptoir_bar', 20.9, -27.4, 0, 90); put('arriere_bar', 26, -29.6, 0, 0)
-for k in range(7): put('tabouret', 23 + k * 1.0, -24.3, 0)
 for x in (11, 14.5, 36, 39.5, 43):
     for y in (-23, -26.5, -29.5):
         if x < 43 or y > -29: put('table_bistro', x, y, 0); chairs_around(x, y, 0, .7, 3, 90)
@@ -262,4 +251,5 @@ for i, (x, y) in enumerate(deck_pts):
     nx, ny = x * .93, y * .9
     if -57 < nx < -37 and abs(ny) < 21: continue                   # emplacement des tables de casino : libre
     put('jardiniere', nx, ny, 0, math.degrees(math.atan2(y, x)) + 90); put('borne_lumineuse', x * .97, y * .95, 0)
+exec(open(os.path.join(HERE, 'decor.py')).read())
 print('[mobilier]', len(PLACED), 'objets,', len(LIB), 'modeles')

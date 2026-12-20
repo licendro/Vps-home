@@ -103,7 +103,7 @@ new GLTFLoader().parse(bin.buffer,'',g=>{model=g.scene;
  [[11],[17],[23],[28]].forEach(([y])=>{const l=new THREE.PointLight(0xffb060,0,90,1.6);l.position.set(0,y-1.5,0);S.add(l);lamps.push(l)});
  load.remove();setMood('Couchant');setLevel(9)},
  ()=>load.textContent='Impossible de charger la maquette.')})().catch(()=>load.textContent='Impossible de charger la maquette.');
-setView('Perspective');
+setView('Perspective');window.__cam=(a,b,c,d,e,f)=>{C.position.set(a,b,c);ctl.target.set(d,e,f);ctl.autoRotate=false};
 function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 let pivot=null,sProg=1,sOn=true;const sb=document.getElementById('stat');sb.addEventListener('click',()=>{sOn=!sOn;sb.setAttribute('aria-pressed',sOn)});

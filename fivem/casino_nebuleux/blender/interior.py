@@ -83,7 +83,7 @@ zone(1, 'Atrium central (vide sur 3 niveaux)', *AT)
 
 # ---------------- N1 : accueil, caisses centrales, racebook
 zone(1, "Hall d'entree & accueil (cote passerelle)", 18, 32, -8.5, 15.5)
-counter(1, 'Banque d\'accueil', 24, 25.2, -4, 4)
+zone(1, 'Reception & conciergerie', 22, 26, -4.5, 4.5)
 room(1, 'Caisses centrales & change', 6, 18, 8.5, 15.5, 'SWE', {'S': [3, 6, 9], 'E': [3.5]}, M['vint'])
 counter(1, 'Comptoir des caisses', 6.4, 17.6, 9.0, 9.7, 1.15)
 room(1, 'Coffre-fort principal', 6, 13, -15.5, -9, 'NE', {'N': [3.5]}, M['conc'], M['conc'], .6)
@@ -92,7 +92,7 @@ room(1, 'Salle de paris hippiques (racebook)', -32, -16, -2, 8.5, 'SE', {'S': [5
 counter(1, 'Guichets de paris', -31.5, -26, -1.5, -0.8)
 room(1, 'Sanitaires', -32, -24, -15.5, -8, 'NE', {'N': [4]}, None, M['marbre'])
 room(1, 'Local technique', -24, -16, -15.5, -8, 'NE', {'N': [4]}, M['conc'])
-counter(1, 'Grand bar central (comptoir maconne)', -13, -5, -9.5, -8.6)
+zone(1, 'Grand bar ilot Orion', -14.5, -4.5, -14.5, -8)
 zone(1, 'Zone machines a sous (VIDE - pose a la main)', -16, 6, -8, 8.5)
 
 # ---------------- N2 : jeux de table, administration, restaurant
@@ -105,7 +105,7 @@ room(2, 'PC securite & videosurveillance', 18, 22, -15.5, -2, 'NW', {'W': [6]}, 
 wall(2, (18, -2), (18, 2), (), M['platre'])
 room(2, 'Cuisines', -32, -22, -15.5, -6, 'NE', {'N': [5], 'E': [5]}, None, M['conc'])
 zone(2, 'Restaurant panoramique', -32, -16, -6, 15.5)
-counter(2, 'Bar du restaurant', -20, -18.8, -4, 6)
+zone(2, 'Bar du restaurant', -21, -17, -4, 6)
 
 # ---------------- N3 : VIP & grosses mises
 for i, (x0, x1) in enumerate(((-32, -24), (-24, -16))):
@@ -116,7 +116,7 @@ zone(3, 'Espace grosses mises - high limit (VIDE)', -16, 18, -15.5, 8.5)
 room(3, 'Bureau gestion VIP', 18, 25, 2, 15.5, 'SW', {'S': [3.5]}, None, M['parquet'])
 room(3, 'Conciergerie VIP', 25, 32, 2, 15.5, 'SW', {'S': [3.5]}, None, M['parquet'])
 room(3, 'Coffre VIP (depots joueurs)', 18, 22, -15.5, -8.5, 'NE', {'N': [2]}, M['conc'], M['conc'], .6)
-counter(3, 'Bar VIP exclusif', 27, 28.2, -6, 1)
+zone(3, 'Bar VIP exclusif', 26, 32, -6.5, .5)
 zone(3, 'Club-lounge VIP', 22, 32, -8.5, 2)
 
 # ---------------- N4 : hotel, suites, personnel

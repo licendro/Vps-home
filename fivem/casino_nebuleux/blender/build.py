@@ -178,6 +178,7 @@ for o in list(COL.objects):
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'nebuleux.blend'))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'nebuleux.blend'))
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'nebuleux.glb'), export_apply=True, export_image_format='JPEG', export_image_quality=85)
+if os.environ.get('NORENDER'): raise SystemExit(0)
 # sol/mer neutre pour l'apercu seulement
 bpy.ops.mesh.primitive_plane_add(size=3000, location=(0, 0, 0)); bpy.context.object.data.materials.append(mat('Mer_apercu', (.35, .42, .48), .3))
 world = bpy.data.worlds.new('w'); sc.world = world; world.use_nodes = True; world.node_tree.nodes['Background'].inputs['Color'].default_value = (.75, .8, .88, 1)
