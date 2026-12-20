@@ -172,3 +172,42 @@ business `Config.Tax.treasury`.
 Sources de `jdev_irs` v1.6.0 (lecture seule, pour porter la logique) :
 `/tmp/claude-0/s/222384366239/scratchpad/irs/` (server/db.lua, server/main.lua, server/mcca.lua, config*.lua, web/js/*.js).
 Tables `jdev_irs_*` dans la même base MySQL que FiveM : reprises une fois via l'événement `migrate.jdev`.
+
+## 11. Contrats entre domaines (noms FIGÉS — un domaine peut lire les tables d'un autre en SQL, jamais y écrire)
+
+Tâches périodiques qui modifient des données (majorations, échéances, scores, balayages) : `where = 'fivem'`
+(une seule autorité, pas de conflit de réplication). Lecture / affichage : partout.
+
+**fiscal** — `orion_tax_declarations` : `job, job_label, week (AAAA-MM-JJ), revenue, charges, nondeductible, deductible,
+before_donation, donation, donation_kept, assoc_id, taxable, tax, mode, rate (DOUBLE), surcharge, surcharge_frozen (bool),
+missing (bool), procedure_flag (bool), status ('declared'|'paying'|'paid'|'reset'), declared_by, declared_name,
+declared_at (ms), paid_at (ms|null), sheet_url`.
+`orion_subsidies` (moteur de versement) : `request_id, job, job_label, amount (par versement), weeks, paid_weeks, status ('active'|'done'|'stopped'), next_week`.
+Fonction exposée : `core.bizdocs.send({ job, kind, title, body, url, refType, refId }, ctx)` -> document reçu dans l'Espace entreprise
+(kinds : `reminder`, `formal_notice`, `notice`, `letter`, `warrant`, `decision`, `other`). Utilisée par justice et mcca (`if (core.bizdocs)`).
+
+**justice** — `orion_companies` (socle, écrit par justice), `orion_warrants` : `number, target_type ('person'|'business'),
+target_id, target_label, can_transactions (bool), can_freeze (bool), reason, reference, judge_identifier, judge_name,
+expires_at (ms), revoked (bool), investigation_id (nullable)`. `orion_seizures` : `target_type, target_id, target_label, warrant_id, active (bool), total`.
+
+**citizen** — `orion_cases` : `number, type, service_id, applicant_identifier, applicant_name, business_job, title, fields (json),
+links (json), status ('draft'|'submitted'|'review'|'missing'|'accepted'|'refused'|'closed'), assignee_identifier, assignee_name,
+priority, submitted_at, decided_at, decision`. `orion_subsidy_requests` : `number, job, job_label, requester_identifier,
+amount_requested, amount_proposed, weeks, reason, status ('submitted'|'review'|'missing'|'awaiting_gov'|'approved'|'refused'|'active'|'done'), subsidy_id`.
+`orion_tickets` : `number, job, subject, status ('open'|'pending'|'closed'), assignee_identifier, last_message_at`.
+
+**mcca** — `orion_controls` : `number, job, kind, result ('Conforme'|'Avertissement'|'Non conforme'), transmitted (bool), at (ms)`.
+`orion_notices` : `number, job, state ('open'|'done'|'failed'), due_at`. `orion_sanctions` : `number, job, amount, status
+('proposed'|'validated'|'paying'|'paid'|'cancelled'), due_at`. `orion_licences` : `number, job, state ('active'|'suspended'|'withdrawn'|'expired'), ends_at`.
+`orion_competition_sheets` : `job, late (bool)`. `orion_investigations` : `number, title, status ('open'|'active'|'transmitted'|'redress'|'closed'),
+target_type, target_id, target_label, lead_identifier, confidential (bool)` ; `orion_investigation_members` : `investigation_id, identifier, name`.
+L'app de rédaction accepte `open('mcca.reports', { template, prefill: { title, html, refType, refId } })`.
+
+**analyzer** — `orion_bank_access_grants` : `investigation_id, target_type, target_id, target_label, judge_identifier, judge_name,
+expires_at, revoked (bool), reason`. `orion_risk_scores` : `job, week, score (0-100), factors (json)`. RPC lisibles par tous les
+domaines : `analyzer.compliance` `{ job }` -> `{ score, grade, label, why }` (need `mcca.view`), `analyzer.snapshots.forInvestigation` `{ investigationId }`.
+
+## 12. Ce qui tourne où (rappel)
+
+- **FiveM** : tout (jeu + cœur). Exécute la file d'actions, les balayages, les instantanés (`orion_game_*`), la synchro.
+- **VPS** : cœur + site. Lit les instantanés pour les rôles et les chiffres ; met en file les actions en jeu ; PDF.

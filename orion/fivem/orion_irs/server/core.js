@@ -138,6 +138,22 @@ table("orion_game_bank_tx", `
   \`amount\` BIGINT NOT NULL,
   \`counterparty\` VARCHAR(100) NULL,
   \`at\` BIGINT NOT NULL`, { indexes: ["UNIQUE KEY `src_key` (`src_key`)", "KEY `owner` (`owner_type`, `owner_id`, `at`)"] });
+table("orion_companies", `
+  \`job\` VARCHAR(60) NOT NULL,
+  \`label\` VARCHAR(100) NOT NULL DEFAULT '',
+  \`statut\` VARCHAR(40) NOT NULL DEFAULT '',
+  \`sector\` VARCHAR(40) NOT NULL DEFAULT '',
+  \`status\` VARCHAR(12) NOT NULL DEFAULT 'active',
+  \`lawyer\` VARCHAR(150) NOT NULL DEFAULT '',
+  \`address\` VARCHAR(200) NOT NULL DEFAULT '',
+  \`phone\` VARCHAR(30) NOT NULL DEFAULT '',
+  \`boss_phone\` VARCHAR(30) NOT NULL DEFAULT '',
+  \`registered_at\` BIGINT NULL,
+  \`book_url\` VARCHAR(300) NULL,
+  \`book_login\` VARCHAR(100) NULL,
+  \`book_password\` VARCHAR(200) NULL,
+  \`public_note\` VARCHAR(1000) NOT NULL DEFAULT '',
+  \`meta\` LONGTEXT NULL`, { json: ["meta"], indexes: ["UNIQUE KEY `job` (`job`)", "KEY `sector` (`sector`)"] });
 
 // core/lib/util.js
 var B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -914,24 +930,28 @@ async function register(core2) {
 async function register2(core2) {
 }
 
-// core/modules/citizen/index.js
+// core/modules/justice/index.js
 async function register3(core2) {
 }
 
-// core/modules/analyzer/index.js
+// core/modules/citizen/index.js
 async function register4(core2) {
 }
 
-// core/modules/mcca/index.js
+// core/modules/analyzer/index.js
 async function register5(core2) {
 }
 
-// core/modules/devices/index.js
+// core/modules/mcca/index.js
 async function register6(core2) {
 }
 
+// core/modules/devices/index.js
+async function register7(core2) {
+}
+
 // core/modules/index.js
-var MODULES = [register, register2, register3, register4, register5, register6];
+var MODULES = [register, register3, register2, register4, register5, register6, register7];
 
 // core/index.js
 var DEVICES = ["pc", "tablet", "web"];
@@ -1069,6 +1089,10 @@ function createCore({ db, game, origin, config, log = console, now = () => Date.
       tm.running = false;
     }
   };
+  core2.mirror = { resolvers: /* @__PURE__ */ new Map(), register(kind, fn) {
+    core2.mirror.resolvers.set(kind, fn);
+  } };
+  core2.pdf = null;
   core2.actions = createActions(core2);
   core2.sync = createSync(core2);
   core2.init = async () => {
@@ -1076,6 +1100,14 @@ function createCore({ db, game, origin, config, log = console, now = () => Date.
     await migrateColumns(store);
     await core2.reloadConfig();
     for (const mod of MODULES) await mod(core2);
+    if (origin === "fivem" && !await store.kvGet("migrated.jdev_irs")) {
+      const legacy = await store.query("SHOW TABLES LIKE 'jdev_irs_%'");
+      if (legacy.length) {
+        log.info(`reprise des données jdev_irs (${legacy.length} tables)…`);
+        await core2.emit("migrate.jdev", { tables: legacy.map((r) => Object.values(r)[0]) });
+      }
+      await store.kvSet("migrated.jdev_irs", { at: now() });
+    }
     await core2.emit("ready", {});
     if (origin === "vps") core2.every("config", 6e4, core2.reloadConfig, "vps");
   };

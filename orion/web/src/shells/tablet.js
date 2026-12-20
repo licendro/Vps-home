@@ -4,8 +4,9 @@ import { Seal } from '../ui/icons.js';
 import { visibleApps, getApp, GROUPS } from '../registry.js';
 import { Clock, NetBadge, NotificationBell, parseLink } from './common.js';
 
-export function OrionTablet({ session, onExit, initialApp }) {
-  const apps = visibleApps(session);
+export function OrionTablet({ session, onExit, initialApp, groups: onlyGroups }) {
+  // onlyGroups : app lb-tablet limitée à certains groupes (ex. ['citizen'])
+  const apps = visibleApps(session).filter((a) => !onlyGroups || onlyGroups.includes(a.group) || a.group === 'system');
   const [stack, setStack] = useState(initialApp && getApp(initialApp) && apps.includes(getApp(initialApp)) ? [{ appId: initialApp, params: {} }] : []);
   const cur = stack[stack.length - 1];
   const open = (appId, params = {}) => { const a = getApp(appId); if (a && apps.includes(a)) setStack((s) => [...s, { appId, params }]); };

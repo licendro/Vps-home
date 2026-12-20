@@ -1,6 +1,6 @@
 // Point d'entrée de l'interface Orion (même bundle en jeu et sur le site).
 //   En jeu (NUI)      : attend { action: 'open', shell: 'os' | 'tablet', app? } du client Lua ; { action: 'close' }.
-//   App lb-tablet     : ?embed=1&app=<id>  -> tablette sans cadre, ouverte directement.
+//   App lb-tablet     : ?embed=1&group=citizen,business&app=<id>  -> tablette sans cadre (groupes / app de départ).
 //   DUI écran du PC   : ?mode=screen       -> PcScreen   (domaine devices)
 //   DUI 2ᵉ écran      : ?mode=mirror       -> MirrorScreen (domaine devices)
 //   Site web          : portail avec connexion.
@@ -61,7 +61,7 @@ function EmbedRoot() {
   const s = useSessionLoader();
   if (s.loading) return html`<${Loading} />`;
   if (s.error) return html`<div class="alert bad" style="margin:20px">${s.error}</div>`;
-  return html`<${OrionTablet} session=${{ ...s.data, device: 'tablet', refresh: s.reload }} initialApp=${params.get('app')} onExit=${() => {}} />`;
+  return html`<${OrionTablet} session=${{ ...s.data, device: 'tablet', refresh: s.reload }} initialApp=${params.get('app')} groups=${params.get('group') ? params.get('group').split(',') : null} onExit=${() => {}} />`;
 }
 
 const root = document.getElementById('app');
