@@ -1,2 +1,121 @@
--- Configuration du domaine « devices » (données uniquement, envoyées aussi au site web).
+-- ===========================================================================
+--  ORION — Configuration du domaine « appareils » (tablette, postes Orion OS, écrans, argent, lb-phone)
+--  Données uniquement (pas de fonctions) : ce fichier est aussi envoyé au site web.
+-- ===========================================================================
 Config = Config or {}
+
+-- ---------------------------------------------------------------------------
+--  Orion Tablet (tous les joueurs : Mon espace citoyen / Espace entreprise / services)
+-- ---------------------------------------------------------------------------
+Config.Tablet = {
+    command = 'tablette',          -- /tablette ouvre ou ferme la tablette
+    key = 'F7',                    -- touche par défaut (modifiable par chaque joueur : Paramètres > Raccourcis > FiveM)
+    citizenCommand = 'monespace',  -- /monespace ouvre directement « Mon espace citoyen »
+    animation = true,              -- animation + tablette en main
+    prop = 'prop_cs_tablet',
+    closeOnDeath = true,
+}
+
+-- Applications ajoutées à lb-tablet (si la ressource lb-tablet est démarrée).
+-- group = groupes d'applications Orion affichés dans l'app (voir web/src/registry.js).
+Config.TabletApps = {
+    enabled = true,
+    apps = {
+        citizen = {
+            identifier = 'orion_citizen', name = 'Mon espace', group = 'citizen',
+            description = 'Mon espace citoyen : dossiers, demandes et suivi.', icon = 'web/img/citizen.png',
+        },
+        business = {
+            identifier = 'orion_business', name = 'Espace entreprise', group = 'business',
+            description = 'Déclarations, subventions et contact avec le M.C.C.A.', icon = 'web/img/business.png',
+        },
+        mcca = {
+            identifier = 'orion_mcca', name = 'M.C.C.A', group = 'mcca,service,justice,gov',
+            description = 'Pôle finance, services du gouvernement et justice (version tablette).', icon = 'web/img/mcca.png',
+        },
+    },
+    developer = 'Gouvernement de San Andreas',
+}
+
+-- ---------------------------------------------------------------------------
+--  Postes Orion OS posables (/mccapc) — M.C.C.A et gouverneur uniquement
+--
+--  Écran (DUI) : la dalle de l'écran du modèle reçoit Orion OS en direct.
+--    mode = 'rendertarget' : cible de rendu nommée du jeu (ex. 'tvscreen' des téléviseurs). Le dessin
+--                            s'applique à TOUS les objets du jeu liés à cette cible (y compris les TV des
+--                            intérieurs) : Orion n'active donc qu'UN écran par cible à la fois, le plus proche
+--                            du joueur, et seulement à moins de DuiDistance mètres.
+--    mode = 'replace'      : AddReplaceTexture(txd, tex) — remplace la texture pour TOUTES les instances
+--                            du modèle. Avec un modèle personnalisé (écran noir, .ytd dédié), utilisez un
+--                            modèle DIFFÉRENT par emplacement (slots[1], slots[2]) : chaque poste a alors
+--                            son propre écran. Sinon, même règle : seul le plus proche est actif.
+--  Les modèles par défaut sont des modèles d'origine de GTA V (téléviseurs plats à cible de rendu connue).
+--  Remplacez-les par vos modèles de PC à écran noir (.ydr/.ytd streamés) en renseignant txd / tex.
+-- ---------------------------------------------------------------------------
+Config.PC = {
+    MaxTotal = 2,                     -- nombre de postes au total sur le serveur (vérifié serveur + cœur)
+    command = 'mccapc',               -- /mccapc : poser un poste ; /mccapc liste : lister
+    removeCommand = 'mccapcdel',      -- /mccapcdel : retirer le poste le plus proche (poseur, responsable, admin)
+    defaultLabel = 'Poste Orion OS',
+    useDistance = 1.8,                -- distance d'utilisation (ox_target / touche E)
+    serverMargin = 2.0,               -- marge ajoutée côté serveur (la position serveur a un léger retard)
+    placeMaxDistance = 10.0,          -- distance max entre le joueur et l'objet posé
+    useTarget = true,                 -- ox_target si démarré, sinon touche E
+    animation = true,
+    DuiDistance = 14.0,               -- au-delà : écran en veille (DUI détruit) pour préserver FPS / VRAM
+    DuiResolution = { 1280, 720 },
+    slots = {
+        [1] = {
+            model = 'prop_tv_flat_03',
+            screen = { mode = 'rendertarget', name = 'tvscreen' },
+            -- Exemple modèle personnalisé : model = 'orion_pc_a', screen = { mode = 'replace', txd = 'orion_pc_a', tex = 'screen' },
+        },
+        [2] = {
+            model = 'prop_tv_flat_03',
+            screen = { mode = 'rendertarget', name = 'tvscreen' },
+            -- Exemple : model = 'orion_pc_b', screen = { mode = 'replace', txd = 'orion_pc_b', tex = 'screen' },
+        },
+    },
+}
+
+-- ---------------------------------------------------------------------------
+--  2ᵉ écran visiteur (posé depuis Orion OS → Affichage externe). Un par poste.
+-- ---------------------------------------------------------------------------
+Config.Screen = {
+    maxFromPc = 8.0,                  -- distance max entre l'écran et son poste
+    viewDistance = 3.5,               -- [E] Regarder l'écran (lecture seule, plein écran)
+    viewKey = 38,                     -- E
+    DuiDistance = 14.0,
+    DuiResolution = { 1280, 720 },
+    slots = {
+        [1] = { model = 'ex_prop_ex_tv_flat_01', screen = { mode = 'rendertarget', name = 'ex_tvscreen' } },
+        [2] = { model = 'ex_prop_ex_tv_flat_01', screen = { mode = 'rendertarget', name = 'ex_tvscreen' } },
+    },
+}
+
+-- ---------------------------------------------------------------------------
+--  Argent (actions en jeu exécutées par server/game.lua)
+--    society = 'auto'             : orn_bank si démarré, sinon esx_addonaccount
+--              'orn_bank'         : solde via orn_lib (Orion.Society) + historique orn_bank_society_tx
+--              'esx_addonaccount' : compte partagé esx_addonaccount (addon_account_data) seul
+--  Compte société d'un métier : orn_bank -> clé = nom du métier ; esx_addonaccount -> 'society_' .. métier.
+-- ---------------------------------------------------------------------------
+Config.Money = {
+    society = 'auto',
+    societyPrefix = 'society_',
+    societyAccounts = {},             -- exceptions : { gouvernement = 'society_gouv' } (nom du compte esx_addonaccount)
+    personHistory = true,             -- historique orn_bank des mouvements hors ligne (AddTransaction)
+    historyName = 'M.C.C.A',          -- auteur affiché dans l'historique des comptes société orn_bank
+    bankTxLimit = 5000,               -- lignes max lues par recopie des mouvements bancaires
+}
+
+-- ---------------------------------------------------------------------------
+--  lb-phone : numéro système (annonces, notifications). Jamais le numéro d'un joueur.
+-- ---------------------------------------------------------------------------
+Config.Phone = {
+    number = '999-9999',
+    label = 'Gouvernement',
+    avatar = 'web/img/seal.png',      -- chemin dans la ressource (affiché dans le carnet / les notifications)
+    alertSound = true,                -- alerte sonore chez le destinataire en ligne
+    notifySms = true,                 -- action « notify » : SMS en plus de la notification en jeu
+}

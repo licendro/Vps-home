@@ -1,0 +1,11 @@
+# Contexte = racine du dépôt : on n'envoie que backend/ et orion/ (sans dépendances ni secrets).
+**/node_modules
+.git
+.gitignore
+deploy
+docs
+fivem
+**/.env
+**/*.log
+orion/tests
+orion/fivem/orion_irs/server/bridge_config.lua

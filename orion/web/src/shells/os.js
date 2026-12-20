@@ -24,7 +24,7 @@ export function OrionOS({ session, onExit }) {
       const [w, h] = app.size || [1040, 680];
       const n = ws.length % 6;
       const D = deskRef.current ? deskRef.current.getBoundingClientRect() : { width: 1600, height: 900 };
-      return [...ws, { wid: Math.random().toString(36).slice(2), appId, params, x: Math.max(10, Math.min(60 + n * 34, D.width - w - 10)), y: Math.max(10, 24 + n * 28),
+      return [...ws, { wid: Math.random().toString(36).slice(2), appId, params, x: Math.max(10, Math.min(124 + n * 34, D.width - w - 10)), y: Math.max(10, 24 + n * 28),
         w: Math.min(w, D.width - 20), h: Math.min(h, D.height - 20), z: ++zTop, max: D.width < 1100, min: false }];
     });
   };
