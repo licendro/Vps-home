@@ -151,7 +151,7 @@ def reserve(name, x0, x1, y0, y1, canopy=False):
         v = [bm.verts.new(p) for p in ((x0 - 1, y0 - 1.5, zt - .4), (x1 + 1, y0 - 1, zt), (x1 + 1.5, y1 + 1, zt + .5), (x0 - 1, y1 + 1.5, zt + .2), ((x0 + x1) / 2, (y0 + y1) / 2, zt + 1.0))]
         for a, b in ((0, 1), (1, 2), (2, 3), (3, 0)): bm.faces.new((v[a], v[b], v[4]))
         obj('EXT_Auvent', bm, M['fascia'])
-reserve('Bar exterieur (emplacement reserve, comptoir a poser)', 8, 44, -31, -21, True)
+reserve('Bar exterieur et terrasse bistro', 8, 44, -31, -21, True)
 reserve('Tables de casino exterieures (emplacement reserve, pose a la main)', -56, -38, -20, 20)
 reserve('Terrasse lounge est', 40, 54, -14, 14)
 

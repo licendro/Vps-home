@@ -21,7 +21,11 @@ for o in sc.objects:
     if o.type != 'MESH': bpy.data.objects.remove(o)
 # repartition : batiment (plateforme comprise) / passerelle
 def cx(o): return (o.matrix_world @ (sum((Vector(c) for c in o.bound_box), Vector()) / 8)).x
-groups = {'neb_casino': [o for o in meshes if cx(o) < 62], 'neb_passerelle': [o for o in meshes if cx(o) >= 62]}
+mob = {f'neb_mob_{"ext" if k == 0 else "n%d" % k}': [o for o in meshes if o.name.startswith(f'MOB{k}_')] for k in range(5)}
+rest = [o for o in meshes if not o.name.startswith('MOB')]
+groups = {'neb_casino': [o for o in rest if cx(o) < 62], 'neb_passerelle': [o for o in rest if cx(o) >= 62], **{k: v for k, v in mob.items() if v}}
+for v in mob.values():
+    if v: sel(v); bpy.ops.object.make_single_user(object=True, obdata=True)
 COLMAT = {k: next((i for i, m in enumerate(collisionmats) if k in m.name.upper()), 0) for k in ('CONCRETE', 'WOOD_SOLID_MEDIUM', 'GLASS_SHOOT_THROUGH')}
 mapping, images, drawables = {}, set(), []
 for name, objs in groups.items():
@@ -48,7 +52,7 @@ for name, objs in groups.items():
         me.materials[i] = mapping[mat.name]
     before = set(bpy.data.objects); sel([ob]); bpy.ops.sollumz.converttodrawable()
     drw = next(o for o in set(bpy.data.objects) - before if o.sollum_type == 'sollumz_drawable'); drw.name = name
-    drw.drawable_properties.lod_dist_high = 600.0
+    drw.drawable_properties.lod_dist_high = 150.0 if 'mob' in name else 600.0
     b2 = set(bpy.data.objects); sel([col]); bpy.ops.sollumz.converttocomposite()
     comp = next(o for o in (set(bpy.data.objects) - b2) | {col} if o.sollum_type == 'sollumz_bound_composite'); comp.parent = drw
     drawables.append((drw, ob))
@@ -72,14 +76,14 @@ for drw, ob in drawables:
     vs = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
     mn = Vector([min(v[i] for v in vs) for i in range(3)]); mx = Vector([max(v[i] for v in vs) for i in range(3)]); c = (mn + mx) / 2; r = (mx - mn).length / 2
     items.append(f'''    <Item type="CBaseArchetypeDef">
-      <lodDist value="600.0"/>
+      <lodDist value="{150.0 if 'mob' in drw.name else 600.0}"/>
       <flags value="0"/>
       <specialAttribute value="0"/>
       <bbMin x="{mn.x:.4f}" y="{mn.y:.4f}" z="{mn.z:.4f}"/>
       <bbMax x="{mx.x:.4f}" y="{mx.y:.4f}" z="{mx.z:.4f}"/>
       <bsCentre x="{c.x:.4f}" y="{c.y:.4f}" z="{c.z:.4f}"/>
       <bsRadius value="{r:.4f}"/>
-      <hdTextureDist value="150.0"/>
+      <hdTextureDist value="{60.0 if 'mob' in drw.name else 150.0}"/>
       <name>{drw.name}</name>
       <textureDictionary>{TXD}</textureDictionary>
       <clipDictionary/>

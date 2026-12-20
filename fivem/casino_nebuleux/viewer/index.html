@@ -75,7 +75,7 @@ function setMood(k){const m=moods[k],u=sky.material.uniforms;u.turbidity.value=m
  lamps.forEach(l=>l.intensity=m.win*40);
  const es=new THREE.Scene();es.add(sky.clone());if(envRT)envRT.dispose();envRT=pm.fromScene(es);S.environment=envRT.texture;
  mark('moods',k)}
-const lv=o=>{let n=o.name;for(let p=o;p&&!/N\d|Toiture|Couronne/.test(n);p=p.parent)n=p.name||'';const m=/N(\d)/.exec(n);return m?+m[1]:/Toiture|Couronne/.test(n)?5:0};
+const lv=o=>{let n=o.name;for(let p=o;p&&!/N\d|MOB\d|Toiture|Couronne/.test(n);p=p.parent)n=p.name||'';const m=/(?:N|MOB)(\d)/.exec(n);return m?+m[1]:/Toiture|Couronne/.test(n)?5:0};
 function setLevel(k){lvl=k;if(model)model.traverse(o=>{if(o.isMesh)o.visible=lv(o)<=k||(k===0&&lv(o)===0)});mark('lvls',k===9?'Tout':k===0?'Ext.':'N'+k);drawTags()}
 const tags=document.getElementById('tags');
 function drawTags(){tags.innerHTML=(!showLab||lvl===9)?'':zones.filter(z=>z.niveau===lvl||(lvl<=1&&z.niveau===0)).map((z,i)=>`<div class="tag${/VIDE|reserv/i.test(z.nom)?' v':''}" data-i="${zones.indexOf(z)}"></div>`).join('');tags.querySelectorAll('.tag').forEach(t=>t.textContent=zones[t.dataset.i].nom)}
@@ -84,7 +84,7 @@ function placeTags(){tags.querySelectorAll('.tag').forEach(t=>{const z=zones[t.d
 function setView(k){const v=views[k];C.position.set(...v);ctl.target.set(20,12,0);mark('views',k)}
 function mark(id,k){document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===k))}
 document.getElementById('lvls').insertAdjacentHTML('beforeend',['Tout','N4','N3','N2','N1','Ext.'].map(k=>`<button>${k}</button>`).join(''));
-document.getElementById('lvls').addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;const t=e.target.textContent;setLevel(t==='Tout'?9:t==='Ext.'?0:+t[1]);if(t!=='Tout'){C.position.set(45,60,-75);ctl.target.set(0,LZ[lvl===0?0:lvl],0)}});
+document.getElementById('lvls').addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;const t=e.target.textContent;setLevel(t==='Tout'?9:t==='Ext.'?0:+t[1]);if(t!=='Tout'){C.position.set(35,40,-55);ctl.target.set(0,LZ[lvl===0?0:lvl],0)}});
 const lb=document.getElementById('lab');lb.addEventListener('click',()=>{showLab=!showLab;lb.setAttribute('aria-pressed',showLab);drawTags()});
 document.getElementById('views').insertAdjacentHTML('beforeend',Object.keys(views).map(k=>`<button>${k}</button>`).join(''));
 document.getElementById('moods').insertAdjacentHTML('beforeend',Object.keys(moods).map(k=>`<button>${k}</button>`).join(''));

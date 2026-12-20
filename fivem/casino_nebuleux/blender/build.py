@@ -132,6 +132,7 @@ bpy.ops.mesh.primitive_cylinder_add(radius=14, depth=.8, vertices=64, location=(
 bpy.ops.mesh.primitive_cylinder_add(radius=6, depth=1.6, vertices=48, location=(0, 0, ZR + 7.8)); bpy.context.object.name = 'Couronne_lanterneau'; bpy.context.object.data.materials.append(M['fascia'])
 
 exec(open(os.path.join(HERE, 'interior.py')).read())
+exec(open(os.path.join(HERE, 'furnish.py')).read())
 
 # ---------------- passerelle vers la plage (190 m, vers l'est)
 def bez(t, P):
@@ -160,7 +161,7 @@ for o in COL.objects:
 os.makedirs(OUT, exist_ok=True)
 # UV en projection cubique a l'echelle du monde (tuile = m['tile'] metres), modificateurs appliques
 for o in list(COL.objects):
-    if o.type != 'MESH': continue
+    if o.type != 'MESH' or o.name.startswith('MOB'): continue
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     for md in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=md.name)
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
