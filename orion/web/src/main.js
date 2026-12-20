@@ -56,9 +56,14 @@ function GameRoot() {
   return html`<${GameSession} key=${open.key} shell=${open.shell} app=${open.app} groups=${open.groups} onExit=${exit} />`;
 }
 
-/** App lb-tablet : la tablette du joueur affiche directement une app Orion. */
+/** App de tablette (fw-phone / lastgate / lb-tablet) : la tablette du joueur affiche directement une app Orion. */
 function EmbedRoot() {
   const s = useSessionLoader();
+  // fw-phone garde la page chargée entre deux ouvertures : on recharge la session (droits, compteurs) à chaque retour.
+  useEffect(() => {
+    const hook = () => { if (window.FwApp && window.FwApp.on) window.FwApp.on('show', () => s.reload && s.reload()); };
+    if (window.FwApp) hook(); else document.addEventListener('fwapp:loaded', hook, { once: true });
+  }, []);
   if (s.loading) return html`<${Loading} />`;
   if (s.error) return html`<div class="alert bad" style="margin:20px">${s.error}</div>`;
   return html`<${OrionTablet} session=${{ ...s.data, device: 'tablet', refresh: s.reload }} initialApp=${params.get('app')} groups=${params.get('group') ? params.get('group').split(',') : null} onExit=${() => {}} />`;

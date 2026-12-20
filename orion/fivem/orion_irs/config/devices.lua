@@ -17,10 +17,14 @@ Config.Tablet = {
     closeOnDeath = true,
 }
 
--- Applications ajoutées à lb-tablet (si la ressource lb-tablet est démarrée).
+-- Applications ajoutées aux tablettes du serveur :
+--   fw-phone (mode tablette) en priorité, et lastgate_tablet / lb-tablet si l'une d'elles est démarrée.
 -- group = groupes d'applications Orion affichés dans l'app (voir web/src/registry.js).
 Config.TabletApps = {
     enabled = true,
+    fwPhone = true,                                  -- false : ne pas ajouter les apps à fw-phone
+    legacyHosts = { 'lastgate_tablet', 'lb-tablet' }, -- première ressource démarrée = hôte « classique »
+    color = '#0B1628',                               -- couleur de fond de l'icône (fw-phone)
     apps = {
         citizen = {
             identifier = 'orion_citizen', name = 'Mon espace', group = 'citizen',

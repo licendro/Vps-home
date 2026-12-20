@@ -11,6 +11,7 @@ Config.Branding = {
     gov = 'GOUVERNEMENT DE SAN ANDREAS',
     department = 'Department of the Treasury · Pôle Finance — M.C.C.A',
     city = 'Los Santos',
+    website = 'https://irs-gouv.jdev-hub.fr', -- adresse du site (affichée aux joueurs)
 }
 
 -- Métier du gouvernement

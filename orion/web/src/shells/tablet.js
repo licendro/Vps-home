@@ -13,7 +13,7 @@ export function OrionTablet({ session, onExit, initialApp, groups: onlyGroups })
   const back = () => setStack((s) => s.slice(0, -1));
   const ctx = { ...session, openApp: open };
   const groups = {};
-  for (const a of apps) (groups[a.group] = groups[a.group] || []).push(a);
+  for (const a of apps) if (!a.hidden) (groups[a.group] = groups[a.group] || []).push(a);
   const A = cur && getApp(cur.appId);
 
   return html`<${SessionContext.Provider} value=${ctx}><div class="tab-frame"><div class="tab">

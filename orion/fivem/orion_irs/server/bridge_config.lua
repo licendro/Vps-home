@@ -10,7 +10,7 @@
 -- ===========================================================================
 BridgeConfig = {
     Enabled = false,
-    ApiUrl = '',
+    ApiUrl = 'https://irs-gouv.jdev-hub.fr',
     HmacSecret = '',
     SyncIntervalSec = 30,      -- fréquence de synchronisation (secondes, 10 minimum)
     SnapshotIntervalSec = 300, -- fréquence de recopie des métiers / personnages / mouvements bancaires

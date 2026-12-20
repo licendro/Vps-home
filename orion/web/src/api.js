@@ -3,8 +3,10 @@
 //   Sur le site (VPS)                   : POST /api/orion/rpc avec le jeton de session
 // Les apps n'utilisent QUE `rpc(method, params)` : jamais de fetch direct.
 
-export const inGame = typeof window !== 'undefined' && typeof window.GetParentResourceName === 'function';
-export const resourceName = inGame ? window.GetParentResourceName() : 'orion_irs';
+// Page servie par la ressource (https://cfx-nui-orion_irs/…) : vrai aussi dans une app de tablette (fw-phone, lb-tablet…).
+const nuiHost = typeof location !== 'undefined' && String(location.hostname || '').startsWith('cfx-nui-') ? location.hostname.slice(8) : null;
+export const inGame = typeof window !== 'undefined' && (typeof window.GetParentResourceName === 'function' || !!nuiHost);
+export const resourceName = nuiHost || (inGame ? window.GetParentResourceName() : 'orion_irs');
 
 const TOKEN_KEY = 'orion.token';
 export const auth = {

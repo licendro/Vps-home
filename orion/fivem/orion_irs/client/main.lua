@@ -1,7 +1,7 @@
 if GetCurrentResourceName() ~= 'orion_irs' then return end
 
 -- ===========================================================================
---  Client Orion : pont NUI <-> serveur, Orion Tablet, apps lb-tablet.
+--  Client Orion : pont NUI <-> serveur, Orion Tablet, apps de tablette (fw-phone, lastgate_tablet, lb-tablet).
 --  Le serveur décide de tout (rôle, appareil) : le client n'affiche que ce qui lui est permis.
 -- ===========================================================================
 local RES = GetCurrentResourceName()
@@ -159,39 +159,74 @@ RegisterNetEvent('orion_irs:alert', function()
 end)
 
 ---------------------------------------------------------------------------
--- Apps lb-tablet (ajoutées selon les droits confirmés par le serveur)
+-- Apps de tablette (ajoutées selon les droits confirmés par le serveur)
+--   fw-phone (tablette)  : exports['fw-phone']:AddCustomApp({ id, label, device = 'tablet', color, icon, ui })
+--   lastgate_tablet / lb-tablet : exports[hôte]:AddCustomApp({ identifier, name, description, developer, defaultApp, size, ui, icon })
 ---------------------------------------------------------------------------
 local Apps = Config.TabletApps or {}
-local added = {}
+local added = {}    -- [hôte] = { [clé] = true }
 local syncing, again, retry = false, false, false
 
-local function AppUrl(group)
-    return ('https://cfx-nui-%s/web/dist/index.html?embed=1&group=%s'):format(RES, group)
+local function Started(res) return GetResourceState(res) == 'started' end
+
+-- Hôte « classique » (même API que lb-tablet) : lastgate_tablet a remplacé lb-tablet sur le serveur.
+local function LegacyHost()
+    for _, h in ipairs(Apps.legacyHosts or { 'lastgate_tablet', 'lb-tablet' }) do
+        if Started(h) then return h end
+    end
+end
+
+local function Query(group) return ('index.html?embed=1&group=%s'):format(group) end
+
+local HOSTS = {
+    ['fw-phone'] = {
+        add = function(app)
+            return exports['fw-phone']:AddCustomApp({
+                id = app.identifier, label = app.name, device = 'tablet', color = app.color or Apps.color or '#0B1628',
+                icon = ('nui://%s/%s'):format(RES, app.icon or 'web/img/seal.png'),
+                ui = 'web/dist/' .. Query(app.group),
+            })
+        end,
+        remove = function(app) exports['fw-phone']:RemoveCustomApp(app.identifier) end,
+    },
+    legacy = {
+        add = function(app, host)
+            return exports[host]:AddCustomApp({
+                identifier = app.identifier, name = app.name, description = app.description,
+                developer = Apps.developer or 'Gouvernement', defaultApp = true, size = 2048,
+                ui = ('https://cfx-nui-%s/web/dist/%s'):format(RES, Query(app.group)),
+                icon = ('https://cfx-nui-%s/%s'):format(RES, app.icon or 'web/img/seal.png'),
+            })
+        end,
+        remove = function(app, host) exports[host]:RemoveCustomApp(app.identifier) end,
+    },
+}
+
+local function ApplyHost(kind, host, want)
+    added[host] = added[host] or {}
+    local h = HOSTS[kind]
+    for key, app in pairs(Apps.apps or {}) do
+        if want[key] and not added[host][key] then
+            local ok, res = pcall(h.add, app, host)
+            added[host][key] = ok and res ~= false
+            if not added[host][key] then retry = true end
+        elseif not want[key] and added[host][key] then
+            pcall(h.remove, app, host)
+            added[host][key] = false
+        end
+    end
 end
 
 local function Apply()
     local acc = lib.callback.await('orion_irs:devices:access', false)
     if type(acc) ~= 'table' then error('réponse du serveur vide') end
     OrionAccess = acc
-    if Apps.enabled == false or GetResourceState('lb-tablet') ~= 'started' then added = {} return end
+    if Apps.enabled == false then return end
     local want = { citizen = true, business = acc.business == true, mcca = acc.mcca == true }
-    for key, app in pairs(Apps.apps or {}) do
-        if want[key] and not added[key] then
-            local ok, res = pcall(function()
-                return exports['lb-tablet']:AddCustomApp({
-                    identifier = app.identifier, name = app.name, description = app.description,
-                    developer = Apps.developer or 'Gouvernement', defaultApp = true, size = 2048,
-                    ui = AppUrl(app.group),
-                    icon = ('https://cfx-nui-%s/%s'):format(RES, app.icon or 'web/img/seal.png'),
-                })
-            end)
-            added[key] = ok and res == true
-            if not added[key] then retry = true end
-        elseif not want[key] and added[key] then
-            pcall(function() exports['lb-tablet']:RemoveCustomApp(app.identifier) end)
-            added[key] = false
-        end
-    end
+    if Apps.fwPhone ~= false and Started('fw-phone') then ApplyHost('fw-phone', 'fw-phone', want) else added['fw-phone'] = nil end
+    local legacy = LegacyHost()
+    for h in pairs(added) do if h ~= 'fw-phone' and h ~= legacy then added[h] = nil end end
+    if legacy then ApplyHost('legacy', legacy, want) end
 end
 
 local function Sync()
@@ -207,7 +242,16 @@ end
 OrionUI.SyncAccess = Sync
 
 AddEventHandler('onClientResourceStart', function(res)
-    if res == 'lb-tablet' then added = {} SetTimeout(1000, Sync) end
+    if res == 'fw-phone' or res == 'lastgate_tablet' or res == 'lb-tablet' then added[res] = nil SetTimeout(1000, Sync) end
+end)
+RegisterNetEvent('esx:onPlayerLogout', function()
+    for host, list in pairs(added) do
+        for key, on in pairs(list) do
+            local app = (Apps.apps or {})[key]
+            if on and app then pcall(HOSTS[host == 'fw-phone' and 'fw-phone' or 'legacy'].remove, app, host) end
+        end
+    end
+    added = {}
 end)
 RegisterNetEvent('esx:setJob', function() SetTimeout(1500, Sync) end)
 RegisterNetEvent('esx:playerLoaded', function() added = {} SetTimeout(2000, Sync) end)

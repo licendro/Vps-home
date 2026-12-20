@@ -6,6 +6,21 @@
 <meta name="robots" content="noindex">
 <title>Orion — Gouvernement de San Andreas</title>
 <link rel="stylesheet" href="app.css">
+<script>
+  // App de tablette fw-phone (?fwapp=… ajouté par fw-phone) : SDK pour la saisie, Échap et l'ouverture.
+  if (new URLSearchParams(location.search).has('fwapp')) {
+    var s = document.createElement('script');
+    s.src = 'https://cfx-nui-fw-phone/custom_app/_sdk/fwapp.js';
+    s.onload = function () { document.dispatchEvent(new Event('fwapp:loaded')); };
+    document.head.append(s);
+  }
+  // Tablette lastgate : défilement tactile.
+  if (location.ancestorOrigins && location.ancestorOrigins[0] === 'https://cfx-nui-lastgate_tablet') {
+    var d = document.createElement('script');
+    d.src = 'https://cfx-nui-lastgate_tablet/html/scroll.js'; d.dataset.tabletApp = '';
+    document.head.append(d);
+  }
+</script>
 </head>
 <body>
 <div id="app"></div>

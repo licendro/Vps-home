@@ -44,7 +44,7 @@ function Portal({ onLogout }) {
   const open = (appId, params = {}) => { const a = getApp(appId); if (a && apps.includes(a)) { setCur({ appId, params: { ...params, _t: Date.now() } }); setNav(false); } };
   const ctx = { ...session, openApp: open };
   const groups = {};
-  for (const a of apps) (groups[a.group] = groups[a.group] || []).push(a);
+  for (const a of apps) if (!a.hidden) (groups[a.group] = groups[a.group] || []).push(a);
   const A = cur ? getApp(cur.appId) : apps[0];
   const params = cur ? cur.params : {};
 

@@ -39,8 +39,8 @@ export function OrionOS({ session, onExit }) {
 
   const ctx = { ...session, openApp: open };
   const groups = {};
-  for (const a of apps) (groups[a.group] = groups[a.group] || []).push(a);
-  const filtered = q ? apps.filter((a) => a.title.toLowerCase().includes(q.toLowerCase())) : null;
+  for (const a of apps) if (!a.hidden) (groups[a.group] = groups[a.group] || []).push(a);
+  const filtered = q ? apps.filter((a) => !a.hidden && a.title.toLowerCase().includes(q.toLowerCase())) : null;
   const top = wins.filter((w) => !w.min).sort((a, b) => b.z - a.z)[0];
 
   return html`<${SessionContext.Provider} value=${ctx}><div class="os">
@@ -57,7 +57,7 @@ export function OrionOS({ session, onExit }) {
     </div>
     <div class="os-desk" ref=${deskRef} onMouseDown=${(e) => { if (e.target === e.currentTarget) setMenu(false); }}>
       <div class="os-wall"><${Seal} size=${190} /><div class="os-wall-t">U.S. FIELD OPERATIONS TERMINAL</div><div class="os-wall-s">ORION OS · Pôle Finance — M.C.C.A</div></div>
-      <div class="os-icons">${apps.filter((a) => a.desktop !== false).slice(0, 14).map((a) => html`<button class="os-icon" onDblClick=${() => open(a.id)} onClick=${(e) => { if (e.detail === 1 && window.matchMedia('(pointer:coarse)').matches) open(a.id); }}>
+      <div class="os-icons">${apps.filter((a) => a.desktop !== false && !a.hidden).slice(0, 14).map((a) => html`<button class="os-icon" onDblClick=${() => open(a.id)} onClick=${(e) => { if (e.detail === 1 && window.matchMedia('(pointer:coarse)').matches) open(a.id); }}>
         <span class="os-icon-i"><${Icon} name=${a.icon} size=${24} /></span><span>${a.title}</span></button>`)}</div>
       ${wins.map((w) => html`<${Win} key=${w.wid} w=${w} desk=${deskRef} active=${top && top.wid === w.wid} onFocus=${() => focus(w.wid)} onClose=${() => close(w.wid)} onPatch=${(p) => patch(w.wid, p)}>
         ${(() => { const A = getApp(w.appId); const C = A.component; return html`<${C} params=${w.params} open=${open} close=${() => close(w.wid)} session=${ctx} />`; })()}
