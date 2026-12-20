@@ -1,0 +1,18 @@
+{
+  "name": "orion-irs",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Orion IRS : plateforme gouvernementale (FiveM orion_irs + site VPS)",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test --test-concurrency=4 tests/*.test.js",
+    "check:lua": "node scripts/check-lua.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "htm": "^3.1.1",
+    "mysql2": "^3.27.0",
+    "preact": "^10.24.0"
+  }
+}
