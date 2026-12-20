@@ -75,7 +75,13 @@ export function sectors(core) {
   return list;
 }
 
-const FIELD_TYPES = ['text', 'textarea', 'money', 'number', 'date', 'choice', 'job', 'sector', 'check'];
+const FIELD_TYPES = ['text', 'textarea', 'money', 'number', 'date', 'choice', 'job', 'sector', 'statut', 'check'];
+const DEFAULT_STATUTS = ['Auto-entrepreneur', 'Micro-entreprise', 'Entreprise', 'Association'];
+/** Statuts juridiques du registre (Config.Registry.statuts). */
+export function statuts(core) {
+  const l = toArr(core.cfg('Registry.statuts', null)).map(String);
+  return l.length ? l : DEFAULT_STATUTS;
+}
 
 /** Types de dossiers normalisés (Config.CaseTypes ou valeurs par défaut). */
 export function caseTypes(core) {
@@ -91,7 +97,7 @@ export function caseTypes(core) {
       registry: t.registry ? String(t.registry) : null,
       fields: toArr(t.fields).filter((f) => f && f.key).map((f) => ({
         key: String(f.key), label: String(f.label || f.key), type: FIELD_TYPES.includes(f.type) ? f.type : 'text',
-        required: !!f.required, options: toArr(f.options).map(String), hint: f.hint ? String(f.hint) : '',
+        required: !!f.required, options: f.type === 'statut' ? statuts(core) : toArr(f.options).map(String), hint: f.hint ? String(f.hint) : '',
       })),
       links: toArr(t.links).filter((l) => l && l.key).map((l) => ({ key: String(l.key), label: String(l.label || l.key), required: !!l.required })),
       checklist: toArr(t.checklist).map(String),

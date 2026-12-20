@@ -1,7 +1,7 @@
 // Impôts hebdomadaires : déclaration, paiement (file d'actions), majorations, défauts de déclaration,
 // retrait de majoration, remise à zéro, redressement fiscal, livres comptables.
 // Port fidèle de jdev_irs (Tax.*, Settlement.*, taxBoss, taxDeclare, taxPay, waiveSurcharge, taxReset, taxRedress).
-import { PC_WEB } from '../../index.js';
+const PC_WEB = ['pc', 'web'];
 import { str, money, id as vid, date, url as vurl, int, bool } from '../../lib/validate.js';
 import { withLock, DAY, parseYmd } from '../../lib/util.js';
 import {
@@ -400,7 +400,10 @@ export default function registerTax(core, F) {
     const grace = graceUntil();
     return {
       declaration: decorate(d), settlements, terms: await declarationTerms(d), levels: levelsMap(),
-      associations: (await store.find(T.assoc, {}, { order: 'name ASC' })).map((a) => ({ id: a.id, name: a.name, active: a.active })),
+      associations: await (async () => {
+        const direction = [d.declared_by, ...await F.bossesOf(d.job)];
+        return (await store.find(T.assoc, {}, { order: 'name ASC' })).map((a) => ({ id: a.id, name: a.name, active: a.active, linked: api.assocLinked(a, direction) }));
+      })(),
       grace: grace !== null && n(d.declared_at) < grace, recidive: await recidivism(d.job),
       baseTax: settlements.length ? n(settlements[0].corrected_tax) : n(d.tax), donationCap: F.donationCap(),
     };

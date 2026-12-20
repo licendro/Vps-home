@@ -111,7 +111,7 @@ export async function makeCore(opts = {}) {
     return r.data;
   };
   /** Exécute toutes les actions en attente (comme la boucle FiveM). */
-  const flush = async () => { for (let i = 0; i < 5; i++) await core.actions.run(); };
+  const flush = async () => { for (let i = 0; i < 5; i++) { await core.actions.run(); await core.actions.idle(); } };
   return { core, db, game, as, flush, close: () => db.drop() };
 }
 

@@ -182,7 +182,7 @@ export default function registry(core) {
     const c = await getCompany(job);
     if (!c) core.fail('Entreprise introuvable.');
     const t = core.now();
-    const jobs = await core.jobs();
+    const jobs = await core.jobs(true); // solde société à jour (séquestre, paiements)
     const j = jobs.get(job) || null;
     const ws = await activeWarrants(core, 'business', job);
     const tx = pick(ws, 'transactions'), fr = pick(ws, 'freeze');
@@ -367,8 +367,11 @@ export default function registry(core) {
   // ---------------------------------------------------------------------------------------------
   // Dossiers citoyens acceptés : création / reprise d'entreprise
   // ---------------------------------------------------------------------------------------------
-  async function applyCase(cs) {
-    if (!cs || cs.status !== 'accepted' || !['company_create', 'company_takeover'].includes(cs.type)) return null;
+  async function applyCase(cs, caseType) {
+    if (!cs || cs.status !== 'accepted') return null;
+    const kind = (caseType && caseType.registry) || ({ company_create: 'create', company_takeover: 'takeover' })[cs.type] || null;
+    if (!['create', 'takeover', 'association'].includes(kind)) return null;
+    const isTakeover = kind === 'takeover';
     const f = cs.fields && typeof cs.fields === 'object' ? cs.fields : {};
     const job = String(f.job || cs.business_job || '').trim();
     if (!job || !/^[A-Za-z0-9_.-]{1,60}$/.test(job)) { core.log.warn && core.log.warn(`[orion] dossier ${cs.number} : métier absent ou invalide, registre non mis à jour`); return null; }
@@ -384,7 +387,7 @@ export default function registry(core) {
     const meta = { ...(cur.meta || {}) };
     meta.auto = false;
     meta.cases = [...(meta.cases || []).filter((x) => x.number !== cs.number), { number: cs.number, type: cs.type, at: cs.decided_at || core.now() }].slice(-20);
-    if (cs.type === 'company_takeover') meta.takeovers = [...(meta.takeovers || []), { at: cs.decided_at || core.now(), from: meta.owner || null, to: owner, case: cs.number }].slice(-20);
+    if (isTakeover) meta.takeovers = [...(meta.takeovers || []), { at: cs.decided_at || core.now(), from: meta.owner || null, to: owner, case: cs.number }].slice(-20);
     if (owner.identifier || owner.name) meta.owner = owner;
     const patch = { meta, status: 'active' };
     if (statut) patch.statut = statut;
@@ -392,15 +395,15 @@ export default function registry(core) {
     if (label && label !== cur.label && !jobs.get(job)) patch.label = label;
     for (const k of ['address', 'lawyer']) if (f[k]) patch[k] = str(f[k], k === 'address' ? 200 : 150);
     for (const k of ['phone', 'boss_phone']) if (f[k]) { try { patch[k] = cleanPhone(f[k]); } catch { /* numéro illisible : ignoré */ } }
-    if (cs.type === 'company_create' && !(cur.meta && cur.meta.cases && cur.meta.cases.length)) patch.registered_at = cs.decided_at || core.now();
+    if (!isTakeover && !(cur.meta && cur.meta.cases && cur.meta.cases.length)) patch.registered_at = cs.decided_at || core.now();
     const upd = await store.update('orion_companies', cur.id, patch);
-    await core.audit(core.SYSTEM, cs.type === 'company_create' ? 'company_create_case' : 'company_takeover_case', {
+    await core.audit(core.SYSTEM, isTakeover ? 'company_takeover_case' : 'company_create_case', {
       target: upd.label, details: `Dossier ${cs.number} accepté${owner.name ? ` — ${owner.name}` : ''}`, refType: 'company', refId: upd.id,
     });
     await emitUpdated(upd);
     return upd;
   }
-  core.on('case.decided', async ({ case: cs } = {}) => { await applyCase(cs); });
+  core.on('case.decided', async ({ case: cs, caseType } = {}) => { await applyCase(cs, caseType); });
 
   /** Livre de comptes : écriture déléguée (domaine fiscal). */
   async function setBook(job, { url = null, login = null, password } = {}, ctx = core.SYSTEM) {

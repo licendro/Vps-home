@@ -56,7 +56,7 @@ export default function people(core) {
     const w = tx || fr;
     await core.audit(ctx, txCount !== null ? 'view_person_accounts' : 'view_person', {
       target: `${name} — ${identifier}`,
-      details: txCount !== null ? `${txCount} mouvement(s) consulté(s) sous mandat` : (res.bank !== undefined ? 'Solde consulté sous mandat' : 'Sans mandat : identité uniquement'),
+      details: txCount !== null ? `${txCount} mouvement(s) consulté(s) sous mandat` : (res.bank !== undefined ? (w ? 'Solde consulté sous mandat' : 'Identité et solde consultés') : 'Sans mandat : identité uniquement'),
       refType: w ? 'warrant' : null, refId: w ? w.id : null,
     });
     return res;

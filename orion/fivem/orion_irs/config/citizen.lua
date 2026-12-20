@@ -75,7 +75,7 @@ Config.Citizen = {
 --   registry  : 'create' | 'takeover' | 'association' -> traitement automatique par le registre à l'acceptation
 --   fields    : { key, label, type, required, options }
 --               types : text, textarea, money, number, date, choice (options), job (métier existant), sector
---               (liste Config.Registry.sectors), check (case à cocher)
+--               (liste Config.Registry.sectors), statut (Config.Registry.statuts), check (case à cocher)
 --   links     : liens à fournir { key, label, required } (Google Docs / Drive... selon allowedHosts)
 --   checklist : pièces vérifiées par l'instructeur
 -- ---------------------------------------------------------------------------
@@ -111,13 +111,7 @@ Config.CaseTypes = {
         description = 'Immatriculer une société au registre du M.C.C.A.',
         fields = {
             { key = 'label', label = 'Raison sociale', type = 'text', required = true },
-            {
-                key = 'statut',
-                label = 'Statut juridique',
-                type = 'choice',
-                options = { 'Entreprise individuelle', 'Micro-entreprise', 'EURL', 'SARL', 'SAS', 'SA' },
-                required = true,
-            },
+            { key = 'statut', label = 'Statut juridique', type = 'statut', required = true },
             { key = 'sector', label = 'Secteur', type = 'sector', required = true },
             { key = 'activity', label = 'Objet social / activité', type = 'textarea', required = true },
             { key = 'capital', label = 'Capital social', type = 'money', required = true },
@@ -143,13 +137,7 @@ Config.CaseTypes = {
         fields = {
             { key = 'job', label = 'Entreprise reprise', type = 'job', required = true },
             { key = 'previous_owner', label = 'Cédant (ancien dirigeant)', type = 'text', required = true },
-            {
-                key = 'statut',
-                label = 'Statut juridique après reprise',
-                type = 'choice',
-                options = { 'Entreprise individuelle', 'Micro-entreprise', 'EURL', 'SARL', 'SAS', 'SA' },
-                required = true,
-            },
+            { key = 'statut', label = 'Statut juridique après reprise', type = 'statut', required = true },
             { key = 'sector', label = 'Secteur', type = 'sector' },
             { key = 'price', label = 'Prix de cession', type = 'money' },
             { key = 'takeover_date', label = 'Date de reprise souhaitée', type = 'date' },

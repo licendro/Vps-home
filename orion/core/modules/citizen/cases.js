@@ -63,6 +63,7 @@ export default function registerCases(core) {
         case 'money': v = money(v, { label }); break;
         case 'number': v = int(v, { label, min: 0, max: 1e9 }); break;
         case 'date': v = date(v, { label }); break;
+        case 'statut':
         case 'choice': v = str(v, 120, { label }); if (f.options.length && !f.options.includes(v)) core.fail(`${label} : valeur invalide.`); break;
         case 'job': v = str(v, 60, { label }); if (!jobs.has(v)) core.fail(`${label} : métier inconnu.`); break;
         case 'sector': {
@@ -149,7 +150,8 @@ export default function registerCases(core) {
     }
     const drafts = Number(await store.scalar("SELECT COUNT(*) FROM orion_cases WHERE deleted = 0 AND applicant_identifier = ? AND status = 'draft'", [ctx.identifier])) || 0;
     if (drafts >= settings(core).maxDrafts) core.fail('Trop de brouillons : envoyez ou supprimez-en un.');
-    return store.insert('orion_cases', { ...row, applicant_identifier: ctx.identifier, applicant_name: ctx.role.name, status: 'draft', priority: 0 });
+    const ins = await store.insert('orion_cases', { ...row, number: '', applicant_identifier: ctx.identifier, applicant_name: ctx.role.name, status: 'draft', priority: 0 });
+    return store.get('orion_cases', ins.id);
   }
 
   core.rpc('cases.saveDraft', { need: 'any' }, async (ctx, p) => publicCase(await saveDraft(ctx, p)));

@@ -37,8 +37,6 @@ export const DEFAULT_CITIZEN = {
   ],
 };
 
-const STATUTS = ['Entreprise individuelle', 'Micro-entreprise', 'EURL', 'SARL', 'SAS', 'SA'];
-
 export const DEFAULT_CASE_TYPES = [
   {
     id: 'micro_create', label: 'Création de micro-entreprise', icon: 'briefcase', service: 'mcca', delay: 3, registry: 'create',
@@ -59,7 +57,7 @@ export const DEFAULT_CASE_TYPES = [
     description: 'Immatriculer une société au registre du M.C.C.A.',
     fields: [
       { key: 'label', label: 'Raison sociale', type: 'text', required: true },
-      { key: 'statut', label: 'Statut juridique', type: 'choice', options: STATUTS, required: true },
+      { key: 'statut', label: 'Statut juridique', type: 'statut', required: true },
       { key: 'sector', label: 'Secteur', type: 'sector', required: true },
       { key: 'activity', label: 'Objet social / activité', type: 'textarea', required: true },
       { key: 'capital', label: 'Capital social', type: 'money', required: true },
@@ -80,7 +78,7 @@ export const DEFAULT_CASE_TYPES = [
     fields: [
       { key: 'job', label: 'Entreprise reprise', type: 'job', required: true },
       { key: 'previous_owner', label: 'Cédant (ancien dirigeant)', type: 'text', required: true },
-      { key: 'statut', label: 'Statut juridique après reprise', type: 'choice', options: STATUTS, required: true },
+      { key: 'statut', label: 'Statut juridique après reprise', type: 'statut', required: true },
       { key: 'sector', label: 'Secteur', type: 'sector' },
       { key: 'price', label: 'Prix de cession', type: 'money' },
       { key: 'takeover_date', label: 'Date de reprise souhaitée', type: 'date' },

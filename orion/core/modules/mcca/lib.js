@@ -1,6 +1,7 @@
 // Outils partagés du domaine « mcca ».
 import { DEFAULTS, merge } from './defaults.js';
 import { str } from '../../lib/validate.js';
+import { fold } from '../../lib/util.js';
 
 export const PC_WEB = ['pc', 'web'];
 export const ALL = ['pc', 'tablet', 'web'];
@@ -10,6 +11,7 @@ export function createLib(core) {
   let cache = { src: null, cfg: DEFAULTS };
 
   const lib = {
+    fold,
     /** Config.Mcca effective (valeurs par défaut + config Lua). */
     cfg() {
       const src = core.cfg('Mcca', null);

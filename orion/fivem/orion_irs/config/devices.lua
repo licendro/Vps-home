@@ -11,6 +11,7 @@ Config.Tablet = {
     command = 'tablette',          -- /tablette ouvre ou ferme la tablette
     key = 'F7',                    -- touche par défaut (modifiable par chaque joueur : Paramètres > Raccourcis > FiveM)
     citizenCommand = 'monespace',  -- /monespace ouvre directement « Mon espace citoyen »
+    citizenApp = 'citizen.home',   -- app ouverte par /monespace (identifiant registerApp du domaine citoyen)
     animation = true,              -- animation + tablette en main
     prop = 'prop_cs_tablet',
     closeOnDeath = true,

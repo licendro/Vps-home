@@ -9,6 +9,7 @@ const MAX_ATTEMPTS = 5;
 export function createActions(core) {
   const { store } = core;
   const doneHandlers = new Map();
+  const inflight = new Set();
 
   const api = {
     /**
@@ -30,7 +31,18 @@ export function createActions(core) {
     onDone(kind, fn) { doneHandlers.set(kind, [...(doneHandlers.get(kind) || []), fn]); },
     onFailed(kind, fn) { doneHandlers.set('!' + kind, [...(doneHandlers.get('!' + kind) || []), fn]); },
 
-    async run() {
+    /** Lance un passage ; les passages en cours sont suivis pour idle(). */
+    run() {
+      const p = runOnce().finally(() => inflight.delete(p));
+      inflight.add(p);
+      return p;
+    },
+
+    /** Attend la fin de tous les passages en cours (tests, arrêt propre). */
+    async idle() { while (inflight.size) await Promise.allSettled([...inflight]); },
+  };
+
+  async function runOnce() {
       if (!core.game.canExecute) return;
       const rows = await store.find('orion_fivem_actions', { status: 'pending' }, { order: 'created_at ASC', limit: 50 });
       for (const a of rows) {
@@ -53,8 +65,7 @@ export function createActions(core) {
           }
         }
       }
-    },
-  };
+  }
 
   core.every('actions', 5000, () => api.run(), 'fivem');
   // Après un crash : une action restée « running » plus de 2 min redevient « pending ».
