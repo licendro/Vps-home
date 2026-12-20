@@ -106,6 +106,8 @@ pub fn monitor_origin_in(parent: HWND, mon: &Monitor) -> (i32, i32) {
 struct Scan<'a> {
     mon: RECT,
     mon_area: i64,
+    work: RECT,
+    work_area: i64,
     own_pid: u32,
     ignore: &'a [String],
     result: Visibility,
@@ -162,7 +164,8 @@ unsafe extern "system" fn enum_scan(h: HWND, lp: LPARAM) -> BOOL {
     }
     let inter = intersect(&r, &s.mon);
     let a = area(&inter);
-    if a * 100 >= s.mon_area * 97 {
+    // une fenêtre maximisée couvre la zone de travail (tout sauf la barre des tâches)
+    if area(&intersect(&r, &s.work)) * 100 >= s.work_area * 97 {
         s.result = Visibility::Covered;
         return false.into();
     }
@@ -185,6 +188,8 @@ pub fn desktop_visibility(mon: &Monitor, ignore: &[String]) -> Visibility {
         let mut s = Scan {
             mon: mon.rect,
             mon_area: area(&mon.rect).max(1),
+            work: mon.work,
+            work_area: area(&mon.work).max(1),
             own_pid: std::process::id(),
             ignore,
             result: Visibility::Free,
