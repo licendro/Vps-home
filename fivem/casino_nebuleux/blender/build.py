@@ -37,6 +37,7 @@ def obj(name, bm, m):
     o = bpy.data.objects.new(name, me); COL.objects.link(o); o.data.materials.append(m); return o
 
 def poly_prism(name, pts, z0, z1, m):
+    if sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts))) < 0: pts = pts[::-1]
     bm = bmesh.new(); lo = [bm.verts.new((x, y, z0)) for x, y in pts]; hi = [bm.verts.new((x, y, z1)) for x, y in pts]
     n = len(pts); bm.faces.new(lo[::-1]); bm.faces.new(hi)
     for i in range(n): bm.faces.new((lo[i], lo[(i + 1) % n], hi[(i + 1) % n], hi[i]))
@@ -125,10 +126,12 @@ for i in range(n):
 inner = bm.faces.new(mid); obj('Toiture_facettee', bm, M['fascia'])
 # couronne circulaire (sky bar) : tambour vitre + disque en porte-a-faux
 bpy.ops.mesh.primitive_cylinder_add(radius=10, depth=3.2, vertices=48, location=(0, 0, ZR + 4.6)); o = bpy.context.object; o.name = 'Couronne_vitrage'; o.data.materials.append(M['glass'])
-fr = o.copy(); fr.data = o.data.copy(); fr.data.materials.clear(); fr.data.materials.append(M['frame']); COL.objects.link(fr)
+fr = o.copy(); fr.data = o.data.copy(); fr.data.materials.clear(); fr.data.materials.append(M['frame']); COL.objects.link(fr); fr.name = 'Couronne_menuiserie'
 md = fr.modifiers.new('w', 'WIREFRAME'); md.thickness = .15; md.use_replace = True
 bpy.ops.mesh.primitive_cylinder_add(radius=14, depth=.8, vertices=64, location=(0, 0, ZR + 6.6)); o = bpy.context.object; o.name = 'Couronne_disque'; o.data.materials.append(M['fascia'])
-bpy.ops.mesh.primitive_cylinder_add(radius=6, depth=1.6, vertices=48, location=(0, 0, ZR + 7.8)); bpy.context.object.data.materials.append(M['fascia'])
+bpy.ops.mesh.primitive_cylinder_add(radius=6, depth=1.6, vertices=48, location=(0, 0, ZR + 7.8)); bpy.context.object.name = 'Couronne_lanterneau'; bpy.context.object.data.materials.append(M['fascia'])
+
+exec(open(os.path.join(HERE, 'interior.py')).read())
 
 # ---------------- passerelle vers la plage (190 m, vers l'est)
 def bez(t, P):

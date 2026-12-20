@@ -1,0 +1,466 @@
+[
+ {
+  "niveau": 1,
+  "nom": "Cage A (escalier + ascenseurs)",
+  "x0": -14,
+  "x1": -4,
+  "y0": 8.5,
+  "y1": 15.5
+ },
+ {
+  "niveau": 2,
+  "nom": "Cage A (escalier + ascenseurs)",
+  "x0": -14,
+  "x1": -4,
+  "y0": 8.5,
+  "y1": 15.5
+ },
+ {
+  "niveau": 3,
+  "nom": "Cage A (escalier + ascenseurs)",
+  "x0": -14,
+  "x1": -4,
+  "y0": 8.5,
+  "y1": 15.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Cage A (escalier + ascenseurs)",
+  "x0": -14,
+  "x1": -4,
+  "y0": 8.5,
+  "y1": 15.5
+ },
+ {
+  "niveau": 1,
+  "nom": "Cage B (escalier + ascenseurs)",
+  "x0": 22,
+  "x1": 32,
+  "y0": -15.5,
+  "y1": -8.5
+ },
+ {
+  "niveau": 2,
+  "nom": "Cage B (escalier + ascenseurs)",
+  "x0": 22,
+  "x1": 32,
+  "y0": -15.5,
+  "y1": -8.5
+ },
+ {
+  "niveau": 3,
+  "nom": "Cage B (escalier + ascenseurs)",
+  "x0": 22,
+  "x1": 32,
+  "y0": -15.5,
+  "y1": -8.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Cage B (escalier + ascenseurs)",
+  "x0": 22,
+  "x1": 32,
+  "y0": -15.5,
+  "y1": -8.5
+ },
+ {
+  "niveau": 1,
+  "nom": "Atrium central (vide sur 3 niveaux)",
+  "x0": -8,
+  "x1": 8,
+  "y0": -6,
+  "y1": 6
+ },
+ {
+  "niveau": 1,
+  "nom": "Hall d'entree & accueil (cote passerelle)",
+  "x0": 18,
+  "x1": 32,
+  "y0": -8.5,
+  "y1": 15.5
+ },
+ {
+  "niveau": 1,
+  "nom": "Caisses centrales & change",
+  "x0": 6,
+  "x1": 18,
+  "y0": 8.5,
+  "y1": 15.5
+ },
+ {
+  "niveau": 1,
+  "nom": "Coffre-fort principal",
+  "x0": 6,
+  "x1": 13,
+  "y0": -15.5,
+  "y1": -9
+ },
+ {
+  "niveau": 1,
+  "nom": "Salle de comptage",
+  "x0": 13,
+  "x1": 18,
+  "y0": -15.5,
+  "y1": -9
+ },
+ {
+  "niveau": 1,
+  "nom": "Salle de paris hippiques (racebook)",
+  "x0": -32,
+  "x1": -16,
+  "y0": -2,
+  "y1": 8.5
+ },
+ {
+  "niveau": 1,
+  "nom": "Sanitaires",
+  "x0": -32,
+  "x1": -24,
+  "y0": -15.5,
+  "y1": -8
+ },
+ {
+  "niveau": 1,
+  "nom": "Local technique",
+  "x0": -24,
+  "x1": -16,
+  "y0": -15.5,
+  "y1": -8
+ },
+ {
+  "niveau": 1,
+  "nom": "Zone machines a sous (VIDE - pose a la main)",
+  "x0": -16,
+  "x1": 6,
+  "y0": -8,
+  "y1": 8.5
+ },
+ {
+  "niveau": 2,
+  "nom": "Zone blackjack / poker / roulette (VIDE)",
+  "x0": -16,
+  "x1": 18,
+  "y0": -15.5,
+  "y1": 8.5
+ },
+ {
+  "niveau": 2,
+  "nom": "Zone roue de la fortune (VIDE)",
+  "x0": 8,
+  "x1": 18,
+  "y0": -6,
+  "y1": 6
+ },
+ {
+  "niveau": 2,
+  "nom": "Bureau direction",
+  "x0": 18,
+  "x1": 25,
+  "y0": 2,
+  "y1": 15.5
+ },
+ {
+  "niveau": 2,
+  "nom": "Bureau RH & comptabilite",
+  "x0": 25,
+  "x1": 32,
+  "y0": 2,
+  "y1": 15.5
+ },
+ {
+  "niveau": 2,
+  "nom": "Salle du conseil",
+  "x0": 22,
+  "x1": 32,
+  "y0": -8.5,
+  "y1": -2
+ },
+ {
+  "niveau": 2,
+  "nom": "PC securite & videosurveillance",
+  "x0": 18,
+  "x1": 22,
+  "y0": -15.5,
+  "y1": -2
+ },
+ {
+  "niveau": 2,
+  "nom": "Cuisines",
+  "x0": -32,
+  "x1": -22,
+  "y0": -15.5,
+  "y1": -6
+ },
+ {
+  "niveau": 2,
+  "nom": "Restaurant panoramique",
+  "x0": -32,
+  "x1": -16,
+  "y0": -6,
+  "y1": 15.5
+ },
+ {
+  "niveau": 3,
+  "nom": "Salon prive VIP 1",
+  "x0": -32,
+  "x1": -24,
+  "y0": 4,
+  "y1": 15.5
+ },
+ {
+  "niveau": 3,
+  "nom": "Salon prive VIP 3",
+  "x0": -32,
+  "x1": -24,
+  "y0": -15.5,
+  "y1": -4
+ },
+ {
+  "niveau": 3,
+  "nom": "Salon prive VIP 2",
+  "x0": -24,
+  "x1": -16,
+  "y0": 4,
+  "y1": 15.5
+ },
+ {
+  "niveau": 3,
+  "nom": "Salon prive VIP 4",
+  "x0": -24,
+  "x1": -16,
+  "y0": -15.5,
+  "y1": -4
+ },
+ {
+  "niveau": 3,
+  "nom": "Couloir des salons",
+  "x0": -32,
+  "x1": -16,
+  "y0": -4,
+  "y1": 4
+ },
+ {
+  "niveau": 3,
+  "nom": "Espace grosses mises - high limit (VIDE)",
+  "x0": -16,
+  "x1": 18,
+  "y0": -15.5,
+  "y1": 8.5
+ },
+ {
+  "niveau": 3,
+  "nom": "Bureau gestion VIP",
+  "x0": 18,
+  "x1": 25,
+  "y0": 2,
+  "y1": 15.5
+ },
+ {
+  "niveau": 3,
+  "nom": "Conciergerie VIP",
+  "x0": 25,
+  "x1": 32,
+  "y0": 2,
+  "y1": 15.5
+ },
+ {
+  "niveau": 3,
+  "nom": "Coffre VIP (depots joueurs)",
+  "x0": 18,
+  "x1": 22,
+  "y0": -15.5,
+  "y1": -8.5
+ },
+ {
+  "niveau": 3,
+  "nom": "Club-lounge VIP",
+  "x0": 22,
+  "x1": 32,
+  "y0": -8.5,
+  "y1": 2
+ },
+ {
+  "niveau": 4,
+  "nom": "Couloir de l'hotel",
+  "x0": -32,
+  "x1": 18,
+  "y0": -1.5,
+  "y1": 1.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Chambre 401",
+  "x0": -32,
+  "x1": -26,
+  "y0": 1.5,
+  "y1": 15.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Chambre 402",
+  "x0": -26,
+  "x1": -20,
+  "y0": 1.5,
+  "y1": 15.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Chambre 403",
+  "x0": -20,
+  "x1": -14,
+  "y0": 1.5,
+  "y1": 15.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Chambre 404",
+  "x0": -4,
+  "x1": 2,
+  "y0": 1.5,
+  "y1": 15.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Chambre 405",
+  "x0": 2,
+  "x1": 8,
+  "y0": 1.5,
+  "y1": 15.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Chambre 406",
+  "x0": 8,
+  "x1": 13,
+  "y0": 1.5,
+  "y1": 15.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Chambre 407",
+  "x0": 13,
+  "x1": 18,
+  "y0": 1.5,
+  "y1": 15.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Chambre 408",
+  "x0": -32,
+  "x1": -26,
+  "y0": -15.5,
+  "y1": -1.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Chambre 409",
+  "x0": -26,
+  "x1": -20,
+  "y0": -15.5,
+  "y1": -1.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Chambre 410",
+  "x0": -20,
+  "x1": -14,
+  "y0": -15.5,
+  "y1": -1.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Chambre 411",
+  "x0": -14,
+  "x1": -8,
+  "y0": -15.5,
+  "y1": -1.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Chambre 412",
+  "x0": -8,
+  "x1": -2,
+  "y0": -15.5,
+  "y1": -1.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Chambre 413",
+  "x0": -2,
+  "x1": 4,
+  "y0": -15.5,
+  "y1": -1.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Chambre 414",
+  "x0": 4,
+  "x1": 10,
+  "y0": -15.5,
+  "y1": -1.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Chambre 415",
+  "x0": 10,
+  "x1": 18,
+  "y0": -15.5,
+  "y1": -1.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Suite prestige",
+  "x0": 18,
+  "x1": 32,
+  "y0": 1.5,
+  "y1": 15.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Dortoir du personnel 1",
+  "x0": 18,
+  "x1": 25,
+  "y0": -8.5,
+  "y1": -1.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Dortoir du personnel 2",
+  "x0": 25,
+  "x1": 32,
+  "y0": -8.5,
+  "y1": -1.5
+ },
+ {
+  "niveau": 4,
+  "nom": "Bureau d'intendance",
+  "x0": 18,
+  "x1": 22,
+  "y0": -15.5,
+  "y1": -8.5
+ },
+ {
+  "niveau": 0,
+  "nom": "Bar exterieur (emplacement reserve, comptoir a poser)",
+  "x0": 8,
+  "x1": 44,
+  "y0": -31,
+  "y1": -21
+ },
+ {
+  "niveau": 0,
+  "nom": "Tables de casino exterieures (emplacement reserve, pose a la main)",
+  "x0": -56,
+  "x1": -38,
+  "y0": -20,
+  "y1": 20
+ },
+ {
+  "niveau": 0,
+  "nom": "Terrasse lounge est",
+  "x0": 40,
+  "x1": 54,
+  "y0": -14,
+  "y1": 14
+ }
+]

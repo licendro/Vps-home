@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Le Nébuleux des Flots - maquette 3D</title>
-<meta name="claude:search" content="Visionneuse 3D interactive de la maquette du casino sur pilotis Le Nébuleux des Flots. On fait tourner le bâtiment à la souris ou au doigt, on choisit des points de vue et l'ambiance jour, couchant ou nuit. Bâtiment facetté en verre sombre et bardage anthracite sur une plateforme en teck, passerelle vers la plage.">
+<meta name="claude:search" content="Visionneuse 3D interactive de la maquette du casino sur pilotis Le Nébuleux des Flots. On fait tourner le bâtiment, on choisit un étage pour voir les pièces nommées, un point de vue et l'ambiance jour, couchant ou nuit. Bâtiment facetté en verre sombre et bardage anthracite sur une plateforme en teck, passerelle vers la plage.">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0a1320;--ink:#eef2f6;--mute:#9fb0c3;--acc:#e8b86a}
@@ -20,6 +20,7 @@ nav span{color:var(--mute);font-size:13px;margin-right:2px}
 button{font:500 14px Inter,sans-serif;color:var(--ink);background:#ffffff14;border:1px solid #ffffff26;border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer}
 button[aria-pressed=true]{background:var(--acc);color:#1a1206;border-color:var(--acc)}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#tags{position:fixed;inset:0;pointer-events:none}.tag{position:absolute;transform:translate(-50%,-50%);font:500 12px Inter,sans-serif;color:#fff;background:#0a1320cc;border:1px solid #ffffff30;border-radius:6px;padding:2px 7px;white-space:nowrap}.tag.v{border-color:var(--acc);color:var(--acc)}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none}
 .sep{flex:1}
 small{color:var(--mute);font-size:13px}
@@ -27,12 +28,14 @@ small{color:var(--mute);font-size:13px}
 </head>
 <body>
 <canvas id="c"></canvas>
-<header><h1>Le Nébuleux des Flots</h1><p>Maquette d'architecture : enveloppe vitrée facettée, plateforme sur pilotis et passerelle vers la plage. Intérieur laissé vide.</p></header>
+<header><h1>Le Nébuleux des Flots</h1><p>Maquette d'architecture : enveloppe vitrée facettée, plateforme sur pilotis et passerelle vers la plage. Choisis un étage pour voir l'intérieur ; les zones dorées sont laissées vides pour poser machines, tables et bar à la main.</p></header>
+<div id="tags"></div>
 <div id="load">Chargement de la maquette…</div>
 <nav>
  <div class="g" id="views"><span>Vue</span></div>
  <div class="g" id="moods"><span>Ambiance</span></div>
- <div class="g"><button id="rot" aria-pressed="true">Rotation auto</button></div>
+ <div class="g" id="lvls"><span>Étage</span></div>
+ <div class="g"><button id="lab" aria-pressed="true">Noms</button><button id="rot" aria-pressed="true">Rotation auto</button></div>
  <div class="sep"></div>
  <small>Glisser pour tourner · molette ou pincer pour zoomer</small>
 </nav>
@@ -57,7 +60,8 @@ const sky=new Sky();sky.scale.setScalar(6000);S.add(sky);
 const wn=new THREE.TextureLoader().load('data:image/png;base64,'+genNormals(),t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping});
 const water=new Water(new THREE.PlaneGeometry(8000,8000),{textureWidth:512,textureHeight:512,waterNormals:wn,sunDirection:new THREE.Vector3(),sunColor:0xffffff,waterColor:0x0b3a4a,distortionScale:2.2,fog:false});
 water.rotation.x=-Math.PI/2;S.add(water);
-const lamps=[];let model;const pm=new THREE.PMREMGenerator(R);let envRT;
+const lamps=[];let zones=[],lvl=9,showLab=true;const LZ={0:5,1:5,2:11,3:17,4:23};fetch('zones.json').then(r=>r.json()).then(z=>{zones=z;drawTags()});
+let model;const pm=new THREE.PMREMGenerator(R);let envRT;
 const moods={
  'Jour':{el:45,az:210,turb:2,ray:1,sun:3,col:0xffffff,hemi:.6,exp:.5,win:0},
  'Couchant':{el:4,az:255,turb:8,ray:2.5,sun:2.2,col:0xffb070,hemi:.35,exp:.55,win:1.2},
@@ -71,8 +75,17 @@ function setMood(k){const m=moods[k],u=sky.material.uniforms;u.turbidity.value=m
  lamps.forEach(l=>l.intensity=m.win*40);
  const es=new THREE.Scene();es.add(sky.clone());if(envRT)envRT.dispose();envRT=pm.fromScene(es);S.environment=envRT.texture;
  mark('moods',k)}
+const lv=o=>{let n=o.name;for(let p=o;p&&!/N\d|Toiture|Couronne/.test(n);p=p.parent)n=p.name||'';const m=/N(\d)/.exec(n);return m?+m[1]:/Toiture|Couronne/.test(n)?5:0};
+function setLevel(k){lvl=k;if(model)model.traverse(o=>{if(o.isMesh)o.visible=lv(o)<=k||(k===0&&lv(o)===0)});mark('lvls',k===9?'Tout':k===0?'Ext.':'N'+k);drawTags()}
+const tags=document.getElementById('tags');
+function drawTags(){tags.innerHTML=(!showLab||lvl===9)?'':zones.filter(z=>z.niveau===lvl||(lvl<=1&&z.niveau===0)).map((z,i)=>`<div class="tag${/VIDE|reserv/i.test(z.nom)?' v':''}" data-i="${zones.indexOf(z)}"></div>`).join('');tags.querySelectorAll('.tag').forEach(t=>t.textContent=zones[t.dataset.i].nom)}
+const v3=new THREE.Vector3();
+function placeTags(){tags.querySelectorAll('.tag').forEach(t=>{const z=zones[t.dataset.i];v3.set((z.x0+z.x1)/2,LZ[z.niveau]+1.2,-(z.y0+z.y1)/2).project(C);t.style.display=v3.z<1?'':'none';t.style.left=(v3.x*.5+.5)*innerWidth+'px';t.style.top=(-v3.y*.5+.5)*innerHeight+'px'})}
 function setView(k){const v=views[k];C.position.set(...v);ctl.target.set(20,12,0);mark('views',k)}
 function mark(id,k){document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===k))}
+document.getElementById('lvls').insertAdjacentHTML('beforeend',['Tout','N4','N3','N2','N1','Ext.'].map(k=>`<button>${k}</button>`).join(''));
+document.getElementById('lvls').addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;const t=e.target.textContent;setLevel(t==='Tout'?9:t==='Ext.'?0:+t[1]);if(t!=='Tout'){C.position.set(45,60,-75);ctl.target.set(0,LZ[lvl===0?0:lvl],0)}});
+const lb=document.getElementById('lab');lb.addEventListener('click',()=>{showLab=!showLab;lb.setAttribute('aria-pressed',showLab);drawTags()});
 document.getElementById('views').insertAdjacentHTML('beforeend',Object.keys(views).map(k=>`<button>${k}</button>`).join(''));
 document.getElementById('moods').insertAdjacentHTML('beforeend',Object.keys(moods).map(k=>`<button>${k}</button>`).join(''));
 document.getElementById('views').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')setView(e.target.textContent)});
@@ -87,12 +100,12 @@ new GLTFLoader().parse(bin.buffer,'',g=>{model=g.scene;
  S.add(model);
  // bandeaux lumineux sous les dalles
  [[11],[17],[23],[28]].forEach(([y])=>{const l=new THREE.PointLight(0xffb060,0,90,1.6);l.position.set(0,y-1.5,0);S.add(l);lamps.push(l)});
- load.remove();setMood('Couchant')},
+ load.remove();setMood('Couchant');setLevel(9)},
  ()=>load.textContent='Impossible de charger la maquette.')})().catch(()=>load.textContent='Impossible de charger la maquette.');
 setView('Perspective');
 function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()}
 addEventListener('resize',size);size();
-R.setAnimationLoop(()=>{water.material.uniforms.time.value+=1/90;ctl.update();R.render(S,C)});
+R.setAnimationLoop(()=>{water.material.uniforms.time.value+=1/90;ctl.update();placeTags();R.render(S,C)});
 function genNormals(){const n=256,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),d=x.createImageData(n,n);
  const h=(i,j)=>Math.sin(i*.19+Math.sin(j*.07)*2)*.5+Math.sin(j*.23+i*.05)*.5+Math.sin((i+j)*.41)*.25;
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const dx=h(i+1,j)-h(i-1,j),dy=h(i,j+1)-h(i,j-1),l=Math.hypot(dx,dy,2),k=(j*n+i)*4;

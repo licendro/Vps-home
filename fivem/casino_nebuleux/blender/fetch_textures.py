@@ -10,7 +10,11 @@ MAP = {'bois_teck': ('brown_planks_05', (.95, .68, .46), .78),
        'beton_lisse': ('brushed_concrete', (1, 1, 1), 1.05),
        'bardage': ('metal_plate', (.62, .64, .70), .75),
        'alu_brosse': ('metal_plate_02', (.7, .7, .73), .8),
-       'mosaique': ('blue_floor_tiles_01', (1, 1, 1), 1.0)}
+       'mosaique': ('blue_floor_tiles_01', (1, 1, 1), 1.0),
+       'platre': ('white_plaster_02', (1, 1, 1), 1.0),
+       'marbre': ('marble_tiles', (1, 1, 1), 1.0),
+       'parquet': ('herringbone_parquet', (1, 1, 1), .9),
+       'dallage': ('granite_tile', (1, 1, 1), 1.0)}
 _op = urllib.request.build_opener(); _op.addheaders = [('User-Agent', 'texture-fetch/1.0')]; urllib.request.install_opener(_op)
 def get(url, path):
     if not os.path.exists(path):
