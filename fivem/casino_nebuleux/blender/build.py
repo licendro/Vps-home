@@ -134,6 +134,7 @@ bpy.ops.mesh.primitive_cylinder_add(radius=6, depth=1.6, vertices=48, location=(
 exec(open(os.path.join(HERE, 'interior.py')).read())
 exec(open(os.path.join(HERE, 'furnish.py')).read())
 exec(open(os.path.join(HERE, 'signage.py')).read())
+exec(open(os.path.join(HERE, 'realisme.py')).read())
 
 # ---------------- passerelle vers la plage (190 m, vers l'est)
 def bez(t, P):

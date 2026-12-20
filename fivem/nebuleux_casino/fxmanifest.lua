@@ -5,6 +5,6 @@ description 'Orion Resort & Casino - casino sur pilotis, logos, statue deployabl
 this_is_a_map 'yes'
 files { 'stream/nebuleux_casino.ytyp' }
 data_file 'DLC_ITYP_REQUEST' 'stream/nebuleux_casino.ytyp'
-shared_script 'config.lua'
+shared_scripts { 'config.lua', 'props.lua' }
 client_script 'client.lua'
 server_script 'server.lua'

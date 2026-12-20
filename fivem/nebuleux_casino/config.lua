@@ -13,3 +13,10 @@ Config.Statue = {
     AdminOnly = true,                       -- ace 'command.orion_statue' requis
     StartDeployed = false,
 }
+
+-- Props GTA V d'origine (props.lua) : apparaissent quand un joueur est a moins de Config.PropsDistance du casino.
+-- Necessite un build de jeu recent (casino Diamond) : sv_enforceGameBuild 2189 ou plus dans server.cfg.
+Config.PropsDistance = 220.0
+Config.PropHeadingFix = {
+    -- ['prop_off_chair_01'] = 180.0,   -- exemple : retourner un modele mal oriente
+}

@@ -154,7 +154,7 @@ PLACED = []
 def put(lib, x, y, lv, rot=0, dz=0):
     z = (LVZ[lv][0] if lv else ZP) + .07 + dz
     o = bpy.data.objects.new(f'MOB{lv}_{lib}', LIB[lib]); COL.objects.link(o)
-    o.location = (x, y, z); o.rotation_euler = (0, 0, math.radians(rot)); PLACED.append(o); return o
+    o.location = (x, y, z); o.rotation_euler = (0, 0, math.radians(rot)); o['lib'] = lib; PLACED.append(o); return o
 def chairs_around(x, y, lv, r=.95, n=4, a0=45, lib='chaise'):
     for k in range(n):
         a = math.radians(a0 + 360 * k / n); put(lib, x + r * math.cos(a), y + r * math.sin(a), lv, math.degrees(a) - 90)

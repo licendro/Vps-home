@@ -21,9 +21,10 @@ for o in sc.objects:
     if o.type != 'MESH': bpy.data.objects.remove(o)
 # repartition : batiment (plateforme comprise) / passerelle
 def cx(o): return (o.matrix_world @ (sum((Vector(c) for c in o.bound_box), Vector()) / 8)).x
-mob = {f'neb_mob_{"ext" if k == 0 else "n%d" % k}': [o for o in meshes if o.name.startswith(f'MOB{k}_')] for k in range(5)}
+mob = {f'neb_mob_{"ext" if k == 0 else "n%d" % k}': [o for o in meshes if o.name.startswith(f'MOB{k}_') and not o.get('vanilla')] for k in range(5)}
 statue = [o for o in meshes if o.name.startswith('STATUE')]
 rest = [o for o in meshes if not o.name.startswith(('MOB', 'STATUE'))]
+for o in [o for o in meshes if o.get('vanilla')]: bpy.data.objects.remove(o)   # remplaces par les props GTA (props.lua)
 # la statue a son origine a la base (socle du toit) : elle est deployee par script
 SO = Vector(sc.get('statue_origin', (-24.0, 0.0, 33.2)))
 for o in statue: o.location -= SO

@@ -98,3 +98,45 @@ CreateThread(function()
     if GlobalState.orionStatue then prog = 0.999; setStatue(true) end
 end)
 AddEventHandler('onResourceStop', function(r) if r == GetCurrentResourceName() and statue then DeleteObject(statue) end end)
+
+-- ===== Props GTA V d'origine (mobilier, decoration, eclairage) =====
+local vprops, vshown = {}, false
+local function localToWorld(x, y, z)
+    local h = math.rad(curH)
+    return curC.x + x * math.cos(h) - y * math.sin(h), curC.y + x * math.sin(h) + y * math.cos(h), curC.z + z
+end
+local function despawnProps()
+    for _, o in ipairs(vprops) do if DoesEntityExist(o) then DeleteObject(o) end end
+    vprops = {}; vshown = false
+end
+local function spawnProps()
+    despawnProps(); vshown = true
+    local loaded = {}
+    for i, p in ipairs(Props) do
+        local m = joaat(p[1])
+        if IsModelInCdimage(m) then
+            if not loaded[m] then
+                RequestModel(m); local t = GetGameTimer() + 5000
+                while not HasModelLoaded(m) and GetGameTimer() < t do Wait(0) end
+                loaded[m] = true
+            end
+            local x, y, z = localToWorld(p[2], p[3], p[4])
+            local o = CreateObjectNoOffset(m, x, y, z, false, false, false)
+            SetEntityHeading(o, (curH + p[5] + (Config.PropHeadingFix[p[1]] or 0.0)) % 360.0)
+            FreezeEntityPosition(o, true)
+            vprops[#vprops + 1] = o
+        elseif not loaded[m] then loaded[m] = true; print('^3[orion] prop absent de ce build du jeu : ' .. p[1]) end
+        if i % 40 == 0 then Wait(0) end
+    end
+    for m in pairs(loaded) do SetModelAsNoLongerNeeded(m) end
+end
+CreateThread(function()
+    while true do
+        local d = #(GetEntityCoords(PlayerPedId()) - curC)
+        if d < Config.PropsDistance and not vshown then spawnProps()
+        elseif d > Config.PropsDistance + 60.0 and vshown then despawnProps() end
+        Wait(1500)
+    end
+end)
+AddEventHandler('onResourceStop', function(r) if r == GetCurrentResourceName() then despawnProps() end end)
+RegisterCommand('orion_props', function() spawnProps() end)   -- recharge les props (apres /casino_ici)
