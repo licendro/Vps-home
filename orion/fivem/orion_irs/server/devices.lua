@@ -266,3 +266,11 @@ AddEventHandler('onResourceStop', function(res)
     if res ~= RES then return end
     GlobalState.orion_irs_pc_use = {}
 end)
+
+---------------------------------------------------------------------------
+-- Badge M.C.C.A porté (objet attaché au personnage) : réservé aux membres du M.C.C.A
+---------------------------------------------------------------------------
+lib.callback.register('orion_irs:badge:allowed', function(src)
+    local role = RoleOf((Identifier(src)))
+    return role ~= nil and role.mcca == true
+end)

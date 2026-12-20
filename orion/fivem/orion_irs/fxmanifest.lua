@@ -34,6 +34,7 @@ server_scripts {
 client_scripts {
     'client/main.lua',
     'client/devices.lua',
+    'client/badge.lua',
 }
 
 ui_page 'web/dist/index.html'

@@ -124,3 +124,22 @@ Config.Phone = {
     alertSound = true,                -- alerte sonore chez le destinataire en ligne
     notifySms = true,                 -- action « notify » : SMS en plus de la notification en jeu
 }
+
+-- ---------------------------------------------------------------------------
+--  Badge M.C.C.A porté sur soi (/badge) — membres du M.C.C.A uniquement
+--  Le modèle 'orion_mcca_badge' est fourni dans stream/. S'il n'est pas chargé, fallback = badge du jeu.
+-- ---------------------------------------------------------------------------
+Config.Badge = {
+    enabled = true,
+    command = 'badge',              -- /badge : porter / ranger
+    model = 'orion_mcca_badge',
+    fallback = 'prop_fib_badge',
+    -- Emplacements : /badge ceinture | poitrine | cou
+    spots = {
+        ceinture = { bone = 11816, pos = vec3(0.10, 0.13, 0.11), rot = vec3(-90.0, 0.0, 180.0) },   -- SKEL_Pelvis, côté gauche
+        poitrine = { bone = 24818, pos = vec3(0.07, 0.15, 0.12), rot = vec3(0.0, 90.0, 180.0) },     -- SKEL_Spine3, poche de poitrine
+        cou      = { bone = 24818, pos = vec3(0.10, 0.17, 0.00), rot = vec3(0.0, 90.0, 180.0) },     -- sur le sternum (porte-badge à chaînette)
+    },
+    default = 'ceinture',
+    show = { dict = 'paper_1_rcm_alt1-9', anim = 'player_one_dual-9', ms = 2500 }, -- /badge montrer
+}
