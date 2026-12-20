@@ -39,6 +39,9 @@ client_scripts {
 
 ui_page 'web/dist/index.html'
 
+-- Modèles Orion (stream/) : poste M.C.C.A, écran visiteur, badge
+data_file 'DLC_ITYP_REQUEST' 'stream/orion_irs.ytyp'
+
 files {
     'web/dist/index.html',
     'web/dist/app.js',

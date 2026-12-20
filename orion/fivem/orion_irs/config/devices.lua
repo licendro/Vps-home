@@ -70,16 +70,10 @@ Config.PC = {
     DuiDistance = 14.0,               -- au-delà : écran en veille (DUI détruit) pour préserver FPS / VRAM
     DuiResolution = { 1280, 720 },
     slots = {
-        [1] = {
-            model = 'prop_tv_flat_03',
-            screen = { mode = 'rendertarget', name = 'tvscreen' },
-            -- Exemple modèle personnalisé : model = 'orion_pc_a', screen = { mode = 'replace', txd = 'orion_pc_a', tex = 'screen' },
-        },
-        [2] = {
-            model = 'prop_tv_flat_03',
-            screen = { mode = 'rendertarget', name = 'tvscreen' },
-            -- Exemple : model = 'orion_pc_b', screen = { mode = 'replace', txd = 'orion_pc_b', tex = 'screen' },
-        },
+        -- Modèle Orion fourni dans stream/ (moniteur + clavier + souris + tapis au sceau, écran noir « screen »).
+        -- Repli possible sur un téléviseur du jeu : model = 'prop_tv_flat_03', screen = { mode = 'rendertarget', name = 'tvscreen' }
+        [1] = { model = 'orion_mcca_pc', screen = { mode = 'replace', txd = 'orion_mcca_pc', tex = 'screen' } },
+        [2] = { model = 'orion_mcca_pc', screen = { mode = 'replace', txd = 'orion_mcca_pc', tex = 'screen' } },
     },
 }
 
@@ -93,8 +87,9 @@ Config.Screen = {
     DuiDistance = 14.0,
     DuiResolution = { 1280, 720 },
     slots = {
-        [1] = { model = 'ex_prop_ex_tv_flat_01', screen = { mode = 'rendertarget', name = 'ex_tvscreen' } },
-        [2] = { model = 'ex_prop_ex_tv_flat_01', screen = { mode = 'rendertarget', name = 'ex_tvscreen' } },
+        -- Écran sur pied Orion (stream/). Repli : model = 'ex_prop_ex_tv_flat_01', screen = { mode = 'rendertarget', name = 'ex_tvscreen' }
+        [1] = { model = 'orion_mcca_screen', screen = { mode = 'replace', txd = 'orion_mcca_screen', tex = 'screen' } },
+        [2] = { model = 'orion_mcca_screen', screen = { mode = 'replace', txd = 'orion_mcca_screen', tex = 'screen' } },
     },
 }
 
