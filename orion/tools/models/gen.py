@@ -164,25 +164,120 @@ md.text((512, 760), 'MINISTÈRE DU CONTRÔLE ET DE LA CONFORMITÉ DES AFFAIRES',
 md.text((512, 805), 'GOUVERNEMENT DE SAN ANDREAS', font=ImageFont.truetype(FONT, 24), fill=(150, 160, 180), anchor='mm')
 tex('orion_mat', mat)
 
-# Badge : écusson doré (bouclier) avec sceau émaillé
-bd = Image.new('RGB', (512, 640), (0, 0, 0))
-b = ImageDraw.Draw(bd)
-grad = np.zeros((640, 512, 3))
-for y in range(640):
-    t = y / 640
-    grad[y, :, :] = np.array(GOLD) * (1.12 - .35 * t) + np.array([20, 10, 0]) * t
-bd = Image.fromarray(np.clip(grad + rng.normal(0, 5, grad.shape), 0, 255).astype(np.uint8), 'RGB')
-b = ImageDraw.Draw(bd)
-b.rectangle([12, 12, 499, 627], outline=(120, 90, 30), width=10)
-b.rectangle([30, 30, 481, 609], outline=(250, 225, 140), width=4)
-s6 = seal(300, ring=(250, 226, 150), bg=(14, 28, 54)); bd.paste(s6, (106, 118), s6)
-b.rounded_rectangle([60, 40, 452, 104], 10, fill=(14, 28, 54))
-b.text((256, 72), 'AGENT FÉDÉRAL', font=ImageFont.truetype(FONTS, 34), fill=(250, 226, 150), anchor='mm')
-b.rounded_rectangle([96, 428, 416, 500], 10, fill=(14, 28, 54))
-b.text((256, 452), 'M.C.C.A', font=ImageFont.truetype(FONTS, 38), fill=(250, 226, 150), anchor='mm')
-b.text((256, 487), 'PÔLE FINANCE', font=ImageFont.truetype(FONTB, 16), fill=(220, 200, 140), anchor='mm')
-b.text((256, 540), '★  SAN ANDREAS  ★', font=ImageFont.truetype(FONTB, 18), fill=(110, 80, 25), anchor='mm')
+# Badge v2 : écusson doré embossé (relief cuit dans la texture), émail marine, sceau, ruban
+SHIELD = [(0, .046), (.008, .040), (.020, .041), (.030, .036), (.031, .010), (.028, -.010), (.021, -.026), (.011, -.037), (0, -.044),
+          (-.011, -.037), (-.021, -.026), (-.028, -.010), (-.031, .010), (-.030, .036), (-.020, .041), (-.008, .040)]
+SH_BOX = ((-.031, -.044), (.031, .046))
+
+def emboss(col, height, k=5.0, spec=.55):
+    """Éclaire une couleur selon une carte de hauteur (lumière haut-gauche) : relief + reflet métallique."""
+    hgt = np.asarray(height, float) / 255
+    gy, gx = np.gradient(hgt)
+    nx, ny = -gx * k * 40, -gy * k * 40
+    n = np.stack([nx, ny, np.ones_like(nx)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    L = np.array([-.5, -.6, .62]); L /= np.linalg.norm(L)
+    dif = np.clip(n @ L, 0, 1)
+    H = L + np.array([0, 0, 1]); H /= np.linalg.norm(H)
+    sp = np.clip(n @ H, 0, 1) ** 40 * spec
+    c = np.asarray(col, float) * (.35 + .85 * dif)[..., None] + 255 * sp[..., None]
+    return Image.fromarray(np.clip(c, 0, 255).astype(np.uint8), 'RGB')
+
+def gold_grad(w, h, hi=(255, 226, 130), lo=(150, 104, 28)):
+    t = (np.linspace(0, 1, h)[:, None] * .7 + np.linspace(0, 1, w)[None, :] * .3)[..., None]
+    g = np.array(hi) * (1 - t) + np.array(lo) * t
+    g += np.repeat(rng.normal(0, 4, (1, w, 1)), h, 0) + rng.normal(0, 2.5, (h, w, 1))
+    return np.clip(g, 0, 255)
+
+BW, BH = 512, 752
+def sh_px(pts, inset=0):
+    (x0, y0), (x1, y1) = SH_BOX
+    cx = sum(p[0] for p in pts) / len(pts); cy = sum(p[1] for p in pts) / len(pts)
+    out = []
+    for x, y in pts:
+        if inset:
+            dx, dy = x - cx, y - cy; d = math.hypot(dx, dy) or 1; x, y = x - dx / d * inset, y - dy / d * inset
+        out.append(((x - x0) / (x1 - x0) * BW, (1 - (y - y0) / (y1 - y0)) * BH))
+    return out
+
+hm = Image.new('L', (BW, BH), 0); hd = ImageDraw.Draw(hm)
+colr = gold_grad(BW, BH)
+emask = Image.new('L', (BW, BH), 0); ed = ImageDraw.Draw(emask)
+hd.polygon(sh_px(SHIELD), fill=150)               # corps
+hd.polygon(sh_px(SHIELD, .0018), fill=210)        # bourrelet extérieur
+hd.polygon(sh_px(SHIELD, .0030), fill=120)        # gorge
+hd.polygon(sh_px(SHIELD, .0040), fill=170)        # filet intérieur
+hd.polygon(sh_px(SHIELD, .0050), fill=90)         # champ émaillé (en creux)
+ed.polygon(sh_px(SHIELD, .0050), fill=255)
+# perles décoratives sur le filet
+P = sh_px(SHIELD, .0035); per = []
+for i in range(len(P)):
+    (xa, ya), (xb, yb) = P[i], P[(i + 1) % len(P)]
+    L_ = math.hypot(xb - xa, yb - ya)
+    for k in range(int(L_ // 16)):
+        t = (k + .5) / max(1, int(L_ // 16)); per.append((xa + (xb - xa) * t, ya + (yb - ya) * t))
+for x, y in per: hd.ellipse([x - 3.5, y - 3.5, x + 3.5, y + 3.5], fill=235)
+# sceau central en relief
+SC = 270; sx, sy = (BW - SC) // 2, 200
+sm = seal(SC, ring=(255, 255, 255), bg=(0, 0, 0))
+sa = np.asarray(sm)
+lum = sa[..., :3].mean(-1) * (sa[..., 3] / 255)
+hseal = Image.fromarray((lum * .55 + 110).astype(np.uint8)); hm.paste(hseal, (sx, sy), Image.fromarray(sa[..., 3]))
+# bandeaux de texte en relief (haut) et cartouche bas
+tm = Image.new('L', (BW, BH), 0); td = ImageDraw.Draw(tm)
+hd.rounded_rectangle([86, 118, 426, 176], 12, fill=200); ed.rounded_rectangle([86, 118, 426, 176], 12, fill=0)
+hd.rounded_rectangle([94, 125, 418, 169], 9, fill=150)
+td.text((256, 148), 'AGENT FÉDÉRAL', font=ImageFont.truetype(FONTS, 32), fill=255, anchor='mm')
+td.text((256, 488), 'PÔLE FINANCE', font=ImageFont.truetype(FONTB, 22), fill=255, anchor='mm')
+for i, ang in enumerate(range(-50, 51, 25)):     # rayons étoilés au-dessus du sceau
+    pass
+for k, x in enumerate((140, 198, 256, 314, 372)):
+    R_, r_ = (13, 5.5)
+    cy_ = 526
+    pts = [(x + (R_ if j % 2 == 0 else r_) * math.sin(j * math.pi / 5), cy_ - (R_ if j % 2 == 0 else r_) * math.cos(j * math.pi / 5)) for j in range(10)]
+    td.polygon(pts, fill=255)
+tmb = tm.filter(ImageFilter.GaussianBlur(1.2))
+hm = Image.fromarray(np.clip(np.asarray(hm, float) + np.asarray(tmb, float) * .45, 0, 255).astype(np.uint8))
+hm = hm.filter(ImageFilter.GaussianBlur(1.6))
+# couleurs : émail marine profond dans le champ, sceau émaillé, or partout ailleurs
+navy = np.zeros((BH, BW, 3)); yy = np.linspace(0, 1, BH)[:, None]
+navy[...] = (np.array([22, 44, 84]) * (1 - yy) + np.array([8, 16, 34]) * yy)[:, None, :][:, 0][:, None, :]
+navy += rng.normal(0, 2, navy.shape)
+em = np.asarray(emask.filter(ImageFilter.GaussianBlur(1)), float)[..., None] / 255
+sealmask = np.zeros((BH, BW)); sealmask[sy:sy + SC, sx:sx + SC] = np.clip((lum - 60) / 80, 0, 1) * (sa[..., 3] / 255)
+em = em * (1 - (np.asarray(tmb, float)[..., None] / 255)) * (1 - sealmask[..., None])
+gold_layer = colr
+col = gold_layer * (1 - em) + navy * em
+bd = emboss(col, hm, k=3.2)
+# vernis de l'émail : léger reflet uniforme
+ba = np.asarray(bd, float); ba += em * np.array([10, 14, 22]); bd = Image.fromarray(np.clip(ba, 0, 255).astype(np.uint8))
 tex('orion_badge', bd)
+
+# Ruban « M.C.C.A » (bandeau émaillé bordé d'or)
+rb = Image.new('RGB', (512, 128)); rh = Image.new('L', (512, 128), 0); rd = ImageDraw.Draw(rh)
+rc = gold_grad(512, 128)
+rd.rounded_rectangle([0, 0, 511, 127], 20, fill=200); rd.rounded_rectangle([10, 10, 501, 117], 14, fill=110)
+rmask = Image.new('L', (512, 128), 0); ImageDraw.Draw(rmask).rounded_rectangle([12, 12, 499, 115], 13, fill=255)
+rt = Image.new('L', (512, 128), 0); ImageDraw.Draw(rt).text((256, 66), 'M · C · C · A', font=ImageFont.truetype(FONTS, 62), fill=255, anchor='mm')
+rtb = rt.filter(ImageFilter.GaussianBlur(1))
+rh = Image.fromarray(np.clip(np.asarray(rh, float) + np.asarray(rtb, float) * .5, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))
+m_ = np.asarray(rmask, float)[..., None] / 255 * (1 - np.asarray(rtb, float)[..., None] / 255)
+red = np.array([120, 18, 28]) + rng.normal(0, 2, (128, 512, 3))
+tex('orion_badge_ribbon', emboss(rc * (1 - m_) + red * m_, rh, k=3))
+
+# Cuir du porte-badge : grain, bord teinté, surpiqûre dorée
+lw, lh = 512, 704
+lg = rng.normal(0, 1, (lh // 4, lw // 4)); lgi = Image.fromarray(((lg - lg.min()) / (lg.max() - lg.min()) * 255).astype(np.uint8)).resize((lw, lh), Image.BICUBIC)
+lc = np.zeros((lh, lw, 3)) + np.array([30, 24, 20]) + rng.normal(0, 3, (lh, lw, 3))
+lhm = Image.fromarray((np.asarray(lgi, float) * .35 + 100).astype(np.uint8)); ld = ImageDraw.Draw(lhm)
+ld.rounded_rectangle([4, 4, lw - 5, lh - 5], 26, outline=70, width=8)       # rebord roulé
+lcol = Image.fromarray(np.clip(lc, 0, 255).astype(np.uint8)); lcd = ImageDraw.Draw(lcol)
+for (x0, y0, x1, y1) in ((26, 26, lw - 27, 26), (lw - 27, 26, lw - 27, lh - 27), (lw - 27, lh - 27, 26, lh - 27), (26, lh - 27, 26, 26)):
+    L_ = math.hypot(x1 - x0, y1 - y0); n_ = int(L_ // 14)
+    for k in range(n_):
+        t0, t1 = k / n_, (k + .55) / n_
+        a_ = (x0 + (x1 - x0) * t0, y0 + (y1 - y0) * t0); b_ = (x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1)
+        lcd.line([a_, b_], fill=(176, 140, 70), width=4); ld.line([a_, b_], fill=150, width=4)
+tex('orion_leather_badge', emboss(np.asarray(lcol, float), lhm.filter(ImageFilter.GaussianBlur(1)), k=2.2, spec=.25))
 
 # Carte d'identification (face intérieure du porte-badge)
 idc = Image.new('RGB', (512, 640), WHITE)
@@ -541,23 +636,39 @@ def lod_screen():
 # ============================================================ Badge (porte-badge cuir + écusson + carte)
 def build_badge():
     m = Mesh()
-    # Origine : centre du porte-badge ; face avant vers -Y ; hauteur 10 cm, largeur 7 cm, épaisseur 1,2 cm
-    w, h, t = .035, .05, .006
-    m.bevel_box('orion_leather', (-w, -t, -h), (w, t, h), .003)
-    # Écusson (bouclier) en relief, extrudé sur la face avant (plan XZ -> on construit en XY puis on tourne)
-    shield = [(0, .042), (.018, .04), (.03, .036), (.03, -.012), (.024, -.026), (.012, -.036), (0, -.042), (-.012, -.036), (-.024, -.026), (-.03, -.012), (-.03, .036), (-.018, .04)]
+    # Origine : centre du porte-badge ; face avant vers -Y ; 7 x 11 cm, épaisseur 1,2 cm
+    w, h, t = .036, .055, .006
+    m.bevel_box('orion_leather', (-w, -t, -h), (w, t, h), .0035, sh_front='orion_leather_badge')
+
+    def stick(sub, dy=0.0):
+        """Construit en XY (z = relief vers l'avant) puis plaque sur la face avant du cuir."""
+        for sh, (verts, idx) in sub.parts.items():
+            v, ix = m._p(sh); b0 = len(v)
+            for (p, n, c, uv) in verts:   # (x, y, z) -> (x, -z - t, y + dy)
+                v.append(((p[0], -p[2] - t, p[1] + dy), (n[0], -n[2], n[1]), c, uv))
+            ix += [b0 + i for i in idx]
     sub = Mesh()
-    sub.extrude('orion_gold', shield, 0, .003, sh_top='orion_badge', uvbox=((-.03, -.042), (.03, .042)))
-    for sh, (verts, idx) in sub.parts.items():
-        v, ix = m._p(sh); b0 = len(v)
-        for (p, n, c, uv) in verts:   # (x, y, z) -> (x, -z - t, y)
-            v.append(((p[0], -p[2] - t, p[1]), (n[0], -n[2], n[1]), c, uv))
-        ix += [b0 + i for i in idx]
-    # Carte d'identification au dos
-    m.quad('orion_idcard', (w - .003, t + .0003, -h + .003), (-w + .003, t + .0003, -h + .003), (-w + .003, t + .0003, h - .003), (w - .003, t + .0003, h - .003))
-    # Clip ceinture
-    m.box('orion_steel', (-.012, t, .015), (.012, t + .004, .052))
-    return m, ((-w, -t - .003, -h), (w, t + .004, h + .002))
+    # Écusson : socle biseauté (tranche dorée) + face embossée
+    sub.extrude('orion_gold', SHIELD, 0, .0032, sh_top='orion_badge', uvbox=SH_BOX)
+    # Étoile de crête
+    R_, r_ = .0085, .0036
+    star = [((R_ if j % 2 == 0 else r_) * math.sin(j * math.pi / 5), .049 + (R_ if j % 2 == 0 else r_) * math.cos(j * math.pi / 5)) for j in range(10)]
+    sub.extrude('orion_gold', star, .0005, .0042)
+    # Ruban « M.C.C.A » en saillie, légèrement cintré (3 pans)
+    for (xa, xb, z0, z1) in ((-.034, -.024, .0030, .0052), (-.024, .024, .0034, .0058), (.024, .034, .0030, .0052)):
+        poly = [(xa, -.0335), (xb, -.0335), (xb, -.0205), (xa, -.0205)]
+        u0, u1 = (xa + .034) / .068, (xb + .034) / .068
+        sub.extrude('orion_gold', poly, z0, z1, sh_top='orion_badge_ribbon', uvbox=((-.034, -.0335), (.034, -.0205)))
+    # Rivets de fixation
+    for (x, y) in ((-.0235, .033), (.0235, .033), (-.018, -.012), (.018, -.012)):
+        sub.cyl('orion_gold', (x, y), .0014, .0030, .0040, seg=10)
+    stick(sub)
+    # Carte d'identification au dos, sous fenêtre
+    m.quad('orion_idcard', (w - .004, t + .0003, -h + .004), (-w + .004, t + .0003, -h + .004), (-w + .004, t + .0003, h - .004), (w - .004, t + .0003, h - .004))
+    # Clip ceinture (lame repliée + pied)
+    m.bevel_box('orion_steel', (-.012, t, .010), (.012, t + .0025, .057), .0008)
+    m.box('orion_steel', (-.012, t, .052), (.012, t + .006, .057), faces=('top', 'left', 'right', 'back'))
+    return m, ((-w, -t - .006, -h), (w, t + .006, .058))
 
 # ----------------------------------------------------------------------------- écriture XML
 def f(x): return f'{x:.6f}'.rstrip('0').rstrip('.') if abs(x) > 1e-9 else '0'
