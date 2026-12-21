@@ -117,8 +117,9 @@ export default function registerTax(core, F) {
     return withLock(`tax:${job}:${week}`, async () => {
       const row = await findDecl(job, week);
       let late = false;
-      if (row && row.missing && (row.status === 'declared' || row.status === 'paid')) late = true;
-      else if (row) core.fail('Déclaration déjà envoyée pour cette semaine.');
+      const reopened = !!(row && row.reopened && row.missing && (row.status === 'declared' || row.status === 'paid'));
+      if (row && row.missing && (row.status === 'declared' || row.status === 'paid')) late = !reopened;
+      else if (row && !reopened) core.fail('Déclaration déjà envoyée pour cette semaine.');
       else if (week !== info.week || !info.open) core.fail(`Les déclarations sont ouvertes uniquement le ${info.dayLabel}, pour la semaine écoulée.`);
 
       let assoc = null, linked = false;
@@ -139,7 +140,13 @@ export default function registerTax(core, F) {
         brackets: info.brackets, declared_by: ctx.identifier, declared_name: ctx.role.name, declared_at: now, sheet_url: book ? book.url : null,
       };
       let decl;
-      if (late) {
+      if (reopened) {
+        // Semaine rouverte par le M.C.C.A (erreur de déclaration) : nouvelle déclaration normale, sans amende.
+        decl = await store.update(T.decl, row.id, {
+          ...fields, late: false, missing: false, reopened: false, base_paid: false, surcharge: 0, surcharge_frozen: true, status: 'declared', paid_at: null,
+        }, { status: row.status, missing: true });
+        if (!decl) core.fail('Déclaration déjà envoyée pour cette semaine.');
+      } else if (late) {
         // Déclaration tardive : remplace la ligne « défaut de déclaration ». L'amende déjà courue reste due (figée)
         // et s'ajoute à l'impôt ; si elle a déjà été payée, elle est conservée comme réglée.
         const finePaid = row.status === 'paid';
@@ -382,6 +389,78 @@ export default function registerTax(core, F) {
     return { ok: true, count };
   });
 
+  /** Amende manuelle (le M.C.C.A décide seul des amendes) : s'ajoute à ce que l'entreprise doit pour la semaine. */
+  core.rpc('tax.admin.fine', { need: 'mcca.taxWaive', devices: PC_WEB }, async (ctx, p) => {
+    const job = str(p.job, 60, { required: true, label: 'Entreprise' });
+    const week = date(p.week, { required: true, label: 'Semaine' });
+    const amount = int(p.amount, { min: 1, max: F.maxAmount(), label: 'Montant' });
+    const reason = str(p.reason, 500, { label: 'Motif', multiline: true });
+    if (reason.length < 10) core.fail('Motif obligatoire (10 caractères minimum).');
+    if (!F.isTaxable(job)) core.fail('Entreprise introuvable.');
+    const label = await F.jobLabel(job);
+    const now = core.now();
+    const decl = await withLock(`tax:${job}:${week}`, async () => {
+      const row = await findDecl(job, week);
+      if (!row) {
+        return store.insert(T.decl, { job, job_label: label, week, status: 'declared', missing: true, surcharge: amount, surcharge_frozen: true,
+          declared_by: 'system', declared_name: 'Amende M.C.C.A', declared_at: now, last_surcharge_at: now });
+      }
+      return withLock(`taxpay:${row.id}`, async () => {
+        const d = await getDecl(row.id);
+        if (d.status === 'paying') core.fail('Paiement en cours sur cette semaine : réessayez dans un instant.');
+        let upd;
+        if (d.status === 'declared' && !d.base_paid) upd = { surcharge: n(d.surcharge) + amount, surcharge_frozen: true, last_surcharge_at: now };
+        else upd = { redress_due: n(d.redress_due) + amount, status: 'declared', base_paid: d.status === 'declared' ? d.base_paid : true, surcharge_frozen: true };
+        const done = await store.update(T.decl, d.id, upd, { status: d.status });
+        if (!done) core.fail('La déclaration vient de changer, réessayez.');
+        return done;
+      });
+    });
+    await core.audit(ctx, 'tax_fine', { target: label, refType: 'tax_declaration', refId: decl.id, details: `${weekLabel(week)} : amende de ${fmt(amount)}. Motif : ${reason}` });
+    await F.notifyBosses(job, 'Amende fiscale', `${weekLabel(week)} : amende de ${fmt(amount)} infligée par le M.C.C.A. Motif : ${reason}. Réglez-la depuis l'espace Impôts.`, { link: 'app:business.tax', sms: true });
+    return { ok: true, declaration: decorate(decl) };
+  });
+
+  /** Annule une semaine (erreur de déclaration) : rembourse ce qui a été payé et permet à l'entreprise de redéclarer. */
+  core.rpc('tax.admin.reopen', { need: 'mcca.taxWaive', devices: PC_WEB }, async (ctx, p) => {
+    const id = vid(p.id, 'Déclaration');
+    const refund = p.refund === undefined ? true : bool(p.refund);
+    const reason = str(p.reason, 500, { label: 'Justification', multiline: true });
+    if (reason.length < 10) core.fail('Justification obligatoire (10 caractères minimum).');
+    const first = await getDecl(id);
+    if (!first) core.fail('Déclaration introuvable.');
+    return withLock(`tax:${first.job}:${first.week}`, () => withLock(`taxpay:${id}`, async () => {
+      const d = await getDecl(id);
+      if (d.status === 'paying') core.fail('Paiement en cours : attendez son exécution en jeu.');
+      if (d.reopened) core.fail('Cette semaine est déjà rouverte : en attente de la nouvelle déclaration.');
+      const paid = refund ? n(d.paid_total) : 0;
+      const zero = { revenue: 0, charges: 0, nondeductible: 0, deductible: 0, before_donation: 0, donation: 0, donation_kept: 0, taxable: 0, tax: 0 };
+      const done = await store.update(T.decl, d.id, {
+        ...zero, surcharge: 0, redress_due: 0, redress_paid: 0, plan_paid: 0, paid_total: refund ? 0 : n(d.paid_total), base_paid: false, procedure_flag: false,
+        surcharge_frozen: true, missing: true, reopened: true, late: false, status: 'declared', paid_at: null, pay_error: null,
+        declared_by: 'system', declared_name: 'Rouverte par le M.C.C.A', assoc_id: null, assoc_name: null, assoc_linked: false,
+        waived_by: ctx.identifier, waived_name: ctx.role.name, waived_at: core.now(), waive_reason: reason,
+      }, { status: d.status });
+      if (!done) core.fail('La déclaration vient de changer, réessayez.');
+      if (paid > 0) {
+        await core.actions.enqueue('money.transfer', {
+          from: { type: 'business', id: F.treasury() }, to: { type: 'business', id: d.job }, amount: paid,
+          reason: `Remboursement impôt ${weekLabel(d.week)} — ${d.job_label}`,
+        }, { dedupe: `taxrefund:${d.id}:${core.now()}`, refType: 'tax_refund', refId: d.id });
+      }
+      await core.audit(ctx, 'tax_reopen', { target: d.job_label, refType: 'tax_declaration', refId: d.id,
+        details: `${weekLabel(d.week)} annulée (impôt ${fmt(d.tax)}, majoration/amende ${fmt(d.surcharge)}, redressement ${fmt(d.redress_due)})${paid ? `, ${fmt(paid)} remboursés` : ''} ; nouvelle déclaration possible. Justification : ${reason}` });
+      await F.notifyBosses(d.job, 'Déclaration annulée', `${weekLabel(d.week)} : votre déclaration a été annulée par le M.C.C.A${paid ? ` et ${fmt(paid)} vous sont remboursés` : ''}. Vous pouvez la refaire depuis l'espace Impôts.`, { link: 'app:business.tax', sms: true });
+      return { ok: true, refunded: paid, declaration: decorate(done) };
+    }));
+  });
+  core.actions.onFailed('money.transfer', async (a, error) => {
+    if (a.ref_type !== 'tax_refund') return;
+    const d = await getDecl(a.ref_id);
+    await core.audit(core.SYSTEM, 'tax_refund_failed', { target: d ? d.job_label : a.ref_id, refType: 'tax_declaration', refId: a.ref_id,
+      details: `Remboursement de ${fmt(a.payload && a.payload.amount)} refusé : ${String(error || '').slice(0, 200)} (trésorerie insuffisante ?) — à régulariser.` });
+  });
+
   const declarationTerms = async (d) => {
     const brackets = Array.isArray(d.brackets) && d.brackets.length ? d.brackets : (await F.settings()).brackets;
     return d.mode === 'flat' ? { mode: 'flat', rate: n(d.rate), brackets } : { mode: 'progressive', brackets };
@@ -471,7 +550,9 @@ export default function registerTax(core, F) {
   // Tâches périodiques (FiveM uniquement : une seule autorité sur les montants)
   // ---------------------------------------------------------------------------------------------
   /** Majorations de retard : +first le lendemain de la déclaration, +daily par jour, plafond -> procédure. */
+  const autoFines = () => core.cfg('Tax.autoFines', false) === true;
   api.sweepLateFees = async () => {
+    if (!autoFines()) return 0;
     const s = await F.settings();
     const fee = s.lateFee;
     if (!fee) return 0;
@@ -510,6 +591,7 @@ export default function registerTax(core, F) {
 
   /** Défauts de déclaration : amende par jour de retard après l'échéance ; procédure au bout de N jours. */
   api.sweepMissing = async () => {
+    if (!autoFines()) return 0;
     const s = await F.settings();
     const cfg = s.missingFine;
     if (!cfg || cfg.enabled === false) return 0;

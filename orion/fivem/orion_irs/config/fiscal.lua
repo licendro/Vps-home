@@ -12,6 +12,10 @@ Config.Tax = {
     treasury = 'gouvernement',  -- compte société qui reçoit les impôts et verse les subventions
     maxAmount = 1000000000,     -- montant maximal accepté pour le CA, les charges ou un don
 
+    -- Amendes et majorations AUTOMATIQUES (retard de paiement, défaut de déclaration).
+    -- false = aucune amende automatique : le M.C.C.A les inflige lui-même (bouton « Amende » dans Fiscalité).
+    autoFines = false,
+
     --   'flat'        -> taux unique sur le bénéfice imposable
     --   'progressive' -> barème par tranches (chaque tranche est taxée à son propre taux)
     mode = 'flat',

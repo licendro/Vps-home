@@ -23,7 +23,7 @@ export const TEST_CONFIG = {
     secretariat: { label: 'Secrétariat général', grades: { secretaire: { label: 'Secrétaire', perms: { cases: true, notes: true } } } },
   },
   Business: { bossGrades: 2, bossGradeNames: [], coBossGrades: [], exempt: { gouvernement: true, police: true, ambulance: true, doj: true }, ignored: { unemployed: true } },
-  Tax: { day: 1, treasury: 'gouvernement', mode: 'flat', rate: 0.5, brackets: [{ upto: 10000, rate: 0 }, { upto: 50000, rate: 10 }, { rate: 20 }],
+  Tax: { autoFines: true, day: 1, treasury: 'gouvernement', mode: 'flat', rate: 0.5, brackets: [{ upto: 10000, rate: 0 }, { upto: 50000, rate: 10 }, { rate: 20 }],
     lateFee: { firstRate: 5, dailyRate: 7, maxRate: 30 }, missingFine: { enabled: true, perDay: 5000, procedureAfter: 7 }, donationCap: 0.6, maxAmount: 1e9 },
   Docs: { allowedHosts: null },
   PC: { MaxTotal: 2 },

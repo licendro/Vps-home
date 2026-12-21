@@ -60,9 +60,30 @@ function RedressModal({ id, onClose, onDone }) {
   </${Modal}>`;
 }
 
+/** Amende manuelle infligée par le M.C.C.A pour une semaine donnée. */
+function FineModal({ job, label, week, onClose, onDone }) {
+  const [amount, setAmount] = useState('');
+  const [reason, setReason] = useState('');
+  const [run, busy] = useAction();
+  const ok = Number(amount) >= 1 && reason.trim().length >= 10;
+  const go = async () => { if (await run(() => rpc('tax.admin.fine', { job, week, amount: Number(amount), reason }), 'Amende infligée.')) { onDone && onDone(); onClose(); } };
+  return html`<${Modal} title=${`Infliger une amende — ${label}`} onClose=${onClose} footer=${html`<${Button} onClick=${onClose}>Annuler</${Button}>
+    <${Button} kind="danger" busy=${busy} disabled=${!ok} onClick=${go}>Infliger l'amende</${Button}>`}>
+    <div class="alert">${weekLabel(week)} — l'amende s'ajoute à ce que l'entreprise doit payer depuis son espace Impôts. Les patrons sont prévenus.</div>
+    <${Field} label="Montant ($)"><${Input} type="number" min="1" value=${amount} onInput=${(e) => setAmount(e.currentTarget.value)} /></${Field}>
+    <${Field} label="Motif (communiqué à l'entreprise, 10 caractères minimum)"><${Textarea} rows="3" maxlength="500" value=${reason} onInput=${(e) => setReason(e.currentTarget.value)} /></${Field}>
+  </${Modal}>`;
+}
+
 /** Actions M.C.C.A sur une déclaration (pied de la fenêtre reçu). */
-function adminFooter(canDo, setRedress) {
+function adminFooter(canDo, setRedress, setFine) {
   return (d, reload) => {
+    const reopen = async () => {
+      const paid = Number(d.paid_total) || 0;
+      const reason = await confirmDialog('Annuler la déclaration', `${weekLabel(d.week)} — ${d.job_label} : impôt, majorations, amendes et redressement de la semaine sont effacés${paid ? `, ${fmtMoney(paid)} déjà payés sont remboursés depuis la trésorerie` : ''}. L'entreprise pourra refaire sa déclaration.`, { danger: true, okLabel: paid ? 'Annuler et rembourser' : 'Annuler la déclaration', input: { label: 'Justification (10 caractères minimum)', required: true } });
+      if (!reason) return;
+      try { const r = await rpc('tax.admin.reopen', { id: d.id, reason, refund: true }); toast(r.refunded ? `Déclaration annulée, ${fmtMoney(r.refunded)} remboursés.` : 'Déclaration annulée.', 'ok'); reload(); } catch (e) { toast(e.message, 'bad'); }
+    };
     const waive = async () => {
       const reason = await confirmDialog(d.missing ? "Retirer l'amende" : 'Retirer la majoration', `${fmtMoney(d.surcharge)} seront retirés. Elle ne reprendra plus ensuite.`, { okLabel: 'Retirer', input: { label: 'Justification (10 caractères minimum)', required: true } });
       if (!reason) return;
@@ -70,7 +91,9 @@ function adminFooter(canDo, setRedress) {
     };
     return html`
       ${canDo.waive && d.status === 'declared' && !d.base_paid && Number(d.surcharge) > 0 ? html`<${Button} onClick=${waive}>Retirer la majoration</${Button}>` : null}
-      ${canDo.redress && !d.missing && (d.status === 'declared' || d.status === 'paid') ? html`<${Button} kind="danger" onClick=${() => setRedress(d.id)}>Redressement</${Button}>` : null}`;
+      ${canDo.redress && !d.missing && (d.status === 'declared' || d.status === 'paid') ? html`<${Button} kind="danger" onClick=${() => setRedress(d.id)}>Redressement</${Button}>` : null}
+      ${canDo.waive && setFine && d.status !== 'paying' ? html`<${Button} kind="danger" onClick=${() => setFine({ job: d.job, label: d.job_label, week: d.week })}>Amende</${Button}>` : null}
+      ${canDo.waive && d.status !== 'paying' && !d.reopened ? html`<${Button} kind="danger" onClick=${reopen}>${Number(d.paid_total) ? 'Annuler et rembourser' : 'Annuler la déclaration'}</${Button}>` : null}`;
   };
 }
 
@@ -83,6 +106,7 @@ function WeekTab({ week, setWeek, onCompany }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(null);
   const [redress, setRedress] = useState(null);
+  const [fine, setFine] = useState(null);
   const [run, busy] = useAction();
   return html`<${Async} state=${st}>${(d) => {
     const flt = (x) => {
@@ -120,11 +144,13 @@ function WeekTab({ week, setWeek, onCompany }) {
         { key: 'book', label: 'Compta', render: (x) => (x.book ? html`<${Badge} tone="ok">Oui</${Badge}>` : html`<${Badge}>Non</${Badge}>`) },
         { key: 'act', label: '', render: (x) => html`<div class="row" style="gap:4px" onClick=${(e) => e.stopPropagation()}>
           <${Button} size="sm" kind="ghost" icon="building" title="Historique de l'entreprise" onClick=${() => onCompany(x.job)} />
+          ${d.can.waive && !(x.decl && x.decl.status === 'paying') ? html`<${Button} size="sm" kind="ghost" icon="gavel" title="Infliger une amende" onClick=${() => setFine({ job: x.job, label: x.label, week: d.selected })} />` : null}
           ${d.can.waive && (!x.decl || x.decl.missing || x.decl.status === 'declared') && !(x.decl && x.decl.redress_due) ? html`<${Button} size="sm" kind="ghost" icon="refresh" title="Remettre à zéro" busy=${busy} onClick=${() => reset(x)} />` : null}
         </div>` },
       ]} /></${Card}>
-      ${open ? html`<${ReceiptModal} id=${open} onClose=${() => setOpen(null)} onChanged=${st.reload} footer=${adminFooter(d.can, (id) => { setOpen(null); setRedress(id); })} />` : null}
+      ${open ? html`<${ReceiptModal} id=${open} onClose=${() => setOpen(null)} onChanged=${st.reload} footer=${adminFooter(d.can, (id) => { setOpen(null); setRedress(id); }, (f) => { setOpen(null); setFine(f); })} />` : null}
       ${redress ? html`<${RedressModal} id=${redress} onClose=${() => setRedress(null)} onDone=${st.reload} />` : null}
+      ${fine ? html`<${FineModal} ...${fine} onClose=${() => setFine(null)} onDone=${st.reload} />` : null}
     </div>`;
   }}</${Async}>`;
 }

@@ -26,6 +26,7 @@ table('orion_tax_declarations', `
   \`surcharge\` BIGINT NOT NULL DEFAULT 0,
   \`surcharge_frozen\` TINYINT(1) NOT NULL DEFAULT 0,
   \`missing\` TINYINT(1) NOT NULL DEFAULT 0,
+  \`reopened\` TINYINT(1) NOT NULL DEFAULT 0,
   \`procedure_flag\` TINYINT(1) NOT NULL DEFAULT 0,
   \`status\` VARCHAR(10) NOT NULL DEFAULT 'declared',
   \`declared_by\` VARCHAR(100) NOT NULL DEFAULT '',
@@ -58,7 +59,7 @@ table('orion_tax_declarations', `
   \`pay_error\` VARCHAR(300) NULL,
   \`legacy_id\` VARCHAR(20) NULL`, {
   json: ['brackets'],
-  bool: ['surcharge_frozen', 'missing', 'procedure_flag', 'assoc_linked', 'late', 'base_paid', 'pay_base'],
+  bool: ['surcharge_frozen', 'missing', 'reopened', 'procedure_flag', 'assoc_linked', 'late', 'base_paid', 'pay_base'],
   indexes: ['KEY `job_week` (`job`, `week`)', 'KEY `week` (`week`)', 'KEY `status` (`status`)', 'KEY `legacy` (`legacy_id`)'],
 });
 

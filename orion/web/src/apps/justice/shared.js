@@ -66,6 +66,29 @@ export const ListItem = ({ on, onClick, title, sub, right }) => html`<div class=
  * Formulaire de mandat : mode 'create' (juge, délivrance directe) ou 'request' (M.C.C.A, demande motivée).
  * target = { type, id, label } pour pré-remplir la cible.
  */
+/** Document du mandat : aucun, lien Google Docs, ou texte libre. value = { docMode, docUrl, docBody }. */
+export function DocField({ value, onChange }) {
+  const v = value || {};
+  const set = (k, x) => onChange({ ...v, [k]: x });
+  const mode = v.docMode || 'none';
+  return html`<${Field} label="Document du mandat">
+    <div class="col" style="gap:6px">
+      <${Select} value=${mode} onChange=${(e) => set('docMode', e.currentTarget.value)} options=${[
+        { value: 'none', label: 'Aucun document' }, { value: 'text', label: 'Rédiger le texte ici' }, { value: 'url', label: 'Lien Google Docs' }]} />
+      ${mode === 'url' ? html`<${Input} value=${v.docUrl || ''} maxLength=${500} placeholder="https://docs.google.com/document/d/…" onInput=${(e) => set('docUrl', e.currentTarget.value)} />` : null}
+      ${mode === 'text' ? html`<${Textarea} rows=${10} value=${v.docBody || ''} maxLength=${20000} placeholder="Texte intégral du mandat…" onInput=${(e) => set('docBody', e.currentTarget.value)} />` : null}
+    </div>
+  </${Field}>`;
+}
+export const docInvalid = (v) => !!v && ((v.docMode === 'url' && !/^https:\/\/(docs|drive)\.google\.com\//i.test(v.docUrl || '')) || (v.docMode === 'text' && (v.docBody || '').trim().length < 10));
+
+/** Affichage du document d'un mandat ou d'une demande. */
+export function DocView({ w }) {
+  if (w.doc_mode === 'url' && w.doc_url) return html`<div style="margin-top:10px"><a class="btn sm" href=${w.doc_url} target="_blank" rel="noopener"><${Icon} name="doc" /> Ouvrir le document (Google Docs)</a> <span class="faint mono" style="font-size:11px">${w.doc_url}</span></div>`;
+  if (w.doc_mode === 'text' && w.doc_body) return html`<div style="margin-top:10px"><h4 style="margin:0 0 4px">Texte du mandat</h4><div class="card" style="white-space:pre-wrap;padding:10px">${w.doc_body}</div></div>`;
+  return null;
+}
+
 export function WarrantForm({ mode, target, onClose, onDone }) {
   const cfg = useJusticeConfig();
   const [type, setType] = useState(target ? target.type : 'business');
@@ -77,18 +100,19 @@ export function WarrantForm({ mode, target, onClose, onDone }) {
   const [reason, setReason] = useState('');
   const [reference, setReference] = useState('');
   const [inv, setInv] = useState('');
+  const [doc, setDoc] = useState({ docMode: 'none' });
   const [run, busy] = useAction();
   const targets = useRpc(sel ? null : 'warrants.targets', { type, q }, [type, q, !!sel]);
   const min = mode === 'request' ? 20 : 5;
   const submit = async () => {
     const r = await run(() => rpc(mode === 'request' ? 'warrants.request' : 'warrants.create', {
-      targetType: sel.type || type, targetId: sel.id, transactions: tx, freeze: fr, hours: Number(hours), reason, reference, investigationId: inv.trim() || undefined,
+      targetType: sel.type || type, targetId: sel.id, transactions: tx, freeze: fr, hours: Number(hours), reason, reference, investigationId: inv.trim() || undefined, ...doc,
     }), mode === 'request' ? 'Demande transmise aux magistrats.' : 'Mandat délivré.');
     if (r) { onDone && onDone(r); onClose(); }
   };
   return html`<${Modal} wide title=${mode === 'request' ? 'Demande de mandat' : 'Délivrer un mandat'} onClose=${onClose} footer=${html`
     <${Button} onClick=${onClose}>Annuler</${Button}>
-    <${Button} kind="primary" icon=${mode === 'request' ? 'send' : 'gavel'} busy=${busy} disabled=${!sel || (!tx && !fr) || reason.trim().length < min} onClick=${submit}>${mode === 'request' ? 'Envoyer la demande' : 'Délivrer le mandat'}</${Button}>`}>
+    <${Button} kind="primary" icon=${mode === 'request' ? 'send' : 'gavel'} busy=${busy} disabled=${!sel || (!tx && !fr) || reason.trim().length < min || docInvalid(doc)} onClick=${submit}>${mode === 'request' ? 'Envoyer la demande' : 'Délivrer le mandat'}</${Button}>`}>
     <div class="grid c2">
       <${Field} label="Cible">
         ${sel ? html`<div class="row between alert info"><span><b>${sel.label}</b> <span class="faint">· ${TARGET_TYPE[sel.type || type]}</span></span>
@@ -118,6 +142,7 @@ export function WarrantForm({ mode, target, onClose, onDone }) {
       <${Field} label="Référence (facultatif)"><${Input} value=${reference} maxLength=${60} onInput=${(e) => setReference(e.currentTarget.value)} placeholder="N° de procédure, PV…" /></${Field}>
       <${Field} label="Enquête liée (facultatif)" hint="Identifiant de l'enquête M.C.C.A."><${Input} value=${inv} maxLength=${26} onInput=${(e) => setInv(e.currentTarget.value)} /></${Field}>
     </div>
+    <${DocField} value=${doc} onChange=${setDoc} />
   </${Modal}>`;
 }
 

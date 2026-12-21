@@ -102,7 +102,9 @@ test('mandats : demande M.C.C.A, décision réservée aux juges, champs masqués
     // Demande par un agent ; le juge décide
     await assert.rejects(t.as('char:agent', 'pc')('warrants.request', { targetType: 'person', targetId: 'char:citizen', hours: 24, transactions: true, reason: 'court' }), /trop court/);
     await assert.rejects(t.as('char:agent', 'pc')('warrants.request', { targetType: 'person', targetId: 'char:citizen', hours: 5, transactions: true, reason: 'x'.repeat(30) }), /Durée/);
-    const req = await t.as('char:agent', 'pc')('warrants.request', { targetType: 'person', targetId: 'char:citizen', hours: 24, transactions: true, reason: 'Soupçon de fraude fiscale sur plusieurs semaines' });
+    await assert.rejects(t.as('char:agent', 'pc')('warrants.request', { targetType: 'person', targetId: 'char:citizen', hours: 24, transactions: true, reason: 'x'.repeat(30), docMode: 'url', docUrl: 'https://evil.example/doc' }), /Google/);
+    const req = await t.as('char:agent', 'pc')('warrants.request', { targetType: 'person', targetId: 'char:citizen', hours: 24, transactions: true, reason: 'Soupçon de fraude fiscale sur plusieurs semaines', docMode: 'url', docUrl: 'https://docs.google.com/document/d/abc/edit' });
+    assert.equal(req.doc_url, 'https://docs.google.com/document/d/abc/edit');
     assert.equal(req.status, 'pending');
     const jn = await t.as('char:judge', 'tablet')('notifications.list');
     assert.ok(jn.some((n) => /demande de mandat/i.test(n.title)), 'le juge est notifié');
@@ -113,6 +115,8 @@ test('mandats : demande M.C.C.A, décision réservée aux juges, champs masqués
     t.core.on('warrant.created', ({ warrant }) => created.push(warrant.number));
     const d = await t.as('char:judge', 'tablet')('warrants.decide', { id: req.id, accept: true, decision: 'Accordé' });
     assert.equal(d.warrant.state, 'active');
+    assert.equal(d.warrant.doc_mode, 'url');
+    assert.equal(d.warrant.doc_url, 'https://docs.google.com/document/d/abc/edit');
     assert.ok(d.warrant.can_transactions);
     assert.equal(d.request.warrant_id, d.warrant.id);
     assert.deepEqual(created, [d.warrant.number]);

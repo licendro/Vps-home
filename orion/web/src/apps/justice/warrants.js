@@ -3,7 +3,7 @@ import {
   html, useState, useEffect, useRpc, rpc, useAction, Page, Card, Tabs, KV, Badge, StatusBadge, Button, Select, Async, Empty, Loading, ErrorBox,
   SearchInput, Check, Field, confirmDialog, fmtDateTime, fmtAgo, can,
 } from '../../ui/kit.js';
-import { WARRANT_STATE, REQUEST_STATUS, SEIZURE_STATUS, TARGET_TYPE, RightsBadges, WarrantBadge, Split, ListItem, WarrantForm, fmtHours, fmtRemaining, useJusticeConfig } from './shared.js';
+import { WARRANT_STATE, REQUEST_STATUS, SEIZURE_STATUS, TARGET_TYPE, RightsBadges, WarrantBadge, Split, ListItem, WarrantForm, DocView, fmtHours, fmtRemaining, useJusticeConfig } from './shared.js';
 
 export function WarrantsApp({ params = {}, session, open }) {
   const judge = can(session.role, 'judge');
@@ -70,6 +70,7 @@ function WarrantDetail({ id, session, open, onChange }) {
         w.target_type === 'business' ? ['Transmission', w.transmitted_at ? `Transmis le ${fmtDateTime(w.transmitted_at)}` : 'Non transmis'] : null,
       ]} />
       <div style="margin-top:10px;white-space:pre-wrap" class="muted">${w.reason}</div>
+      <${DocView} w=${w} />
       <div class="row end wrap" style="margin-top:12px">
         ${can(session.role, 'mcca.view') && session.device !== 'tablet' ? html`<${Button} size="sm" icon="doc" onClick=${fiche}>Ouvrir la fiche</${Button}>` : null}
         ${canTransmit ? html`<${Button} size="sm" icon="send" busy=${busy} onClick=${transmit}>Transmettre à l'entreprise</${Button}>` : null}
@@ -127,6 +128,7 @@ function RequestDetail({ r, session, onChange }) {
       ]} />
       <h4 style="margin:12px 0 4px">Exposé des motifs</h4>
       <div style="white-space:pre-wrap">${r.reason}</div>
+      <${DocView} w=${r} />
     </${Card}>
     ${judge && r.status === 'pending' ? html`<${Card} title="Décision du magistrat">
       <div class="grid c2">

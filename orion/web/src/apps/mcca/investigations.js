@@ -6,6 +6,7 @@ import {
   INV_STATUS, TASK_STATUS, DOC_STATUS, RESULT_TONE, PRIORITY, CompanySelect, AgentSelect, PersonPicker, toLocalInput, Chips,
 } from './shared.js';
 import { NoteComposer, NoteList } from './notes.js';
+import { DocField, docInvalid } from '../justice/shared.js';
 
 export function InvestigationsApp({ params = {}, open }) {
   const [sel, setSel] = useState(params.id || null);
@@ -188,13 +189,14 @@ function TaskForm({ inv, onClose, onDone }) {
 }
 
 function WarrantRequest({ inv, onClose, onDone }) {
-  const [f, setF] = useState({ reason: '', hours: 48, transactions: true, freeze: false, reference: inv.number });
+  const [f, setF] = useState({ reason: '', hours: 48, transactions: true, freeze: false, reference: inv.number, docMode: 'none' });
   const [run, busy] = useAction();
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
   return html`<${Modal} title="Demander un mandat au DOJ" onClose=${onClose} footer=${html`<${Button} onClick=${onClose}>Annuler</${Button}>
-    <${Button} kind="primary" icon="gavel" busy=${busy} onClick=${() => run(() => rpc('warrants.request', { targetType: inv.target_type, targetId: inv.target_id, investigationId: inv.id, ...f }), 'Demande transmise aux magistrats.').then((r) => r && onDone())}>Transmettre</${Button}>`}>
+    <${Button} kind="primary" icon="gavel" busy=${busy} disabled=${docInvalid(f)} onClick=${() => run(() => rpc('warrants.request', { targetType: inv.target_type, targetId: inv.target_id, investigationId: inv.id, ...f }), 'Demande transmise aux magistrats.').then((r) => r && onDone())}>Transmettre</${Button}>`}>
     <div class="alert info">Cible : <b>${inv.target_label}</b> — dossier ${inv.number}</div>
     <${Field} label="Exposé des motifs" hint="20 caractères minimum."><${Textarea} value=${f.reason} onInput=${(e) => set('reason', e.currentTarget.value)} /></${Field}>
+    <${DocField} value=${f} onChange=${(v) => setF(v)} />
     <div class="grid c2">
       <${Field} label="Durée (heures)"><${Input} type="number" min="1" value=${f.hours} onInput=${(e) => set('hours', e.currentTarget.value)} /></${Field}>
       <div class="col"><${Check} label="Accès aux transactions" checked=${f.transactions} onChange=${(v) => set('transactions', v)} /><${Check} label="Gel des avoirs" checked=${f.freeze} onChange=${(v) => set('freeze', v)} /></div>

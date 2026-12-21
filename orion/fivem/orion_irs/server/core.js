@@ -175,6 +175,7 @@ table("orion_tax_declarations", `
   \`surcharge\` BIGINT NOT NULL DEFAULT 0,
   \`surcharge_frozen\` TINYINT(1) NOT NULL DEFAULT 0,
   \`missing\` TINYINT(1) NOT NULL DEFAULT 0,
+  \`reopened\` TINYINT(1) NOT NULL DEFAULT 0,
   \`procedure_flag\` TINYINT(1) NOT NULL DEFAULT 0,
   \`status\` VARCHAR(10) NOT NULL DEFAULT 'declared',
   \`declared_by\` VARCHAR(100) NOT NULL DEFAULT '',
@@ -207,7 +208,7 @@ table("orion_tax_declarations", `
   \`pay_error\` VARCHAR(300) NULL,
   \`legacy_id\` VARCHAR(20) NULL`, {
   json: ["brackets"],
-  bool: ["surcharge_frozen", "missing", "procedure_flag", "assoc_linked", "late", "base_paid", "pay_base"],
+  bool: ["surcharge_frozen", "missing", "reopened", "procedure_flag", "assoc_linked", "late", "base_paid", "pay_base"],
   indexes: ["KEY `job_week` (`job`, `week`)", "KEY `week` (`week`)", "KEY `status` (`status`)", "KEY `legacy` (`legacy_id`)"]
 });
 table("orion_tax_settings", `
@@ -371,6 +372,9 @@ table("orion_warrants", `
   \`revoke_reason\` VARCHAR(500) NULL,
   \`expired_notified\` TINYINT(1) NOT NULL DEFAULT 0,
   \`transmitted_at\` BIGINT NULL,
+  \`doc_mode\` VARCHAR(8) NOT NULL DEFAULT 'none',
+  \`doc_url\` VARCHAR(500) NULL,
+  \`doc_body\` MEDIUMTEXT NULL,
   \`legacy_id\` INT NULL`, {
   bool: ["can_transactions", "can_freeze", "revoked", "expired_notified"],
   indexes: ["KEY `target` (`target_type`, `target_id`)", "KEY `expires` (`expires_at`)", "KEY `investigation` (`investigation_id`)", "KEY `legacy` (`legacy_id`)"]
@@ -394,6 +398,9 @@ table("orion_warrant_requests", `
   \`decided_at\` BIGINT NULL,
   \`decision\` VARCHAR(1000) NULL,
   \`warrant_id\` VARCHAR(26) NULL,
+  \`doc_mode\` VARCHAR(8) NOT NULL DEFAULT 'none',
+  \`doc_url\` VARCHAR(500) NULL,
+  \`doc_body\` MEDIUMTEXT NULL,
   \`legacy_id\` INT NULL`, {
   bool: ["want_transactions", "want_freeze"],
   indexes: ["KEY `status` (`status`)", "KEY `agent` (`agent_identifier`)", "KEY `legacy` (`legacy_id`)"]
@@ -2185,8 +2192,9 @@ function registerTax(core2, F) {
     return withLock(`tax:${job}:${week}`, async () => {
       const row = await findDecl(job, week);
       let late = false;
-      if (row && row.missing && (row.status === "declared" || row.status === "paid")) late = true;
-      else if (row) core2.fail("Déclaration déjà envoyée pour cette semaine.");
+      const reopened = !!(row && row.reopened && row.missing && (row.status === "declared" || row.status === "paid"));
+      if (row && row.missing && (row.status === "declared" || row.status === "paid")) late = !reopened;
+      else if (row && !reopened) core2.fail("Déclaration déjà envoyée pour cette semaine.");
       else if (week !== info.week || !info.open) core2.fail(`Les déclarations sont ouvertes uniquement le ${info.dayLabel}, pour la semaine écoulée.`);
       let assoc = null, linked = false;
       if (a.assoc) {
@@ -2222,7 +2230,20 @@ function registerTax(core2, F) {
         sheet_url: book ? book.url : null
       };
       let decl;
-      if (late) {
+      if (reopened) {
+        decl = await store.update(T.decl, row.id, {
+          ...fields,
+          late: false,
+          missing: false,
+          reopened: false,
+          base_paid: false,
+          surcharge: 0,
+          surcharge_frozen: true,
+          status: "declared",
+          paid_at: null
+        }, { status: row.status, missing: true });
+        if (!decl) core2.fail("Déclaration déjà envoyée pour cette semaine.");
+      } else if (late) {
         const finePaid = row.status === "paid";
         decl = await store.update(T.decl, row.id, {
           ...fields,
@@ -2554,6 +2575,115 @@ function registerTax(core2, F) {
     await core2.audit(ctx, "tax_reset", { target: label, details: `${count} semaine(s) remise(s) à zéro (${all ? "toutes les semaines échues" : weekLabel(weeks[0])}). Justification : ${reason}` });
     return { ok: true, count };
   });
+  core2.rpc("tax.admin.fine", { need: "mcca.taxWaive", devices: PC_WEB }, async (ctx, p) => {
+    const job = str(p.job, 60, { required: true, label: "Entreprise" });
+    const week = date(p.week, { required: true, label: "Semaine" });
+    const amount = int(p.amount, { min: 1, max: F.maxAmount(), label: "Montant" });
+    const reason = str(p.reason, 500, { label: "Motif", multiline: true });
+    if (reason.length < 10) core2.fail("Motif obligatoire (10 caractères minimum).");
+    if (!F.isTaxable(job)) core2.fail("Entreprise introuvable.");
+    const label = await F.jobLabel(job);
+    const now = core2.now();
+    const decl = await withLock(`tax:${job}:${week}`, async () => {
+      const row = await findDecl(job, week);
+      if (!row) {
+        return store.insert(T.decl, {
+          job,
+          job_label: label,
+          week,
+          status: "declared",
+          missing: true,
+          surcharge: amount,
+          surcharge_frozen: true,
+          declared_by: "system",
+          declared_name: "Amende M.C.C.A",
+          declared_at: now,
+          last_surcharge_at: now
+        });
+      }
+      return withLock(`taxpay:${row.id}`, async () => {
+        const d = await getDecl(row.id);
+        if (d.status === "paying") core2.fail("Paiement en cours sur cette semaine : réessayez dans un instant.");
+        let upd;
+        if (d.status === "declared" && !d.base_paid) upd = { surcharge: n(d.surcharge) + amount, surcharge_frozen: true, last_surcharge_at: now };
+        else upd = { redress_due: n(d.redress_due) + amount, status: "declared", base_paid: d.status === "declared" ? d.base_paid : true, surcharge_frozen: true };
+        const done = await store.update(T.decl, d.id, upd, { status: d.status });
+        if (!done) core2.fail("La déclaration vient de changer, réessayez.");
+        return done;
+      });
+    });
+    await core2.audit(ctx, "tax_fine", { target: label, refType: "tax_declaration", refId: decl.id, details: `${weekLabel(week)} : amende de ${fmt(amount)}. Motif : ${reason}` });
+    await F.notifyBosses(job, "Amende fiscale", `${weekLabel(week)} : amende de ${fmt(amount)} infligée par le M.C.C.A. Motif : ${reason}. Réglez-la depuis l'espace Impôts.`, { link: "app:business.tax", sms: true });
+    return { ok: true, declaration: decorate(decl) };
+  });
+  core2.rpc("tax.admin.reopen", { need: "mcca.taxWaive", devices: PC_WEB }, async (ctx, p) => {
+    const id2 = id(p.id, "Déclaration");
+    const refund = p.refund === void 0 ? true : bool(p.refund);
+    const reason = str(p.reason, 500, { label: "Justification", multiline: true });
+    if (reason.length < 10) core2.fail("Justification obligatoire (10 caractères minimum).");
+    const first = await getDecl(id2);
+    if (!first) core2.fail("Déclaration introuvable.");
+    return withLock(`tax:${first.job}:${first.week}`, () => withLock(`taxpay:${id2}`, async () => {
+      const d = await getDecl(id2);
+      if (d.status === "paying") core2.fail("Paiement en cours : attendez son exécution en jeu.");
+      if (d.reopened) core2.fail("Cette semaine est déjà rouverte : en attente de la nouvelle déclaration.");
+      const paid = refund ? n(d.paid_total) : 0;
+      const zero = { revenue: 0, charges: 0, nondeductible: 0, deductible: 0, before_donation: 0, donation: 0, donation_kept: 0, taxable: 0, tax: 0 };
+      const done = await store.update(T.decl, d.id, {
+        ...zero,
+        surcharge: 0,
+        redress_due: 0,
+        redress_paid: 0,
+        plan_paid: 0,
+        paid_total: refund ? 0 : n(d.paid_total),
+        base_paid: false,
+        procedure_flag: false,
+        surcharge_frozen: true,
+        missing: true,
+        reopened: true,
+        late: false,
+        status: "declared",
+        paid_at: null,
+        pay_error: null,
+        declared_by: "system",
+        declared_name: "Rouverte par le M.C.C.A",
+        assoc_id: null,
+        assoc_name: null,
+        assoc_linked: false,
+        waived_by: ctx.identifier,
+        waived_name: ctx.role.name,
+        waived_at: core2.now(),
+        waive_reason: reason
+      }, { status: d.status });
+      if (!done) core2.fail("La déclaration vient de changer, réessayez.");
+      if (paid > 0) {
+        await core2.actions.enqueue("money.transfer", {
+          from: { type: "business", id: F.treasury() },
+          to: { type: "business", id: d.job },
+          amount: paid,
+          reason: `Remboursement impôt ${weekLabel(d.week)} — ${d.job_label}`
+        }, { dedupe: `taxrefund:${d.id}:${core2.now()}`, refType: "tax_refund", refId: d.id });
+      }
+      await core2.audit(ctx, "tax_reopen", {
+        target: d.job_label,
+        refType: "tax_declaration",
+        refId: d.id,
+        details: `${weekLabel(d.week)} annulée (impôt ${fmt(d.tax)}, majoration/amende ${fmt(d.surcharge)}, redressement ${fmt(d.redress_due)})${paid ? `, ${fmt(paid)} remboursés` : ""} ; nouvelle déclaration possible. Justification : ${reason}`
+      });
+      await F.notifyBosses(d.job, "Déclaration annulée", `${weekLabel(d.week)} : votre déclaration a été annulée par le M.C.C.A${paid ? ` et ${fmt(paid)} vous sont remboursés` : ""}. Vous pouvez la refaire depuis l'espace Impôts.`, { link: "app:business.tax", sms: true });
+      return { ok: true, refunded: paid, declaration: decorate(done) };
+    }));
+  });
+  core2.actions.onFailed("money.transfer", async (a, error) => {
+    if (a.ref_type !== "tax_refund") return;
+    const d = await getDecl(a.ref_id);
+    await core2.audit(core2.SYSTEM, "tax_refund_failed", {
+      target: d ? d.job_label : a.ref_id,
+      refType: "tax_declaration",
+      refId: a.ref_id,
+      details: `Remboursement de ${fmt(a.payload && a.payload.amount)} refusé : ${String(error || "").slice(0, 200)} (trésorerie insuffisante ?) — à régulariser.`
+    });
+  });
   const declarationTerms = async (d) => {
     const brackets2 = Array.isArray(d.brackets) && d.brackets.length ? d.brackets : (await F.settings()).brackets;
     return d.mode === "flat" ? { mode: "flat", rate: n(d.rate), brackets: brackets2 } : { mode: "progressive", brackets: brackets2 };
@@ -2683,7 +2813,9 @@ function registerTax(core2, F) {
       return { ok: true, id: s.id, evaded, penalty, total, doubled, banUntil, declaration: decorate(done) };
     });
   });
+  const autoFines = () => core2.cfg("Tax.autoFines", false) === true;
   api.sweepLateFees = async () => {
+    if (!autoFines()) return 0;
     const s = await F.settings();
     const fee = s.lateFee;
     if (!fee) return 0;
@@ -2725,6 +2857,7 @@ function registerTax(core2, F) {
     return now;
   };
   api.sweepMissing = async () => {
+    if (!autoFines()) return 0;
     const s = await F.settings();
     const cfg = s.missingFine;
     if (!cfg || cfg.enabled === false) return 0;
@@ -4405,8 +4538,22 @@ function warrants(core2, reg) {
     }
     return [...out.values()];
   }
+  function readDoc(p) {
+    const mode = ["url", "text"].includes(p.docMode) ? p.docMode : "none";
+    if (mode === "url") {
+      const url2 = str(p.docUrl, 500, { required: true, label: "Lien du document" });
+      if (!/^https:\/\/(docs|drive)\.google\.com\/[^\s"'<>]+$/i.test(url2)) core2.fail("Le lien doit être un lien Google Docs / Drive (https://docs.google.com/…).");
+      return { doc_mode: "url", doc_url: url2, doc_body: null };
+    }
+    if (mode === "text") {
+      const body = str(p.docBody, 2e4, { multiline: true, label: "Texte du mandat" });
+      if (body.trim().length < 10) core2.fail("Texte du mandat trop court.");
+      return { doc_mode: "text", doc_url: null, doc_body: body };
+    }
+    return { doc_mode: "none", doc_url: null, doc_body: null };
+  }
   const rightsText = (tx, fr) => [tx && "transactions", fr && "gel des avoirs"].filter(Boolean).join(" + ");
-  async function issue(ctx, { type, targetId, label, tx, fr, hours, reason, reference, investigationId, requestId = null }) {
+  async function issue(ctx, { type, targetId, label, tx, fr, hours, reason, reference, investigationId, requestId = null, doc = {} }) {
     const number = await store.nextNumber("MAN");
     const w = await store.insert("orion_warrants", {
       number,
@@ -4424,7 +4571,8 @@ function warrants(core2, reg) {
       investigation_id: investigationId,
       hours,
       request_id: requestId,
-      expired_notified: false
+      expired_notified: false,
+      ...doc
     });
     await core2.audit(ctx, "warrant_create", { target: label, details: `${number} : ${rightsText(tx, fr)} pendant ${hours} h — ${reason}`, refType: "warrant", refId: w.id });
     await core2.emit("warrant.created", { warrant: w });
@@ -4498,7 +4646,7 @@ function warrants(core2, reg) {
     if (!tx && !fr) core2.fail("Choisissez au moins un droit.");
     const label = await targetLabel(type, targetId);
     if (!label) core2.fail("Cible introuvable.");
-    return issue(ctx, { type, targetId, label, tx, fr, hours, reason, reference: str(p.reference, 60), investigationId: await investigationOf(p.investigationId) });
+    return issue(ctx, { type, targetId, label, tx, fr, hours, reason, reference: str(p.reference, 60), investigationId: await investigationOf(p.investigationId), doc: readDoc(p) });
   });
   core2.rpc("warrants.revoke", { need: "judge", devices: ALL }, async (ctx, p) => {
     const w = await store.get("orion_warrants", id(p.id));
@@ -4542,7 +4690,8 @@ function warrants(core2, reg) {
       investigation_id: await investigationOf(p.investigationId),
       agent_identifier: ctx.identifier,
       agent_name: ctx.role.name,
-      status: "pending"
+      status: "pending",
+      ...readDoc(p)
     });
     await core2.audit(ctx, "request_create", { target: label, details: `${r.number} : ${rightsText(tx, fr)} pendant ${hours} h`, refType: "warrant_request", refId: r.id });
     for (const j of await judges()) {
@@ -4589,7 +4738,8 @@ function warrants(core2, reg) {
       reason: String(r.reason).slice(0, 1e3),
       reference: r.reference || r.number,
       investigationId: r.investigation_id,
-      requestId: r.id
+      requestId: r.id,
+      doc: p.docMode ? readDoc(p) : { doc_mode: r.doc_mode || "none", doc_url: r.doc_url || null, doc_body: r.doc_body || null }
     });
     const upd = await store.update("orion_warrant_requests", r.id, { warrant_id: w.id });
     await core2.audit(ctx, "request_accept", { target: r.target_label, details: `${r.number} acceptée -> ${w.number}${decision ? " : " + decision : ""}`, refType: "warrant", refId: w.id });
@@ -4605,6 +4755,8 @@ function warrants(core2, reg) {
 <p><b>Droits accordés au M.C.C.A :</b></p>
 <ul>${w.can_transactions ? "<li>Consultation des mouvements bancaires de l'entreprise</li>" : ""}${w.can_freeze ? "<li>Gel et mise sous séquestre des avoirs de l'entreprise</li>" : ""}</ul>
 ${w.reference ? `<p><b>Référence :</b> ${esc(w.reference)}</p>` : ""}
+${w.doc_mode === "text" && w.doc_body ? `<hr><div>${esc(w.doc_body).replace(/\n/g, "<br>")}</div>` : ""}
+${w.doc_mode === "url" && w.doc_url ? `<p><b>Document :</b> <a href="${esc(w.doc_url)}" target="_blank" rel="noopener">${esc(w.doc_url)}</a></p>` : ""}
 <p><small>Ce mandat vous est notifié par le M.C.C.A — Pôle finance. Pour toute contestation, adressez-vous au Department of Justice.</small></p>`;
   }
   core2.rpc("warrants.transmit", { need: ["mcca.docs", "judge"], devices: ALL }, async (ctx, p) => {
@@ -4617,7 +4769,7 @@ ${w.reference ? `<p><b>Référence :</b> ${esc(w.reference)}</p>` : ""}
     const claimed = await store.update("orion_warrants", w.id, { transmitted_at: core2.now() }, { transmitted_at: null });
     if (!claimed) core2.fail("Ce mandat a déjà été transmis à l'entreprise.");
     try {
-      await core2.bizdocs.send({ job: w.target_id, kind: "warrant", title: `Mandat ${w.number}`, body: warrantSheet(w), url: null, refType: "warrant", refId: w.id }, ctx);
+      await core2.bizdocs.send({ job: w.target_id, kind: "warrant", title: `Mandat ${w.number}`, body: warrantSheet(w), url: w.doc_mode === "url" ? w.doc_url : null, refType: "warrant", refId: w.id }, ctx);
     } catch (e) {
       await store.update("orion_warrants", w.id, { transmitted_at: null });
       throw e;

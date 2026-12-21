@@ -26,6 +26,9 @@ table('orion_warrants', `
   \`revoke_reason\` VARCHAR(500) NULL,
   \`expired_notified\` TINYINT(1) NOT NULL DEFAULT 0,
   \`transmitted_at\` BIGINT NULL,
+  \`doc_mode\` VARCHAR(8) NOT NULL DEFAULT 'none',
+  \`doc_url\` VARCHAR(500) NULL,
+  \`doc_body\` MEDIUMTEXT NULL,
   \`legacy_id\` INT NULL`, {
   bool: ['can_transactions', 'can_freeze', 'revoked', 'expired_notified'],
   indexes: ['KEY `target` (`target_type`, `target_id`)', 'KEY `expires` (`expires_at`)', 'KEY `investigation` (`investigation_id`)', 'KEY `legacy` (`legacy_id`)'],
@@ -51,6 +54,9 @@ table('orion_warrant_requests', `
   \`decided_at\` BIGINT NULL,
   \`decision\` VARCHAR(1000) NULL,
   \`warrant_id\` VARCHAR(26) NULL,
+  \`doc_mode\` VARCHAR(8) NOT NULL DEFAULT 'none',
+  \`doc_url\` VARCHAR(500) NULL,
+  \`doc_body\` MEDIUMTEXT NULL,
   \`legacy_id\` INT NULL`, {
   bool: ['want_transactions', 'want_freeze'],
   indexes: ['KEY `status` (`status`)', 'KEY `agent` (`agent_identifier`)', 'KEY `legacy` (`legacy_id`)'],

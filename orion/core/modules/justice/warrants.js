@@ -45,15 +45,31 @@ export default function warrants(core, reg) {
     return [...out.values()];
   }
 
+  /** Document du mandat : lien Google Docs OU texte libre rédigé dans Orion (facultatif). */
+  function readDoc(p) {
+    const mode = ['url', 'text'].includes(p.docMode) ? p.docMode : 'none';
+    if (mode === 'url') {
+      const url = str(p.docUrl, 500, { required: true, label: 'Lien du document' });
+      if (!/^https:\/\/(docs|drive)\.google\.com\/[^\s"'<>]+$/i.test(url)) core.fail('Le lien doit être un lien Google Docs / Drive (https://docs.google.com/…).');
+      return { doc_mode: 'url', doc_url: url, doc_body: null };
+    }
+    if (mode === 'text') {
+      const body = str(p.docBody, 20000, { multiline: true, label: 'Texte du mandat' });
+      if (body.trim().length < 10) core.fail('Texte du mandat trop court.');
+      return { doc_mode: 'text', doc_url: null, doc_body: body };
+    }
+    return { doc_mode: 'none', doc_url: null, doc_body: null };
+  }
+
   const rightsText = (tx, fr) => [tx && 'transactions', fr && 'gel des avoirs'].filter(Boolean).join(' + ');
 
   /** Délivre un mandat (juge). */
-  async function issue(ctx, { type, targetId, label, tx, fr, hours, reason, reference, investigationId, requestId = null }) {
+  async function issue(ctx, { type, targetId, label, tx, fr, hours, reason, reference, investigationId, requestId = null, doc = {} }) {
     const number = await store.nextNumber('MAN');
     const w = await store.insert('orion_warrants', {
       number, target_type: type, target_id: targetId, target_label: label, can_transactions: tx, can_freeze: fr,
       reason, reference, judge_identifier: ctx.identifier, judge_name: ctx.role.name, expires_at: core.now() + hours * HOUR,
-      revoked: false, investigation_id: investigationId, hours, request_id: requestId, expired_notified: false,
+      revoked: false, investigation_id: investigationId, hours, request_id: requestId, expired_notified: false, ...doc,
     });
     await core.audit(ctx, 'warrant_create', { target: label, details: `${number} : ${rightsText(tx, fr)} pendant ${hours} h — ${reason}`, refType: 'warrant', refId: w.id });
     await core.emit('warrant.created', { warrant: w });
@@ -120,7 +136,7 @@ export default function warrants(core, reg) {
     if (!tx && !fr) core.fail('Choisissez au moins un droit.');
     const label = await targetLabel(type, targetId);
     if (!label) core.fail('Cible introuvable.');
-    return issue(ctx, { type, targetId, label, tx, fr, hours, reason, reference: str(p.reference, 60), investigationId: await investigationOf(p.investigationId) });
+    return issue(ctx, { type, targetId, label, tx, fr, hours, reason, reference: str(p.reference, 60), investigationId: await investigationOf(p.investigationId), doc: readDoc(p) });
   });
 
   core.rpc('warrants.revoke', { need: 'judge', devices: ALL }, async (ctx, p) => {
@@ -160,7 +176,7 @@ export default function warrants(core, reg) {
     const r = await store.insert('orion_warrant_requests', {
       number: await store.nextNumber('DMA'), target_type: type, target_id: targetId, target_label: label,
       want_transactions: tx, want_freeze: fr, hours, reason, reference: str(p.reference, 60), investigation_id: await investigationOf(p.investigationId),
-      agent_identifier: ctx.identifier, agent_name: ctx.role.name, status: 'pending',
+      agent_identifier: ctx.identifier, agent_name: ctx.role.name, status: 'pending', ...readDoc(p),
     });
     await core.audit(ctx, 'request_create', { target: label, details: `${r.number} : ${rightsText(tx, fr)} pendant ${hours} h`, refType: 'warrant_request', refId: r.id });
     for (const j of await judges()) {
@@ -203,6 +219,7 @@ export default function warrants(core, reg) {
     const w = await issue(ctx, {
       type: r.target_type, targetId: r.target_id, label: r.target_label, tx, fr, hours,
       reason: String(r.reason).slice(0, 1000), reference: r.reference || r.number, investigationId: r.investigation_id, requestId: r.id,
+      doc: p.docMode ? readDoc(p) : { doc_mode: r.doc_mode || 'none', doc_url: r.doc_url || null, doc_body: r.doc_body || null },
     });
     const upd = await store.update('orion_warrant_requests', r.id, { warrant_id: w.id });
     await core.audit(ctx, 'request_accept', { target: r.target_label, details: `${r.number} acceptée -> ${w.number}${decision ? ' : ' + decision : ''}`, refType: 'warrant', refId: w.id });
@@ -222,6 +239,8 @@ export default function warrants(core, reg) {
 <p><b>Droits accordés au M.C.C.A :</b></p>
 <ul>${w.can_transactions ? '<li>Consultation des mouvements bancaires de l\'entreprise</li>' : ''}${w.can_freeze ? '<li>Gel et mise sous séquestre des avoirs de l\'entreprise</li>' : ''}</ul>
 ${w.reference ? `<p><b>Référence :</b> ${esc(w.reference)}</p>` : ''}
+${w.doc_mode === 'text' && w.doc_body ? `<hr><div>${esc(w.doc_body).replace(/\n/g, '<br>')}</div>` : ''}
+${w.doc_mode === 'url' && w.doc_url ? `<p><b>Document :</b> <a href="${esc(w.doc_url)}" target="_blank" rel="noopener">${esc(w.doc_url)}</a></p>` : ''}
 <p><small>Ce mandat vous est notifié par le M.C.C.A — Pôle finance. Pour toute contestation, adressez-vous au Department of Justice.</small></p>`;
   }
 
@@ -235,7 +254,7 @@ ${w.reference ? `<p><b>Référence :</b> ${esc(w.reference)}</p>` : ''}
     const claimed = await store.update('orion_warrants', w.id, { transmitted_at: core.now() }, { transmitted_at: null });
     if (!claimed) core.fail("Ce mandat a déjà été transmis à l'entreprise.");
     try {
-      await core.bizdocs.send({ job: w.target_id, kind: 'warrant', title: `Mandat ${w.number}`, body: warrantSheet(w), url: null, refType: 'warrant', refId: w.id }, ctx);
+      await core.bizdocs.send({ job: w.target_id, kind: 'warrant', title: `Mandat ${w.number}`, body: warrantSheet(w), url: w.doc_mode === 'url' ? w.doc_url : null, refType: 'warrant', refId: w.id }, ctx);
     } catch (e) {
       await store.update('orion_warrants', w.id, { transmitted_at: null });
       throw e;

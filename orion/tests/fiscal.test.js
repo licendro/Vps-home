@@ -366,3 +366,46 @@ test('reprise jdev_irs : idempotente', async () => {
     assert.equal(s.mode, 'progressive');
   } finally { await t.close(); }
 });
+
+test('annulation d\'une déclaration payée : remboursement puis nouvelle déclaration ; amende manuelle ; pas d\'amende auto si désactivée', async () => {
+  const t = await world();
+  try {
+    const boss = t.as('char:boss', 'tablet');
+    const resp = t.as('char:resp', 'web');
+    const d = await boss('tax.boss.declare', DECL);
+    await boss('tax.boss.pay', { id: d.id });
+    await t.flush();
+    assert.equal(t.game.money.get('business:burger'), 500000 - 35000);
+    await assert.rejects(t.as('char:agent', 'pc')('tax.admin.reopen', { id: d.id, reason: 'Erreur de saisie du patron' }), /Accès refusé|refusé/);
+    const r = await resp('tax.admin.reopen', { id: d.id, reason: 'Erreur de saisie du patron' });
+    assert.equal(r.refunded, 35000);
+    await t.flush();
+    assert.equal(t.game.money.get('business:burger'), 500000);
+    assert.equal(t.game.money.get('business:gouvernement'), 1000000);
+    const ov = await boss('tax.boss.overview');
+    assert.ok(ov.lateWeeks.some((w) => w.week === d.week && w.fine === 0));
+    const d2 = await boss('tax.boss.declare', { revenue: 50000, charges: 10000, nondeductible: 0 });
+    assert.equal(d2.id, d.id);
+    assert.equal(d2.late, false);
+    assert.equal(d2.surcharge, 0);
+    assert.equal(d2.tax, 20000);
+    // Amende manuelle
+    const f = await resp('tax.admin.fine', { job: 'burger', week: d.week, amount: 7000, reason: 'Retard de paiement constaté' });
+    assert.equal(f.declaration.due, 27000);
+    const g = await resp('tax.admin.fine', { job: 'garage', week: d.week, amount: 3000, reason: 'Comptabilité non déposée' });
+    assert.equal(g.declaration.missing, true);
+    assert.equal(g.declaration.due, 3000);
+  } finally { await t.close(); }
+});
+
+test('amendes automatiques désactivées (Tax.autoFines = false)', async () => {
+  const t = await world();
+  try {
+    t.core.config.Tax.autoFines = false;
+    await t.core.fiscal.sweepMissing();
+    t.clock.t = MONDAY + 9 * 86400000;
+    assert.equal(await t.core.fiscal.sweepMissing(), 0);
+    assert.equal(await t.core.fiscal.sweepLateFees(), 0);
+    assert.equal(Number(await t.core.store.scalar('SELECT COUNT(*) FROM orion_tax_declarations')), 0);
+  } finally { await t.close(); }
+});
