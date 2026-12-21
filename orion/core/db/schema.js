@@ -136,7 +136,7 @@ table('orion_game_jobs', `
   \`employees\` INT NOT NULL DEFAULT 0,
   \`snap_at\` BIGINT NOT NULL DEFAULT 0`, { json: ['grades'], indexes: ['UNIQUE KEY `name` (`name`)'] });
 
-// Mouvements bancaires (orn_bank) copiés pour l'analyseur ; owner_type 'person' | 'business'.
+// Mouvements bancaires copiés pour l'analyseur (orn_bank s'il tourne, sinon variations de solde ESX relevées par Orion) ; owner_type 'person' | 'business'.
 table('orion_game_bank_tx', `
   \`src_key\` VARCHAR(60) NOT NULL,
   \`owner_type\` VARCHAR(10) NOT NULL,

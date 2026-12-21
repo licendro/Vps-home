@@ -101,12 +101,16 @@ Config.Screen = {
 --  Compte société d'un métier : orn_bank -> clé = nom du métier ; esx_addonaccount -> 'society_' .. métier.
 -- ---------------------------------------------------------------------------
 Config.Money = {
-    society = 'auto',
+    society = 'auto',                 -- 'auto' : orn_bank s'il est démarré, sinon esx_addonaccount (esx_society)
     societyPrefix = 'society_',
     societyAccounts = {},             -- exceptions : { gouvernement = 'society_gouv' } (nom du compte esx_addonaccount)
     personHistory = true,             -- historique orn_bank des mouvements hors ligne (AddTransaction)
     historyName = 'M.C.C.A',          -- auteur affiché dans l'historique des comptes société orn_bank
     bankTxLimit = 5000,               -- lignes max lues par recopie des mouvements bancaires
+    -- Sans orn_bank (ESX seul) : Orion relève les soldes et enregistre chaque variation (analyseur, module B)
+    watchBalances = true,
+    watchSec = 120,                   -- fréquence du relevé (secondes, 30 minimum)
+    movesKeepDays = 60,               -- conservation des variations
 }
 
 -- ---------------------------------------------------------------------------

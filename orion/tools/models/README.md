@@ -15,4 +15,6 @@ En jeu, Orion OS (DUI) remplace la texture `screen` : `mode = 'replace'`, `txd` 
    `conv ydr x.ydr.xml x.ydr`, `conv ytd x.ytd.xml x.ytd`, `conv ytyp orion_irs.ytyp.xml orion_irs.ytyp`
 3. `python3 render.py <x.ydr.xml> <dossier> <lacet> <tangage> <sortie.png>` produit un aperçu texturé.
 
+Textures compressées en DXT1 (BC1) avec mips ; versions allégées (DrawableModelsMedium) au-delà de 20 m.
+
 Les aperçus sont dans `preview/`.

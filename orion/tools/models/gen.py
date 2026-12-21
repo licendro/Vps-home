@@ -12,8 +12,56 @@ FONTS = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
 NAVY, SLATE, GOLD, GOLD2, WHITE = (11, 22, 40), (22, 34, 56), (212, 175, 55), (197, 160, 89), (241, 245, 249)
 rng = np.random.default_rng(7)
 
-# ----------------------------------------------------------------------------- DDS (A8R8G8B8 + mips)
+# ----------------------------------------------------------------------------- DDS DXT1 (BC1) compressé + mips
+def bc1(a):
+    """Encode un tableau HxWx3 (uint8, H,W multiples de 4) en BC1. Extrémités = axe principal du bloc."""
+    h, w = a.shape[:2]
+    b = a.reshape(h // 4, 4, w // 4, 4, 3).transpose(0, 2, 1, 3, 4).reshape(-1, 16, 3).astype(np.float32)
+    mean = b.mean(1, keepdims=True); c = b - mean
+    cov = np.einsum('nki,nkj->nij', c, c)
+    v = np.ones((len(b), 3), np.float32)
+    for _ in range(6): v = np.einsum('nij,nj->ni', cov, v); v /= (np.linalg.norm(v, axis=1, keepdims=True) + 1e-6)
+    proj = np.einsum('nki,ni->nk', c, v)
+    lo = mean[:, 0] + v * proj.min(1, keepdims=True); hi = mean[:, 0] + v * proj.max(1, keepdims=True)
+    def to565(x):
+        x = np.clip(np.round(x), 0, 255).astype(np.int32)
+        return ((x[:, 0] * 31 + 127) // 255 << 11) | ((x[:, 1] * 63 + 127) // 255 << 5) | ((x[:, 2] * 31 + 127) // 255)
+    def from565(q):
+        return np.stack([((q >> 11) & 31) * 255 / 31, ((q >> 5) & 63) * 255 / 63, (q & 31) * 255 / 31], 1).astype(np.float32)
+    c0, c1 = to565(hi), to565(lo)
+    sw = c0 < c1; c0[sw], c1[sw] = c1[sw], c0[sw]
+    eq = c0 == c1; c0[eq & (c0 < 65535)] += 0; 
+    p0, p1 = from565(c0), from565(c1)
+    pal = np.stack([p0, p1, (2 * p0 + p1) / 3, (p0 + 2 * p1) / 3], 1)          # n,4,3
+    d = ((b[:, :, None, :] - pal[:, None, :, :]) ** 2).sum(-1)                  # n,16,4
+    idx = d.argmin(-1).astype(np.uint32)
+    idx[eq] = 0
+    bits = (idx << (2 * np.arange(16, dtype=np.uint32))).sum(1, dtype=np.uint64).astype(np.uint32)
+    out = np.zeros(len(b), dtype=[('c0', '<u2'), ('c1', '<u2'), ('bits', '<u4')])
+    out['c0'], out['c1'], out['bits'] = c0, c1, bits
+    return out.tobytes()
+
 def write_dds(img, path):
+    img = img.convert('RGB')
+    w, h = img.size
+    mips, levels, cur = [], 0, img
+    while True:
+        mips.append(bc1(np.asarray(cur, dtype=np.uint8)))
+        levels += 1
+        nw, nh = cur.size[0] // 2, cur.size[1] // 2
+        if nw < 4 or nh < 4 or nw % 4 or nh % 4: break   # chaîne de mips arrêtée au dernier niveau divisible en blocs 4x4
+        cur = cur.resize((nw, nh), Image.LANCZOS)
+    hdr = struct.pack('<4sI', b'DDS ', 124)
+    flags = 0x1 | 0x2 | 0x4 | 0x1000 | 0x20000 | 0x80000
+    hdr += struct.pack('<IIIIII', flags, h, w, len(mips[0]), 0, levels) + b'\0' * 44
+    hdr += struct.pack('<II4sIIIII', 32, 0x4, b'DXT1', 0, 0, 0, 0, 0)
+    hdr += struct.pack('<IIIII', 0x1000 | 0x8 | 0x400000, 0, 0, 0, 0)
+    with open(path, 'wb') as f:
+        f.write(hdr)
+        for m in mips: f.write(m)
+    return levels
+
+def _write_dds_argb(img, path):  # ancien format non compressé (inutilisé)
     img = img.convert('RGBA')
     w, h = img.size
     mips, levels = [], 0
@@ -85,7 +133,7 @@ sl = seal(300).resize((300, 300))
 fade = Image.new('RGBA', sl.size, (0, 0, 0, 0)); fade = Image.blend(fade, sl, .18)
 scr.paste(fade, (362, 120), fade)
 ImageDraw.Draw(scr).text((512, 470), 'ORION OS', font=ImageFont.truetype(FONTB, 28), fill=(40, 52, 72), anchor='mm')
-tex('screen', scr)
+tex('screen', scr.resize((256, 144), Image.LANCZOS))
 
 # Logo face avant moniteur
 logo = Image.new('RGB', (512, 64), SLATE)
@@ -466,6 +514,30 @@ def build_screen():
     place(m, pl, np.eye(3), (0, -.03, .022))
     return m, ((-.4, -.12, 0), (.4, .2, Z0 + H + .04))
 
+# ============================================================ Versions allégées (vue de loin)
+def lod_pc():
+    m = Mesh()
+    Z0, W, H = .16, .624, .372
+    m.box('orion_navy', (-W / 2, -.009, Z0), (W / 2, .06, Z0 + H), faces=('back', 'left', 'right', 'top'))
+    m.quad('screen', (-W / 2, -.009, Z0), (W / 2, -.009, Z0), (W / 2, -.009, Z0 + H), (-W / 2, -.009, Z0 + H))
+    m.box('orion_steel', (-.03, .06, 0), (.03, .085, Z0), faces=('front', 'left', 'right'))
+    m.box('orion_steel', (-.13, -.05, 0), (.13, .115, .012), faces=('top', 'front'))
+    tx, ty, TW, TD, TH = .52, .02, .21, .45, .46
+    m.box('orion_navy', (tx - TW / 2, ty - TD / 2, 0), (tx + TW / 2, ty + TD / 2, .02 + TH), faces=('back', 'right', 'top'), sh_front=None)
+    m.quad('orion_tower_front', (tx - TW / 2, ty - TD / 2, 0), (tx + TW / 2, ty - TD / 2, 0), (tx + TW / 2, ty - TD / 2, .02 + TH), (tx - TW / 2, ty - TD / 2, .02 + TH))
+    m.quad('orion_tower_glass', (tx - TW / 2, ty + TD / 2, 0), (tx - TW / 2, ty - TD / 2, 0), (tx - TW / 2, ty - TD / 2, .02 + TH), (tx - TW / 2, ty + TD / 2, .02 + TH))
+    m.box('orion_kbframe', (-.225, -.325, 0), (.225, -.175, .025), faces=('top', 'front'))
+    return m
+
+def lod_screen():
+    m = Mesh()
+    Z0, W, H = .2, .74, .43
+    m.box('orion_navy', (-W / 2, -.01, Z0), (W / 2, .05, Z0 + H), faces=('back', 'left', 'right', 'top'))
+    m.quad('screen', (-W / 2, -.01, Z0), (W / 2, -.01, Z0), (W / 2, -.01, Z0 + H), (-W / 2, -.01, Z0 + H))
+    m.box('orion_steel', (-.045, .08, 0), (.045, .11, Z0), faces=('front', 'left', 'right'))
+    m.box('orion_navy', (-.2, -.06, 0), (.2, .16, .022), faces=('top', 'front'))
+    return m
+
 # ============================================================ Badge (porte-badge cuir + écusson + carte)
 def build_badge():
     m = Mesh()
@@ -492,28 +564,12 @@ def f(x): return f'{x:.6f}'.rstrip('0').rstrip('.') if abs(x) > 1e-9 else '0'
 
 SHADER = {'screen': 'emissive.sps'}
 
-def drawable_xml(name, mesh, bb, collide=True, lod=60.0):
-    (x0, y0, z0), (x1, y1, z1) = bb
-    c = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
-    rad = math.dist(c, (x1, y1, z1))
-    shaders = list(mesh.parts.keys())
-    out = ['<?xml version="1.0" encoding="UTF-8"?>', '<Drawable>', f'  <Name>{name}</Name>',
-           f'  <BoundingSphereCenter x="{f(c[0])}" y="{f(c[1])}" z="{f(c[2])}" />', f'  <BoundingSphereRadius value="{f(rad)}" />',
-           f'  <BoundingBoxMin x="{f(x0)}" y="{f(y0)}" z="{f(z0)}" />', f'  <BoundingBoxMax x="{f(x1)}" y="{f(y1)}" z="{f(z1)}" />',
-           f'  <LodDistHigh value="{lod}" />', '  <LodDistMed value="9998" />', '  <LodDistLow value="9998" />', '  <LodDistVlow value="9998" />',
-           '  <FlagsHigh value="1" />', '  <FlagsMed value="0" />', '  <FlagsLow value="0" />', '  <FlagsVlow value="0" />',
-           '  <ShaderGroup>', '    <Shaders>']
-    for s in shaders:
-        sps = SHADER.get(s, 'default.sps')
-        out += ['      <Item>', f'        <Name>{sps[:-4]}</Name>', f'        <FileName>{sps}</FileName>', '        <RenderBucket value="0" />', '        <Parameters>',
-                f'          <Item name="DiffuseSampler" type="Texture"><Name>{s}</Name></Item>']
-        if sps == 'emissive.sps':
-            out += ['          <Item name="emissiveMultiplier" type="Vector" x="1" y="0" z="0" w="0" />']
-        out += ['        </Parameters>', '      </Item>']
-    out += ['    </Shaders>', '  </ShaderGroup>', '  <DrawableModelsHigh>', '    <Item>',
-            '      <RenderMask value="255" />', '      <Flags value="0" />', '      <HasSkin value="0" />', '      <BoneIndex value="0" />', '      <Unknown1 value="0" />',
-            '      <Geometries>']
-    for si, s in enumerate(shaders):
+def models_xml(tag, mesh, shaders):
+    out = [f'  <{tag}>', '    <Item>',
+           '      <RenderMask value="255" />', '      <Flags value="0" />', '      <HasSkin value="0" />', '      <BoneIndex value="0" />', '      <Unknown1 value="0" />',
+           '      <Geometries>']
+    for s in mesh.parts:
+        si = shaders.index(s)
         verts, idx = mesh.parts[s]
         # Orientation : chaque triangle tourne dans le sens de sa normale (sinon invisible en jeu, faces arrière masquées)
         fixed = []
@@ -533,7 +589,31 @@ def drawable_xml(name, mesh, bb, collide=True, lod=60.0):
         out += ['            </Data>', '          </VertexBuffer>', '          <IndexBuffer>', '            <Data>']
         for i in range(0, len(idx), 24): out.append('              ' + ' '.join(map(str, idx[i:i + 24])))
         out += ['            </Data>', '          </IndexBuffer>', '        </Item>']
-    out += ['      </Geometries>', '    </Item>', '  </DrawableModelsHigh>']
+    out += ['      </Geometries>', '    </Item>', f'  </{tag}>']
+    return out
+
+def drawable_xml(name, mesh, bb, collide=True, lod=60.0, med=None, med_dist=None):
+    """Modèle détaillé jusqu'à `lod` m ; au-delà, version allégée `med` jusqu'à `med_dist` m (si fournie)."""
+    (x0, y0, z0), (x1, y1, z1) = bb
+    c = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+    rad = math.dist(c, (x1, y1, z1))
+    shaders = list(mesh.parts.keys()) + [s for s in (med.parts if med else {}) if s not in mesh.parts]
+    out = ['<?xml version="1.0" encoding="UTF-8"?>', '<Drawable>', f'  <Name>{name}</Name>',
+           f'  <BoundingSphereCenter x="{f(c[0])}" y="{f(c[1])}" z="{f(c[2])}" />', f'  <BoundingSphereRadius value="{f(rad)}" />',
+           f'  <BoundingBoxMin x="{f(x0)}" y="{f(y0)}" z="{f(z0)}" />', f'  <BoundingBoxMax x="{f(x1)}" y="{f(y1)}" z="{f(z1)}" />',
+           f'  <LodDistHigh value="{lod}" />', f'  <LodDistMed value="{med_dist if med else 9998}" />', '  <LodDistLow value="9998" />', '  <LodDistVlow value="9998" />',
+           '  <FlagsHigh value="1" />', f'  <FlagsMed value="{1 if med else 0}" />', '  <FlagsLow value="0" />', '  <FlagsVlow value="0" />',
+           '  <ShaderGroup>', '    <Shaders>']
+    for s in shaders:
+        sps = SHADER.get(s, 'default.sps')
+        out += ['      <Item>', f'        <Name>{sps[:-4]}</Name>', f'        <FileName>{sps}</FileName>', '        <RenderBucket value="0" />', '        <Parameters>',
+                f'          <Item name="DiffuseSampler" type="Texture"><Name>{s}</Name></Item>']
+        if sps == 'emissive.sps':
+            out += ['          <Item name="emissiveMultiplier" type="Vector" x="1" y="0" z="0" w="0" />']
+        out += ['        </Parameters>', '      </Item>']
+    out += ['    </Shaders>', '  </ShaderGroup>']
+    out += models_xml('DrawableModelsHigh', mesh, shaders)
+    if med: out += models_xml('DrawableModelsMedium', med, shaders)
     if collide:
         vol = (x1 - x0) * (y1 - y0) * (z1 - z0)
         out += ['  <Bounds type="Composite">', f'    <BoxMin x="{f(x0)}" y="{f(y0)}" z="{f(z0)}" />', f'    <BoxMax x="{f(x1)}" y="{f(y1)}" z="{f(z1)}" />',
@@ -558,24 +638,27 @@ def ytd_xml(names, folder):
         im = TEX[n]
         lv = write_dds(im, os.path.join(folder, n + '.dds'))
         out += ['  <Item>', f'    <Name>{n}</Name>', '    <Unk32 value="0" />', '    <Usage>DEFAULT</Usage>', '    <UsageFlags>UNK24</UsageFlags>', '    <ExtraFlags value="0" />',
-                f'    <Width value="{im.size[0]}" />', f'    <Height value="{im.size[1]}" />', f'    <MipLevels value="{lv}" />', '    <Format>D3DFMT_A8R8G8B8</Format>', f'    <FileName>{n}.dds</FileName>', '  </Item>']
+                f'    <Width value="{im.size[0]}" />', f'    <Height value="{im.size[1]}" />', f'    <MipLevels value="{lv}" />', '    <Format>D3DFMT_DXT1</Format>', f'    <FileName>{n}.dds</FileName>', '  </Item>']
     out.append('</TextureDictionary>')
     return '\n'.join(out)
 
+# nom : (construction, collision, distance du modèle détaillé, version allégée, distance max)
 MODELS = {
-    'orion_mcca_pc': (build_pc, True, 80.0),
-    'orion_mcca_screen': (build_screen, True, 80.0),
-    'orion_mcca_badge': (build_badge, False, 25.0),
+    'orion_mcca_pc': (build_pc, True, 20.0, lod_pc, 80.0),
+    'orion_mcca_screen': (build_screen, True, 20.0, lod_screen, 80.0),
+    'orion_mcca_badge': (build_badge, False, 25.0, None, None),
 }
 arch = []
-for name, (fn, collide, lod) in MODELS.items():
+for name, (fn, collide, lod, lodfn, lodmax) in MODELS.items():
     d = os.path.join(OUT, name); os.makedirs(d, exist_ok=True)
     mesh, bb = fn()
-    open(os.path.join(d, name + '.ydr.xml'), 'w').write(drawable_xml(name, mesh, bb, collide, lod))
+    med = lodfn() if lodfn else None
+    open(os.path.join(d, name + '.ydr.xml'), 'w').write(drawable_xml(name, mesh, bb, collide, lod, med, lodmax))
     open(os.path.join(d, name + '.ytd.xml'), 'w').write(ytd_xml(list(mesh.parts.keys()), d))
     nt = sum(len(p[1]) // 3 for p in mesh.parts.values())
     print(f'{name}: {nt} triangles, {len(mesh.parts)} matériaux')
-    arch.append((name, bb, lod, collide))
+    if med: print(f'  version allégée : {sum(len(p[1]) // 3 for p in med.parts.values())} triangles au-delà de {lod:g} m')
+    arch.append((name, bb, lodmax or lod, collide))
 
 # ytyp : déclaration des archétypes (un seul fichier pour les 3 modèles)
 y = ['<?xml version="1.0" encoding="UTF-8"?>', '<CMapTypes>', '  <extensions />', '  <archetypes>']

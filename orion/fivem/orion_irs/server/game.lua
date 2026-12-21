@@ -1,7 +1,7 @@
 if not Guard or not Guard.ok then return end
 
 -- ===========================================================================
---  Données du jeu (ESX 1.12, orn_bank, esx_addonaccount, lb-phone) pour le cœur JS
+--  Données du jeu (ESX 1.12, esx_addonaccount / esx_society, orn_bank s'il tourne, lb-phone) pour le cœur JS
 --  et exécution des actions en jeu (argent, séquestres, notifications, SMS).
 --
 --  Exports appelés par adapters/fivem/game.js (rappel TOUJOURS en dernier argument) :
@@ -66,7 +66,7 @@ CreateThread(function()
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci]])
     end)
     if not ok then err('initialisation des données du jeu : ' .. tostring(e)) end
-    if not Game.tables.ornTx then warn('orn_bank absent : pas d\'historique bancaire des particuliers.') end
+    if not started('orn_bank') then print('[orion_irs] orn_bank non démarré : historique bancaire tenu par Orion (variations de solde ESX).') end
     Game.ready = true
 end)
 
@@ -348,10 +348,108 @@ local function BusinessTx(r)
         at = int(r.created_at) * 1000 }
 end
 
+local function OrnActive() return started('orn_bank') and Game.tables.ornTx end
+
+---------------------------------------------------------------------------
+-- Sans orn_bank : ESX ne garde aucun historique. Orion relève périodiquement les soldes
+-- (compte « bank » des joueurs + comptes société esx_addonaccount) et enregistre chaque variation.
+-- Coût : 2 requêtes par relevé, seules les variations sont écrites.
+---------------------------------------------------------------------------
+local Watch = { last = {}, ready = false }
+
+local function WatchInit()
+    MySQL.query.await([[CREATE TABLE IF NOT EXISTS `orion_balance_moves` (
+        `id` BIGINT NOT NULL AUTO_INCREMENT,
+        `owner_type` VARCHAR(10) NOT NULL,
+        `owner_id` VARCHAR(100) NOT NULL,
+        `amount` BIGINT NOT NULL,
+        `balance` BIGINT NOT NULL,
+        `created_at` BIGINT NOT NULL,
+        PRIMARY KEY (`id`), KEY `owner` (`owner_type`, `owner_id`, `created_at`), KEY `created` (`created_at`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]])
+    MySQL.query.await([[CREATE TABLE IF NOT EXISTS `orion_balance_last` (
+        `owner_type` VARCHAR(10) NOT NULL, `owner_id` VARCHAR(100) NOT NULL, `balance` BIGINT NOT NULL,
+        PRIMARY KEY (`owner_type`, `owner_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]])
+    for _, r in ipairs(MySQL.query.await('SELECT owner_type, owner_id, balance FROM orion_balance_last') or {}) do
+        Watch.last[r.owner_type .. ':' .. r.owner_id] = int(r.balance)
+    end
+    Watch.ready = true
+end
+
+local function WatchScan()
+    local now = os.time() * 1000
+    local cur = {}
+    for _, r in ipairs(MySQL.query.await([[SELECT identifier, CAST(JSON_UNQUOTE(JSON_EXTRACT(accounts, '$.bank')) AS SIGNED) AS bank FROM users WHERE accounts IS NOT NULL]]) or {}) do
+        if r.bank then cur['person:' .. r.identifier] = int(r.bank) end
+    end
+    -- Joueurs connectés : solde en mémoire (la base n'est sauvegardée que périodiquement par ESX)
+    for _, x in pairs(ESX.GetExtendedPlayers()) do
+        local a = x.getAccount and x.getAccount('bank')
+        if a then cur['person:' .. x.identifier] = int(a.money) end
+    end
+    if Game.tables.addon then
+        local prefix = MoneyCfg().societyPrefix or 'society_'
+        for _, r in ipairs(MySQL.query.await('SELECT account_name, money FROM addon_account_data WHERE owner IS NULL AND account_name LIKE ?', { prefix .. '%' }) or {}) do
+            cur['business:' .. r.account_name:sub(#prefix + 1)] = int(r.money)
+        end
+    end
+    local moves, lasts = {}, {}
+    for k, bal in pairs(cur) do
+        local prev = Watch.last[k]
+        if prev ~= bal then
+            local t, id = k:match('^(%w+):(.+)$')
+            if prev ~= nil then moves[#moves + 1] = { t, id, bal - prev, bal, now } end
+            lasts[#lasts + 1] = { t, id, bal }
+            Watch.last[k] = bal
+        end
+    end
+    for i = 1, #moves, 200 do
+        local chunk, ph = {}, {}
+        for j = i, math.min(i + 199, #moves) do ph[#ph + 1] = '(?, ?, ?, ?, ?)' for _, v in ipairs(moves[j]) do chunk[#chunk + 1] = v end end
+        MySQL.insert.await('INSERT INTO orion_balance_moves (owner_type, owner_id, amount, balance, created_at) VALUES ' .. table.concat(ph, ','), chunk)
+    end
+    for i = 1, #lasts, 200 do
+        local chunk, ph = {}, {}
+        for j = i, math.min(i + 199, #lasts) do ph[#ph + 1] = '(?, ?, ?)' for _, v in ipairs(lasts[j]) do chunk[#chunk + 1] = v end end
+        MySQL.query.await('INSERT INTO orion_balance_last (owner_type, owner_id, balance) VALUES ' .. table.concat(ph, ',') .. ' ON DUPLICATE KEY UPDATE balance = VALUES(balance)', chunk)
+    end
+    -- Rétention
+    MySQL.query.await('DELETE FROM orion_balance_moves WHERE created_at < ?', { now - int(MoneyCfg().movesKeepDays or 60) * 86400000 })
+end
+
+CreateThread(function()
+    while not Game.ready do Wait(500) end
+    if OrnActive() or MoneyCfg().watchBalances == false then return end
+    local ok, e = pcall(WatchInit)
+    if not ok then err('historique des soldes : ' .. tostring(e)) return end
+    while true do
+        if not OrnActive() then
+            local ok2, e2 = pcall(WatchScan)
+            if not ok2 then err('relevé des soldes : ' .. tostring(e2)) end
+        end
+        Wait(math.max(30, int(MoneyCfg().watchSec or 120)) * 1000)
+    end
+end)
+
+local function MoveTx(r)
+    local a = int(r.amount)
+    return { src_key = 'obm:' .. tostring(r.id), owner_type = r.owner_type, owner_id = r.owner_id, kind = a >= 0 and 'income' or 'expense',
+        label = a >= 0 and 'Crédit constaté' or 'Débit constaté', amount = a, counterparty = nil, at = int(r.created_at) }
+end
+
 Async('Orion_BankTx', function(ownerType, ownerId, since)
     local s = floor(int(since) / 1000)
     local limit = int(MoneyCfg().bankTxLimit) > 0 and int(MoneyCfg().bankTxLimit) or 5000
     local out = {}
+    if not OrnActive() then
+        if Watch.ready then
+            for _, r in ipairs(MySQL.query.await('SELECT id, owner_type, owner_id, amount, created_at FROM orion_balance_moves WHERE owner_type = ? AND owner_id = ? AND created_at >= ? ORDER BY id LIMIT ?', { ownerType, ownerId, int(since), limit }) or {}) do
+                out[#out + 1] = MoveTx(r)
+            end
+        end
+        return out
+    end
     if ownerType == 'person' and Game.tables.ornTx then
         for _, r in ipairs(MySQL.query.await('SELECT id, identifier, kind, label, amount, created_at FROM orn_bank_transactions WHERE identifier = ? AND created_at >= ? ORDER BY id LIMIT ?', { ownerId, s, limit }) or {}) do
             out[#out + 1] = PersonTx(r)
@@ -368,6 +466,14 @@ Async('Orion_BankTxSince', function(since)
     local s = floor(int(since) / 1000)
     local limit = int(MoneyCfg().bankTxLimit) > 0 and int(MoneyCfg().bankTxLimit) or 5000
     local out = {}
+    if not OrnActive() then
+        if Watch.ready then
+            for _, r in ipairs(MySQL.query.await('SELECT id, owner_type, owner_id, amount, created_at FROM orion_balance_moves WHERE created_at >= ? ORDER BY created_at, id LIMIT ?', { int(since), limit }) or {}) do
+                out[#out + 1] = MoveTx(r)
+            end
+        end
+        return out
+    end
     if Game.tables.ornTx then
         for _, r in ipairs(MySQL.query.await('SELECT id, identifier, kind, label, amount, created_at FROM orn_bank_transactions WHERE created_at >= ? ORDER BY created_at, id LIMIT ?', { s, limit }) or {}) do
             out[#out + 1] = PersonTx(r)
