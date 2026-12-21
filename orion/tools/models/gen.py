@@ -664,9 +664,9 @@ def build_badge():
         sub.cyl('orion_gold', (x, y), .0014, .0030, .0040, seg=10)
     stick(sub)
     # Carte d'identification au dos, sous fenêtre
-    m.quad('orion_idcard', (w - .004, t + .0003, -h + .004), (-w + .004, t + .0003, -h + .004), (-w + .004, t + .0003, h - .004), (w - .004, t + .0003, h - .004))
+    m.quad('orion_idcard', (w - .004, t + .0003, -h + .004), (-w + .004, t + .0003, -h + .004), (-w + .004, t + .0003, .033), (w - .004, t + .0003, .033))
     # Clip ceinture (lame repliée + pied)
-    m.bevel_box('orion_steel', (-.012, t, .010), (.012, t + .0025, .057), .0008)
+    m.bevel_box('orion_steel', (-.012, t, .036), (.012, t + .0025, .057), .0008)
     m.box('orion_steel', (-.012, t, .052), (.012, t + .006, .057), faces=('top', 'left', 'right', 'back'))
     return m, ((-w, -t - .006, -h), (w, t + .006, .058))
 
