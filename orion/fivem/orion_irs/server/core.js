@@ -1384,7 +1384,7 @@ function createActions(core2) {
         if (ex) return ex;
       }
       const row = await store.insert("orion_fivem_actions", { kind, payload, dedupe, status: "pending", ref_type: refType, ref_id: refId });
-      if (core2.game.canExecute) setTimeout(() => api.run().catch(() => {
+      if (core2.game.canExecute && core2.cfg("Actions.immediate", true) !== false) setTimeout(() => api.run().catch(() => {
       }), 0);
       return row;
     },

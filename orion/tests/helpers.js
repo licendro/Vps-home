@@ -10,6 +10,7 @@ import mysql from 'mysql2/promise';
 export const DB = { host: process.env.ORION_TEST_DB_HOST || '127.0.0.1', user: process.env.ORION_TEST_DB_USER || 'orion', password: process.env.ORION_TEST_DB_PASS || 'orion' };
 
 export const TEST_CONFIG = {
+  Actions: { immediate: false }, // exécution des actions uniquement via flush() : tests déterministes
   Gov: { job: 'gouvernement' },
   Governor: { job: 'gouvernement', grades: ['gouverneur', 'vice_gouverneur'], matchLabel: 'gouverneur' },
   Judges: [{ job: 'doj' }],

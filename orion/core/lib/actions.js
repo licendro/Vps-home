@@ -23,7 +23,8 @@ export function createActions(core) {
         if (ex) return ex;
       }
       const row = await store.insert('orion_fivem_actions', { kind, payload, dedupe, status: 'pending', ref_type: refType, ref_id: refId });
-      if (core.game.canExecute) setTimeout(() => api.run().catch(() => {}), 0);
+      // Exécution immédiate (sans attendre le prochain passage de 5 s). Actions.immediate = false : désactivée (tests).
+      if (core.game.canExecute && core.cfg('Actions.immediate', true) !== false) setTimeout(() => api.run().catch(() => {}), 0);
       return row;
     },
 
