@@ -2,8 +2,8 @@
 
 | Modèle | Contenu | Usage |
 |---|---|---|
-| `orion_mcca_pc` | Moniteur 27" bleu marine et or, dalle « screen », clavier AZERTY dont chaque touche porte son libellé, souris, tapis au sceau | `/mccapc` (Config.PC.slots) |
-| `orion_mcca_screen` | Écran 55" sur pied, plaque M.C.C.A, dalle « screen » | Écran visiteur (Config.Screen.slots) |
+| `orion_mcca_pc` | Tour moyen format (façade alu bleu marine, bandeaux LED or, bouton, ports USB, vitre fumée laissant voir carte mère, carte graphique et ventilateurs, grille dessus, ports à l'arrière), moniteur 27" à coins arrondis sur pied réglable, clavier AZERTY dont chaque touche porte son libellé, pavé de flèches, souris, porte-nom, tapis au sceau | `/mccapc` (Config.PC.slots) |
+| `orion_mcca_screen` | Écran visiteur 32" de bureau tourné vers le visiteur, pied incliné, socle avec plaque « ESPACE ACCUEIL » | Écran visiteur (Config.Screen.slots) |
 | `orion_mcca_badge` | Porte-badge en cuir, écusson doré en relief avec sceau, carte professionnelle au dos, clip de ceinture | `/badge` (Config.Badge) |
 
 En jeu, Orion OS (DUI) remplace la texture `screen` : `mode = 'replace'`, `txd` = nom du modèle, `tex = 'screen'`.

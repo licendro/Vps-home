@@ -238,61 +238,233 @@ def key_uv(i):
     e, s = .004, 1 / ATLAS_N
     return ((cx + e, cy + s - e), (cx + s - e, cy + s - e), (cx + s - e, cy + e), (cx + e, cy + e))
 
-# ============================================================ PC M.C.C.A (moniteur + clavier + souris + tapis)
+# ============================================================ v2 : textures détaillées (tour, moniteur, écran de bureau)
+def vent_tex(w, h, base, hole=(4, 6, 10), step=18, r=6, frame=None):
+    im = noise_tex(max(w, h), base, 4).crop((0, 0, w, h)); d = ImageDraw.Draw(im)
+    for j, y in enumerate(range(step, h - step // 2, int(step * .87))):
+        off = step // 2 if j % 2 else 0
+        for x in range(step + off, w - step // 2, step):
+            pts = [(x + r * math.cos(math.radians(60 * k + 30)), y + r * math.sin(math.radians(60 * k + 30))) for k in range(6)]
+            d.polygon(pts, fill=hole)
+    if frame: d.rectangle([3, 3, w - 4, h - 4], outline=frame, width=6)
+    return im
+
+# Façade de la tour : aluminium marine brossé, grille hexagonale, bandeau LED or, bouton, ports, logo
+tf = noise_tex(1024, (16, 27, 48), 5, streak=True).resize((512, 1024))
+dt = ImageDraw.Draw(tf)
+vent = vent_tex(300, 520, (16, 27, 48), step=20, r=7)
+tf.paste(vent, (106, 330))
+dt.rectangle([40, 40, 52, 984], fill=(240, 200, 90)); dt.rectangle([36, 36, 56, 988], outline=(120, 90, 30), width=2)   # LED or
+dt.rectangle([460, 40, 472, 984], fill=(240, 200, 90)); dt.rectangle([456, 36, 476, 988], outline=(120, 90, 30), width=2)
+dt.ellipse([216, 80, 296, 160], fill=(10, 14, 24), outline=GOLD, width=6); dt.arc([236, 100, 276, 140], 300, 240, fill=(250, 220, 120), width=5)
+dt.line([256, 96, 256, 120], fill=(250, 220, 120), width=5)
+for i, x in enumerate((150, 196, 316, 362)):
+    dt.rounded_rectangle([x, 190, x + 30, 206], 3, fill=(6, 8, 12), outline=(80, 90, 110), width=2)       # USB
+dt.ellipse([248, 186, 264, 202], fill=(6, 8, 12), outline=(80, 90, 110), width=2)                       # jack
+s8 = seal(170); tf.paste(s8, (171, 870 - 170), s8)
+dt.text((256, 905), 'ORION', font=ImageFont.truetype(FONTS, 44), fill=GOLD, anchor='mm')
+dt.text((256, 950), 'GOV-NET WORKSTATION', font=ImageFont.truetype(FONTB, 18), fill=(150, 160, 180), anchor='mm')
+tex('orion_tower_front', tf)
+
+# Panneau vitré fumé : intérieur (carte mère, ventirad, carte graphique, ventilateurs à anneaux dorés)
+tg = Image.new('RGB', (1024, 1024), (8, 10, 16)); dg = ImageDraw.Draw(tg)
+dg.rectangle([120, 90, 900, 760], fill=(18, 24, 34), outline=(40, 52, 70), width=4)                     # carte mère
+for i in range(4): dg.rectangle([560 + i * 34, 140, 580 + i * 34, 420], fill=(30, 36, 50), outline=(212, 175, 55), width=2)  # RAM
+dg.rectangle([280, 180, 480, 380], fill=(28, 32, 44), outline=(80, 90, 110), width=3)                  # ventirad
+for k in range(9): dg.line([290, 195 + k * 20, 470, 195 + k * 20], fill=(70, 78, 96), width=3)
+dg.ellipse([330, 230, 430, 330], outline=(240, 200, 90), width=6)
+dg.rectangle([150, 470, 860, 600], fill=(20, 24, 32), outline=(60, 70, 90), width=3)                   # GPU
+for cx in (300, 500, 700):
+    dg.ellipse([cx - 55, 480, cx + 55, 590], fill=(10, 12, 18), outline=(240, 200, 90), width=4)
+    for a in range(0, 360, 40): dg.line([cx, 535, cx + 48 * math.cos(math.radians(a)), 535 + 48 * math.sin(math.radians(a))], fill=(40, 46, 60), width=6)
+dg.text((505, 620), 'ORION · RTX', font=ImageFont.truetype(FONTB, 30), fill=(212, 175, 55), anchor='mm')
+for cy in (160, 380, 600):                                                                              # ventilateurs façade (vus de côté)
+    dg.rectangle([940, cy - 90, 990, cy + 90], fill=(14, 16, 22)); dg.rectangle([952, cy - 80, 960, cy + 80], fill=(240, 200, 90))
+dg.rectangle([120, 800, 900, 960], fill=(14, 18, 26), outline=(50, 60, 80), width=3)                   # cache alimentation
+dg.text((510, 880), 'M.C.C.A', font=ImageFont.truetype(FONTS, 60), fill=(212, 175, 55), anchor='mm')
+glow = tg.filter(ImageFilter.GaussianBlur(10)); tg = Image.blend(tg, glow, .35)
+tg = Image.blend(tg, Image.new('RGB', tg.size, (10, 16, 30)), .25)                                      # verre fumé
+dg = ImageDraw.Draw(tg); dg.rectangle([0, 0, 1023, 1023], outline=(30, 40, 58), width=14)
+dg.line([60, 40, 260, 980], fill=(60, 72, 96), width=3)                                                 # reflet
+tex('orion_tower_glass', tg)
+tex('orion_tower_top', vent_tex(512, 512, (16, 27, 48), step=22, r=8, frame=(30, 44, 70)))
+# Arrière de la tour : ports E/S, grille, alimentation
+tb = noise_tex(512, (14, 22, 38), 4).resize((512, 1024)); db = ImageDraw.Draw(tb)
+db.rectangle([60, 60, 220, 420], fill=(8, 10, 14), outline=(90, 100, 120), width=3)
+for i in range(12): db.rounded_rectangle([75 + (i % 3) * 48, 80 + (i // 3) * 80, 110 + (i % 3) * 48, 110 + (i // 3) * 80], 4, fill=(30, 36, 48), outline=(140, 150, 170), width=2)
+tb.paste(vent_tex(200, 200, (14, 22, 38), step=18, r=6), (270, 80))
+for i in range(7): db.rectangle([60, 470 + i * 46, 450, 500 + i * 46], fill=(8, 10, 14), outline=(70, 80, 100), width=2)
+db.rectangle([100, 820, 410, 970], fill=(10, 12, 16), outline=(90, 100, 120), width=3)
+db.ellipse([290, 850, 390, 950], outline=(70, 80, 100), width=4)
+tex('orion_tower_back', tb)
+
+# Dos du moniteur : grille d'aération + sceau en relief
+mb = noise_tex(1024, (16, 27, 48), 4).resize((1024, 640)); dm = ImageDraw.Draw(mb)
+mb.paste(vent_tex(700, 90, (16, 27, 48), step=16, r=5), (162, 40))
+s9 = seal(260, ring=(150, 125, 50), bg=(18, 30, 52)); mb.paste(s9, (382, 220), s9)
+dm.text((512, 540), 'ORION · M.C.C.A', font=ImageFont.truetype(FONTB, 26), fill=(150, 125, 50), anchor='mm')
+tex('orion_monitor_back', mb)
+
+# Bordure dorée fine + cadre d'écran noir brillant
+tex('orion_bezel', noise_tex(256, (8, 9, 12), 2))
+# Plaque de bureau (porte-nom)
+npl = Image.new('RGB', (1024, 256), (14, 24, 44)); dn = ImageDraw.Draw(npl)
+dn.rectangle([10, 10, 1013, 245], outline=GOLD, width=8)
+s10 = seal(190); npl.paste(s10, (34, 33), s10)
+dn.text((610, 95), 'M.C.C.A', font=ImageFont.truetype(FONTS, 78), fill=GOLD, anchor='mm')
+dn.text((610, 180), 'POSTE ORION — PÔLE FINANCE', font=ImageFont.truetype(FONTB, 34), fill=(220, 225, 235), anchor='mm')
+tex('orion_nameplate', npl)
+# Cadre du clavier (aluminium marine)
+tex('orion_kbframe', noise_tex(512, (24, 36, 60), 6, streak=True))
+# Écran de bureau visiteur : bandeau « ESPACE ACCUEIL »
+acc = Image.new('RGB', (1024, 160), (14, 24, 44)); da = ImageDraw.Draw(acc)
+da.rectangle([6, 6, 1017, 153], outline=GOLD, width=6)
+s11 = seal(130); acc.paste(s11, (24, 15), s11)
+da.text((580, 62), 'ESPACE ACCUEIL', font=ImageFont.truetype(FONTS, 52), fill=GOLD, anchor='mm')
+da.text((580, 120), 'M.C.C.A · GOUVERNEMENT DE SAN ANDREAS', font=ImageFont.truetype(FONTB, 26), fill=(220, 225, 235), anchor='mm')
+tex('orion_welcome', acc)
+
+# ---------------------------------------------------------------- outils géométriques supplémentaires
+def place(dst, src, R=np.eye(3), t=(0, 0, 0)):
+    """Copie un sous-maillage avec rotation R et translation t (normales tournées aussi)."""
+    R = np.asarray(R, float); t = np.asarray(t, float)
+    for sh, (verts, idx) in src.parts.items():
+        v, ix = dst._p(sh); b0 = len(v)
+        for (p, n, c, uv) in verts: v.append((tuple(R @ np.array(p) + t), tuple(R @ np.array(n)), c, uv))
+        ix += [b0 + i for i in idx]
+
+def rx(a): c, s = math.cos(a), math.sin(a); return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+def rz(a): c, s = math.cos(a), math.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+
+def rrect(w, h, r, seg=6):
+    """Rectangle arrondi (x,y) centré, sens trigonométrique."""
+    pts = []
+    for cx, cy, a0 in ((w / 2 - r, h / 2 - r, 0), (-w / 2 + r, h / 2 - r, 90), (-w / 2 + r, -h / 2 + r, 180), (w / 2 - r, -h / 2 + r, 270)):
+        for k in range(seg + 1):
+            a = math.radians(a0 + 90 * k / seg); pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return pts
+
+def slab(m, sh_face, sh_side, w, h, d, r, R=np.eye(3), t=(0, 0, 0), seg=6, sh_back=None):
+    """Plaque à coins arrondis : face avant texturée (vers -Y), tranche, dos. Construite en XY puis basculée."""
+    sub = Mesh()
+    poly = rrect(w, h, r, seg)
+    sub.extrude(sh_side, poly, -d / 2, d / 2, sh_top=sh_face, uvbox=((-w / 2, -h / 2), (w / 2, h / 2)), side_sh=sh_side)
+    if sh_back:  # le dos (z0) prend sa propre texture : on retexture la face arrière
+        pass
+    place(m, sub, np.asarray(R) @ rx(math.pi / 2) @ np.diag([1, 1, -1]) @ np.diag([1, 1, -1]) @ rx(math.pi), t)
+
+def face_quad(m, sh, cx, y, cz, w, h, R=np.eye(3), t=(0, 0, 0), uv=((0, 1), (1, 1), (1, 0), (0, 0))):
+    """Quad texturé vertical face à -Y, centré (cx, y, cz)."""
+    sub = Mesh()
+    sub.quad(sh, (cx - w / 2, y, cz - h / 2), (cx + w / 2, y, cz - h / 2), (cx + w / 2, y, cz + h / 2), (cx - w / 2, y, cz + h / 2), uv=uv)
+    place(m, sub, R, t)
+
+# ============================================================ Poste M.C.C.A v2 : tour + moniteur 27" + clavier + souris + porte-nom + tapis
 def build_pc():
     m = Mesh()
-    # Moniteur 27" : dalle 0.60 x 0.34, cadre fin, dos bombé, origine = centre du pied au sol.
-    W, H, Z0 = .62, .37, .17
-    m.bevel_box('orion_navy', (-W / 2, -.015, Z0), (W / 2, .025, Z0 + H), .008)
-    sw, sh_ = .596, .335
-    m.quad('screen', (-sw / 2, -.0162, Z0 + .022), (sw / 2, -.0162, Z0 + .022), (sw / 2, -.0162, Z0 + .022 + sh_), (-sw / 2, -.0162, Z0 + .022 + sh_))
-    m.box('orion_logo', (-.07, -.0165, Z0 + .004), (.07, -.0163, Z0 + .0165), faces=('front',))
-    m.box('orion_gold', (-W / 2 + .004, -.0164, Z0 + .0005), (W / 2 - .004, -.0161, Z0 + .002), faces=('front',))
-    m.bevel_box('orion_slate', (-.2, .025, Z0 + .05), (.2, .065, Z0 + H - .05), .012)            # dos (électronique)
-    m.bevel_box('orion_slate', (-.035, .03, .035), (.035, .055, Z0 + .14), .008)                  # colonne
-    m.bevel_box('orion_steel', (-.12, -.09, 0), (.12, .1, .012), .004)                            # pied
-    m.cyl('orion_gold', (0, .04), .006, Z0 + .03, Z0 + .034, 12)                                  # voyant
-    # Clavier AZERTY : plaque + 6 rangées de touches (chaque touche = un relief avec libellé)
-    ky = -.24
-    m.bevel_box('orion_black', (-.22, ky - .07, 0), (.22, ky + .07, .018), .004)
-    m.box('orion_gold', (-.215, ky - .0705, .006), (.215, ky - .07, .009), faces=('front',))
-    rows = [(0, 13, .028), (13, 14, .019), (27, 13, .019), (40, 13, .019), (53, 11, .019)]
-    kidx = 0
-    for r, (start, count, kw) in enumerate(rows):
-        y = ky + .052 - r * .023
-        width = .40
+    # ---------- Moniteur 27" (dalle 0.60 x 0.34), coins arrondis, dos bombé, pied réglable
+    Z0, W, H = .16, .624, .372
+    mon = Mesh()
+    slab(mon, 'orion_bezel', 'orion_navy', W, H, .018, .012)
+    face_quad(mon, 'screen', 0, -.0091, .006, .600, .338)
+    face_quad(mon, 'orion_gold', 0, -.0092, -H / 2 + .0035, W - .03, .0025)
+    # coque arrière bombée (2 étages) + grille + sceau
+    slab(mon, 'orion_navy', 'orion_navy', .52, .30, .03, .03, t=(0, .022, -.01))
+    slab(mon, 'orion_navy', 'orion_navy', .30, .20, .028, .04, t=(0, .048, -.02))
+    sub = Mesh(); sub.quad('orion_monitor_back', (.26, .0371, -.16), (-.26, .0371, -.16), (-.26, .0371, .14), (.26, .0371, .14),
+                           uv=((0, 1), (1, 1), (1, 0), (0, 0))); place(mon, sub)
+    # logo sous l'écran
+    face_quad(mon, 'orion_logo', 0, -.0093, -H / 2 + .0105, .12, .013)
+    tilt = rx(math.radians(-4))
+    place(m, mon, tilt, (0, 0, Z0 + H / 2))
+    # pied : colonne en alu + collier or + socle elliptique
+    m.bevel_box('orion_steel', (-.032, .06, .02), (.032, .085, Z0 + .2), .01)
+    m.bevel_box('orion_gold', (-.034, .058, Z0 + .02), (.034, .087, Z0 + .03), .003)
+    m.bevel_box('orion_navy', (-.03, .03, Z0 + .13), (.03, .07, Z0 + .19), .008)        # rotule
+    base = Mesh(); base.extrude('orion_steel', [(.13 * math.cos(a), .085 * math.sin(a) + .03) for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)], 0, .012)
+    place(m, base)
+    ring = Mesh(); ring.extrude('orion_gold', [(.132 * math.cos(a), .087 * math.sin(a) + .03) for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)], 0, .004)
+    place(m, ring)
+    m.cyl('orion_black', (0, .09), .006, .012, Z0 + .05, 10)                                   # câble
+
+    # ---------- Tour (moyen tour) à droite : 0.21 x 0.45 x 0.46 — façade alu, vitre fumée côté gauche, grille dessus
+    tx, ty = .52, .02
+    TW, TD, TH = .21, .45, .46
+    x0, x1, y0, y1 = tx - TW / 2, tx + TW / 2, ty - TD / 2, ty + TD / 2
+    m.bevel_box('orion_navy', (x0, y0, .02), (x1, y1, .02 + TH), .012)
+    # façade (face -Y) : panneau rapporté
+    m.quad('orion_tower_front', (x0 + .008, y0 - .004, .03), (x1 - .008, y0 - .004, .03), (x1 - .008, y0 - .004, .02 + TH - .01), (x0 + .008, y0 - .004, .02 + TH - .01))
+    m.box('orion_navy', (x0 + .008, y0 - .004, .03), (x1 - .008, y0, .02 + TH - .01), faces=('left', 'right', 'top', 'bottom'))
+    # vitre fumée côté gauche (face -X), cadre
+    m.quad('orion_tower_glass', (x0 - .003, y1 - .02, .04), (x0 - .003, y0 + .02, .04), (x0 - .003, y0 + .02, .02 + TH - .02), (x0 - .003, y1 - .02, .02 + TH - .02))
+    m.box('orion_navy', (x0 - .003, y0 + .02, .04), (x0, y1 - .02, .02 + TH - .02), faces=('front', 'back', 'top', 'bottom'))
+    # dessus : grille + arrière : ports
+    m.quad('orion_tower_top', (x0 + .015, y0 + .03, .02 + TH + .0015), (x1 - .015, y0 + .03, .02 + TH + .0015), (x1 - .015, y1 - .03, .02 + TH + .0015), (x0 + .015, y1 - .03, .02 + TH + .0015))
+    m.quad('orion_tower_back', (x1 - .01, y1 + .0015, .03), (x0 + .01, y1 + .0015, .03), (x0 + .01, y1 + .0015, .02 + TH - .01), (x1 - .01, y1 + .0015, .02 + TH - .01))
+    # pieds caoutchouc + liseré or bas de façade
+    for fx in (x0 + .03, x1 - .03):
+        for fy in (y0 + .04, y1 - .04): m.cyl('orion_rubber', (fx, fy), .016, 0, .02, 14)
+    m.box('orion_gold', (x0 + .01, y0 - .0045, .033), (x1 - .01, y0 - .004, .036), faces=('front',))
+
+    # ---------- Clavier : cadre alu biseauté incliné + touches libellées + pavé de navigation
+    ky = -.25
+    kb = Mesh()
+    kb.bevel_box('orion_kbframe', (-.225, -.075, 0), (.225, .075, .016), .005)
+    kb.box('orion_gold', (-.218, -.0755, .004), (.218, -.075, .007), faces=('front',))
+    rows = [(0, 13), (13, 14), (27, 13), (40, 13), (53, 11)]
+    width = .38
+    for r, (start, count) in enumerate(rows):
+        y = .05 - r * .022
         step = width / count
         for k in range(count):
-            x = -width / 2 + k * step
+            x = -.2 + k * step
             i = start + k
-            m.box('orion_keys', (x + .002, y - .009, .018), (x + step - .002, y + .009, .026), faces=('front', 'left', 'right', 'back'), uvs={'front': key_uv(i)})
-            m.quad('orion_keys', (x + .002, y - .009, .026), (x + step - .002, y - .009, .026), (x + step - .002, y + .009, .026), (x + .002, y + .009, .026), uv=key_uv(i))
-    # barre d'espace
-    m.box('orion_keys', (-.09, ky - .066, .018), (.09, ky - .048, .025))
-    # Souris
-    m.bevel_box('orion_black', (.27, ky - .05, 0), (.33, ky + .045, .022), .009)
-    m.box('orion_gold', (.2985, ky + .008, .022), (.3015, ky + .035, .0235))
-    # Tapis au sceau
-    m.box('orion_mat', (-.36, ky - .11, 0), (.40, ky + .12, .002), faces=('top',), uvs={'top': ((0, 1), (1, 1), (1, 0), (0, 0))})
-    return m, ((-.4, -.37, 0), (.4, .1, Z0 + H))
+            kb.box('orion_keys', (x + .0018, y - .0085, .016), (x + step - .0018, y + .0085, .023), faces=('front', 'left', 'right', 'back'))
+            kb.quad('orion_keys', (x + .0025, y - .008, .0235), (x + step - .0025, y - .008, .0235), (x + step - .0025, y + .008, .0235), (x + .0025, y + .008, .0235), uv=key_uv(i))
+    kb.box('orion_keys', (-.11, -.067, .016), (.08, -.05, .022))                                       # espace
+    for i, (dx, dy) in enumerate(((0, 0), (-.019, -.019), (0, -.019), (.019, -.019))):                   # flèches
+        kb.box('orion_black', (.19 + dx - .008, -.045 + dy - .008, .016), (.19 + dx + .008, -.045 + dy + .008, .022))
+    kb.cyl('orion_gold', (.205, .062), .0025, .016, .0175, 8)                                           # voyant
+    place(m, kb, rx(math.radians(4)), (0, ky, .004))
+    # ---------- Souris ergonomique (ellipsoïde approché) + molette
+    ms = Mesh()
+    prof = [(0, -.058), (.022, -.05), (.031, -.02), (.031, .02), (.024, .045), (0, .052), (-.024, .045), (-.031, .02), (-.031, -.02), (-.022, -.05)]
+    ms.extrude('orion_black', prof, 0, .02, side_sh='orion_black')
+    ms.extrude('orion_black', [(x * .8, y * .85) for x, y in prof], .02, .032, side_sh='orion_black')
+    ms.box('orion_gold', (-.0035, .005, .032), (.0035, .028, .036))
+    place(m, ms, rz(math.radians(-8)), (.33, ky + .01, .002))
+    # ---------- Tapis au sceau + porte-nom incliné
+    m.quad('orion_mat', (-.36, ky - .12, .002), (.42, ky - .12, .002), (.42, ky + .125, .002), (-.36, ky + .125, .002))
+    npm = Mesh()
+    npm.box('orion_navy', (-.11, -.02, 0), (.11, .02, .008))
+    npm.quad('orion_nameplate', (-.105, -.012, .008), (.105, -.012, .008), (.105, .006, .052), (-.105, .006, .052))
+    npm.quad('orion_navy', (.105, .02, .008), (-.105, .02, .008), (-.105, .006, .052), (.105, .006, .052))
+    for sx in (-1, 1): npm.quad('orion_navy', (sx * .105, -.012 if sx < 0 else .02, .008), (sx * .105, .02 if sx < 0 else -.012, .008), (sx * .105, .006, .052), (sx * .105, .006, .052))
+    place(m, npm, rz(math.radians(10)), (-.42, -.22, 0))
+    return m, ((-.56, -.39, 0), (.64, .25, Z0 + H + .02))
 
-# ============================================================ Écran visiteur sur pied (55")
+# ============================================================ Écran visiteur de bureau 32" (tourné vers le visiteur)
 def build_screen():
     m = Mesh()
-    W, H, Z0 = 1.25, .72, 1.0
-    m.bevel_box('orion_frame', (-W / 2, -.02, Z0), (W / 2, .035, Z0 + H), .012)
-    sw, sh_ = 1.21, .68
-    m.quad('screen', (-sw / 2, -.0212, Z0 + .02), (sw / 2, -.0212, Z0 + .02), (sw / 2, -.0212, Z0 + .02 + sh_), (-sw / 2, -.0212, Z0 + .02 + sh_))
-    m.box('orion_gold', (-W / 2 + .01, -.0214, Z0 + .004), (W / 2 - .01, -.021, Z0 + .01), faces=('front',))
-    m.box('orion_logo', (-.11, -.0215, Z0 - .002), (.11, -.0211, Z0 + .016), faces=('front',))
-    # Pied : deux montants + traverse + socle
-    for x in (-.3, .3):
-        m.bevel_box('orion_steel', (x - .03, .03, .06), (x + .03, .07, Z0 + .3), .01)
-        m.bevel_box('orion_slate', (x - .05, -.28, 0), (x + .05, .32, .06), .012)
-    m.bevel_box('orion_steel', (-.33, .035, .45), (.33, .065, .52), .008)
-    # Plaque M.C.C.A sous l'écran
-    m.box('orion_logo', (-.16, .0335, .458), (.16, .0345, .512), faces=('front',))
-    return m, ((-.68, -.3, 0), (.68, .35, Z0 + H))
+    Z0, W, H = .2, .74, .43
+    mon = Mesh()
+    slab(mon, 'orion_bezel', 'orion_navy', W, H, .02, .014)
+    face_quad(mon, 'screen', 0, -.0101, .008, .716, .402)
+    face_quad(mon, 'orion_gold', 0, -.0102, -H / 2 + .004, W - .03, .003)
+    slab(mon, 'orion_navy', 'orion_navy', .62, .34, .03, .035, t=(0, .024, -.01))
+    sub = Mesh(); sub.quad('orion_monitor_back', (.3, .0396, -.18), (-.3, .0396, -.18), (-.3, .0396, .16), (.3, .0396, .16)); place(mon, sub)
+    place(m, mon, rx(math.radians(-6)), (0, 0, Z0 + H / 2))
+    # Pied en « V » inversé : bras alu incliné + socle large avec bandeau « ESPACE ACCUEIL »
+    arm = Mesh(); arm.bevel_box('orion_steel', (-.045, -.012, 0), (.045, .012, .23), .008)
+    place(m, arm, rx(math.radians(18)), (0, .1, .02))
+    m.bevel_box('orion_navy', (-.2, -.06, 0), (.2, .16, .022), .008)
+    m.bevel_box('orion_gold', (-.202, -.062, .0), (.202, .162, .004), .002)
+    # plaque inclinée devant le socle
+    pl = Mesh()
+    pl.quad('orion_welcome', (-.18, -.03, 0), (.18, -.03, 0), (.18, 0, .045), (-.18, 0, .045))
+    pl.quad('orion_navy', (.18, .01, 0), (-.18, .01, 0), (-.18, 0, .045), (.18, 0, .045))
+    place(m, pl, np.eye(3), (0, -.03, .022))
+    return m, ((-.4, -.12, 0), (.4, .2, Z0 + H + .04))
 
 # ============================================================ Badge (porte-badge cuir + écusson + carte)
 def build_badge():
@@ -392,7 +564,7 @@ def ytd_xml(names, folder):
 
 MODELS = {
     'orion_mcca_pc': (build_pc, True, 80.0),
-    'orion_mcca_screen': (build_screen, True, 120.0),
+    'orion_mcca_screen': (build_screen, True, 80.0),
     'orion_mcca_badge': (build_badge, False, 25.0),
 }
 arch = []
