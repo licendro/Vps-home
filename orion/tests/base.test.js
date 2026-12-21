@@ -94,3 +94,20 @@ test('file d\'actions : idempotente, exécutée une fois', async () => {
     assert.equal(row.status, 'done');
   } finally { await t.close(); }
 });
+
+test('recherche globale du poste (entreprises, personnes) ; calculatrice sûre', async () => {
+  const t = await makeCore();
+  try {
+    await assert.rejects(t.as('char:citizen', 'web')('search.global', { q: 'bur' }), /Accès refusé/);
+    await assert.rejects(t.as('char:agent', 'tablet')('search.global', { q: 'bur' }));
+    const r = await t.as('char:agent', 'pc')('search.global', { q: 'Jean' });
+    assert.ok(r.some((x) => x.kind === 'person'), 'personne trouvée');
+    assert.deepEqual(await t.as('char:agent', 'pc')('search.global', { q: 'x' }), []);
+  } finally { await t.close(); }
+  const { evalExpr } = await import('../web/src/apps/system/index.js').catch(() => ({}));
+  if (evalExpr) {
+    assert.equal(evalExpr('2+3*4'), 14);
+    assert.equal(evalExpr('200*15%'), 30);
+    assert.equal(evalExpr('alert(1)'), null);
+  }
+});

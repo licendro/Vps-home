@@ -6,3 +6,4 @@ import './citizen/index.js';
 import './analyzer/index.js';
 import './mcca/index.js';
 import './devices/index.js';
+import './system/index.js';

@@ -141,10 +141,15 @@ AddEventHandler('onResourceStop', function(res)
 end)
 
 -- Fermeture à la mort
-CreateThread(function()
+AddEventHandler('esx:onPlayerDeath', function()
+    if OrionUI.current and Tab.closeOnDeath ~= false then OrionUI.Close(true) end
+end)
+CreateThread(function() -- filet de sécurité (mort sans événement ESX)
     while true do
-        if OrionUI.current and Tab.closeOnDeath ~= false and IsEntityDead(PlayerPedId()) then OrionUI.Close(true) end
-        Wait(OrionUI.current and 500 or 1500)
+        if OrionUI.current then
+            if Tab.closeOnDeath ~= false and IsEntityDead(PlayerPedId()) then OrionUI.Close(true) end
+            Wait(500)
+        else Wait(2000) end
     end
 end)
 

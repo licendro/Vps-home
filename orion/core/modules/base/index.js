@@ -60,6 +60,32 @@ export default async function register(core) {
     };
   });
 
+  /** Recherche globale du poste Orion OS : entreprises, personnes, enquêtes, mandats, contrôles. */
+  core.rpc('search.global', { need: 'mcca', devices: ['pc', 'web'] }, async (ctx, p) => {
+    const q = str(p.q, 60).trim();
+    if (q.length < 2) return [];
+    const like = `%${q}%`;
+    const out = [];
+    const safe = async (fn) => { try { await fn(); } catch { /* table absente : domaine désactivé */ } };
+    await safe(async () => {
+      for (const r of await store.query('SELECT job, label FROM orion_companies WHERE deleted = 0 AND (label LIKE ? OR job LIKE ?) ORDER BY label LIMIT 8', [like, like]))
+        out.push({ kind: 'company', label: r.label || r.job, sub: r.job, app: 'mcca.registry', params: { tab: 'companies', job: r.job } });
+    });
+    await safe(async () => {
+      for (const c of await core.game.searchCharacters(q, 8))
+        out.push({ kind: 'person', label: `${c.firstname || ''} ${c.lastname || ''}`.trim() || c.identifier, sub: c.dob || c.phone || '', app: 'mcca.registry', params: { tab: 'people', identifier: c.identifier } });
+    });
+    await safe(async () => {
+      for (const r of await store.query('SELECT id, number, title FROM orion_investigations WHERE deleted = 0 AND (number LIKE ? OR title LIKE ? OR target_label LIKE ?) ORDER BY created_at DESC LIMIT 6', [like, like, like]))
+        out.push({ kind: 'investigation', label: r.title, sub: r.number, app: 'mcca.investigations', params: { id: r.id } });
+    });
+    await safe(async () => {
+      for (const r of await store.query('SELECT id, number, target_label FROM orion_warrants WHERE deleted = 0 AND (number LIKE ? OR target_label LIKE ? OR reference LIKE ?) ORDER BY created_at DESC LIMIT 6', [like, like, like]))
+        out.push({ kind: 'warrant', label: `Mandat ${r.number}`, sub: r.target_label, app: 'justice.warrants', params: { id: r.id } });
+    });
+    return out;
+  });
+
   core.rpc('notifications.list', { need: 'any' }, async (ctx) =>
     store.find('orion_notifications', { identifier: ctx.identifier }, { order: 'created_at DESC', limit: 50 }));
 

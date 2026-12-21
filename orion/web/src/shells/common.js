@@ -12,10 +12,13 @@ export function useSessionLoader() {
   return { ...s, reload: load };
 }
 
+import { getPrefs } from './osprefs.js';
 export function Clock({ seconds = false }) {
   const [t, setT] = useState(new Date());
-  useEffect(() => { const i = setInterval(() => setT(new Date()), 1000); return () => clearInterval(i); }, []);
-  return html`<span class="num">${t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: seconds ? '2-digit' : undefined })}</span>`;
+  // Sans les secondes, inutile de redessiner chaque seconde.
+  useEffect(() => { const i = setInterval(() => setT(new Date()), seconds ? 1000 : 5000); return () => clearInterval(i); }, [seconds]);
+  const h12 = getPrefs().clock24 === false;
+  return html`<span class="num">${t.toLocaleTimeString(h12 ? 'en-US' : 'fr-FR', { hour: '2-digit', minute: '2-digit', second: seconds ? '2-digit' : undefined, hour12: h12 })}</span>`;
 }
 
 export function NetBadge({ network }) {

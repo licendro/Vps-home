@@ -1783,6 +1783,35 @@ async function register(core2) {
       branding: core2.cfg("Branding", {})
     };
   });
+  core2.rpc("search.global", { need: "mcca", devices: ["pc", "web"] }, async (ctx, p) => {
+    const q2 = str(p.q, 60).trim();
+    if (q2.length < 2) return [];
+    const like = `%${q2}%`;
+    const out = [];
+    const safe = async (fn) => {
+      try {
+        await fn();
+      } catch {
+      }
+    };
+    await safe(async () => {
+      for (const r of await store.query("SELECT job, label FROM orion_companies WHERE deleted = 0 AND (label LIKE ? OR job LIKE ?) ORDER BY label LIMIT 8", [like, like]))
+        out.push({ kind: "company", label: r.label || r.job, sub: r.job, app: "mcca.registry", params: { tab: "companies", job: r.job } });
+    });
+    await safe(async () => {
+      for (const c of await core2.game.searchCharacters(q2, 8))
+        out.push({ kind: "person", label: `${c.firstname || ""} ${c.lastname || ""}`.trim() || c.identifier, sub: c.dob || c.phone || "", app: "mcca.registry", params: { tab: "people", identifier: c.identifier } });
+    });
+    await safe(async () => {
+      for (const r of await store.query("SELECT id, number, title FROM orion_investigations WHERE deleted = 0 AND (number LIKE ? OR title LIKE ? OR target_label LIKE ?) ORDER BY created_at DESC LIMIT 6", [like, like, like]))
+        out.push({ kind: "investigation", label: r.title, sub: r.number, app: "mcca.investigations", params: { id: r.id } });
+    });
+    await safe(async () => {
+      for (const r of await store.query("SELECT id, number, target_label FROM orion_warrants WHERE deleted = 0 AND (number LIKE ? OR target_label LIKE ? OR reference LIKE ?) ORDER BY created_at DESC LIMIT 6", [like, like, like]))
+        out.push({ kind: "warrant", label: `Mandat ${r.number}`, sub: r.target_label, app: "justice.warrants", params: { id: r.id } });
+    });
+    return out;
+  });
   core2.rpc("notifications.list", { need: "any" }, async (ctx) => store.find("orion_notifications", { identifier: ctx.identifier }, { order: "created_at DESC", limit: 50 }));
   core2.rpc("notifications.read", { need: "any" }, async (ctx, p) => {
     if (p.all) {
@@ -11986,7 +12015,7 @@ function createCore({ db, game, origin, config, log = console, now = () => Date.
     for (const tm of core2.timers) {
       if (tm.running || t - tm.last < tm.ms) continue;
       tm.running = true;
-      tm.last = t;
+      tm.last = tm.ms >= 6e4 ? t + Math.floor(Math.random() * tm.ms * 0.05) : t;
       try {
         await tm.fn();
       } catch (e) {

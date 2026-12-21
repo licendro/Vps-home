@@ -148,7 +148,8 @@ export function createCore({ db, game, origin, config, log = console, now = () =
     const t = now();
     for (const tm of core.timers) {
       if (tm.running || t - tm.last < tm.ms) continue;
-      tm.running = true; tm.last = t;
+      // Petit décalage aléatoire (≤ 5 %) : les tâches de même période ne tombent pas toutes sur la même seconde.
+      tm.running = true; tm.last = tm.ms >= 60000 ? t + Math.floor(Math.random() * tm.ms * 0.05) : t;
       try { await tm.fn(); } catch (e) { log.error(`[orion] tâche ${tm.name} : ${e && e.stack || e}`); }
       tm.running = false;
     }

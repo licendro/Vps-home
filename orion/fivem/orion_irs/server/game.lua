@@ -548,13 +548,15 @@ function Person.Debit(identifier, amount, label, allowPartial)
 end
 
 ---------------------------------------------------------------------------
--- lb-phone (porté de l'ancienne ressource : écriture SQL directe, l'export SendMessage étant défaillant)
+-- Téléphone : SMS du gouvernement, compatible plusieurs scripts (Config.Phone.provider)
+--   'auto'  : premier script démarré parmi lb-phone, npwd, puis Config.Phone.custom.resource
+--   'lb-phone' | 'npwd' | 'custom' | 'none' (notification en jeu seulement)
+--   Tout script peut aussi : exports.orion_irs:SetPhoneHandler(fn) ou écouter l'événement serveur 'orion_irs:sms'.
 ---------------------------------------------------------------------------
 local Phone = {}
 Game.Phone = Phone
 
 local function PhoneCfg() return Config.Phone or {} end
-function Phone.Available() return Game.tables.lbMessages == true end
 function Phone.Sender() return tostring(PhoneCfg().number or '999-9999') end
 function Phone.Avatar()
     local a = PhoneCfg().avatar or 'web/img/seal.png'
@@ -562,15 +564,36 @@ function Phone.Avatar()
     return ('https://cfx-nui-%s/%s'):format(RES, a)
 end
 
-function Phone.SourceOf(number)
+local customHandler = nil
+exports('SetPhoneHandler', function(fn) customHandler = fn end)
+
+-- Numéro <-> joueur via la colonne users.phone_number (ESX) ou une requête personnalisée
+local function SqlNumberOf(identifier)
+    local q = (PhoneCfg().custom or {}).numberQuery
+    if q then local ok, r = pcall(MySQL.scalar.await, q, { identifier }) if ok and r and r ~= '' then return tostring(r) end end
+    if Game.cols.phone then
+        local r = MySQL.scalar.await('SELECT phone_number FROM users WHERE identifier = ?', { identifier })
+        if r and r ~= '' then return tostring(r) end
+    end
+    return nil
+end
+local function SqlOwnerOf(number)
+    local q = (PhoneCfg().custom or {}).ownerQuery
+    if q then local ok, r = pcall(MySQL.scalar.await, q, { number }) if ok and r then return r end end
+    if Game.cols.phone then return MySQL.scalar.await('SELECT identifier FROM users WHERE phone_number = ? LIMIT 1', { number }) end
+    return nil
+end
+
+-- ---------------- lb-phone (écriture SQL directe, l'export SendMessage étant défaillant) ----------------
+local LB = {}
+function LB.ok() return Game.tables.lbMessages == true end
+function LB.ownerOf(number)
     local identifier
     if Game.tables.lbLast then identifier = MySQL.scalar.await('SELECT id FROM phone_last_phone WHERE phone_number = ?', { number }) end
     if not identifier and Game.tables.lbPhones then identifier = MySQL.scalar.await('SELECT owner_id FROM phone_phones WHERE phone_number = ?', { number }) end
-    local x = identifier and PlayerOf(identifier)
-    return x and x.source or nil
+    return identifier
 end
-
-function Phone.NumberOf(identifier)
+function LB.numberOf(identifier)
     if Game.tables.lbLast and Game.tables.lbPhones then
         local n = MySQL.scalar.await([[SELECT p.phone_number FROM phone_last_phone l JOIN phone_phones p ON p.phone_number = l.phone_number WHERE l.id = ?]], { identifier })
         if n then return n end
@@ -580,7 +603,6 @@ function Phone.NumberOf(identifier)
     end
     return nil
 end
-
 local function EnsureContact(phone, contactNumber, label)
     if not Game.tables.lbContacts then return end
     local count = tonumber(MySQL.scalar.await('SELECT COUNT(*) FROM phone_phone_contacts WHERE phone_number = ? AND contact_phone_number = ?', { phone, contactNumber })) or 0
@@ -590,12 +612,7 @@ local function EnsureContact(phone, contactNumber, label)
         pcall(function() exports['lb-phone']:AddContact(phone, { number = contactNumber, firstname = label, avatar = Phone.Avatar() }) end)
     end
 end
-
---- Envoie un SMS depuis le numéro système. true si écrit.
-function Phone.Send(toNumber, message, label)
-    if not Phone.Available() then return false end
-    local from = Phone.Sender()
-    label = label or PhoneCfg().label or 'Gouvernement'
+function LB.send(toNumber, message, label, from, src)
     pcall(EnsureContact, toNumber, from, label)
     local channelId = MySQL.scalar.await([[SELECT c.id FROM phone_message_channels c WHERE c.is_group = 0
         AND EXISTS(SELECT 1 FROM phone_message_members m WHERE m.channel_id = c.id AND m.phone_number = ?)
@@ -608,18 +625,115 @@ function Phone.Send(toNumber, message, label)
     end
     local messageId = MySQL.insert.await('INSERT INTO phone_message_messages (channel_id, sender, content) VALUES (?, ?, ?)', { channelId, from, message })
     MySQL.update.await('UPDATE phone_message_channels SET last_message = ? WHERE id = ?', { message:sub(1, 50), channelId })
-    MySQL.update.await('UPDATE phone_message_members SET unread = unread + 1 WHERE channel_id = ? AND phone_number != ?', { channelId, from })
-    MySQL.update.await('UPDATE phone_message_members SET deleted = 0 WHERE channel_id = ?', { channelId })
-    local src = Phone.SourceOf(toNumber)
+    MySQL.update.await('UPDATE phone_message_members SET unread = unread + 1, deleted = 0 WHERE channel_id = ? AND phone_number != ?', { channelId, from })
+    MySQL.update.await('UPDATE phone_message_members SET deleted = 0 WHERE channel_id = ? AND phone_number = ?', { channelId, from })
     if src then
         if isNew then
             TriggerClientEvent('phone:messages:newChannel', src, { id = channelId, lastMessage = message:sub(1, 50), timestamp = os.time() * 1000, number = from, isGroup = false, unread = true })
         end
         TriggerClientEvent('phone:messages:newMessage', src, channelId, messageId, from, message, nil, nil)
         TriggerClientEvent('phone:sendNotification', src, { app = 'Messages', title = label, content = message, avatar = Phone.Avatar(), showAvatar = true })
-        if PhoneCfg().alertSound ~= false then TriggerClientEvent('orion_irs:alert', src) end
     end
     return true
+end
+
+-- ---------------- npwd ----------------
+local NPWD = {}
+function NPWD.ok() return started('npwd') end
+function NPWD.send(toNumber, message, _, from)
+    return pcall(function() exports.npwd:emitMessage({ senderNumber = from, targetNumber = toNumber, message = message }) end)
+end
+
+-- ---------------- script personnalisé (Config.Phone.custom) ----------------
+local function Fill(v, ctx)
+    if type(v) == 'string' then
+        local whole = v:match('^{(%w+)}$')
+        if whole and ctx[whole] ~= nil then return ctx[whole] end
+        return (v:gsub('{(%w+)}', function(k) return ctx[k] ~= nil and tostring(ctx[k]) or '' end))
+    elseif type(v) == 'table' then
+        local o = {}
+        for k, x in pairs(v) do o[k] = Fill(x, ctx) end
+        return o
+    end
+    return v
+end
+local CUSTOM = {}
+function CUSTOM.cfg() return PhoneCfg().custom or {} end
+function CUSTOM.ok() local c = CUSTOM.cfg() return c.send ~= nil and (not c.resource or started(c.resource)) end
+function CUSTOM.send(toNumber, message, label, from, src, identifier)
+    local c = CUSTOM.cfg()
+    local s = c.send or {}
+    local ctx = { to = toNumber, message = message, label = label, from = from, source = src or -1, identifier = identifier or '', avatar = Phone.Avatar() }
+    local args = Fill(s.args or { '{from}', '{to}', '{message}' }, ctx)
+    local ok, r = pcall(function()
+        if s.kind == 'event' then TriggerEvent(s.name, table.unpack(args)) return true
+        elseif s.kind == 'client' then
+            if not src then return false end
+            TriggerClientEvent(s.name, src, table.unpack(args)) return true
+        else local e = exports[c.resource] return e[s.name](e, table.unpack(args)) end
+    end)
+    if not ok then print(('^3[%s]^7 SMS via %s : %s'):format(RES, tostring(c.resource), tostring(r))) return false end
+    return r ~= false
+end
+
+local ADAPTERS = { ['lb-phone'] = LB, npwd = NPWD, custom = CUSTOM }
+local function Provider()
+    local p = PhoneCfg().provider or 'auto'
+    if p == 'none' then return nil, 'none' end
+    if p ~= 'auto' then local a = ADAPTERS[p] return (a and a.ok()) and a or nil, p end
+    if LB.ok() then return LB, 'lb-phone' end
+    if NPWD.ok() then return NPWD, 'npwd' end
+    if CUSTOM.ok() then return CUSTOM, 'custom' end
+    return nil, 'none'
+end
+Phone.Provider = function() local _, name = Provider() return customHandler and 'handler' or name end
+
+function Phone.Available() return customHandler ~= nil or Provider() ~= nil or PhoneCfg().fallbackNotify ~= false end
+
+function Phone.OwnerOf(number)
+    local a = Provider()
+    return (a == LB and LB.ownerOf(number)) or SqlOwnerOf(number)
+end
+function Phone.SourceOf(number)
+    local identifier = Phone.OwnerOf(number)
+    local x = identifier and PlayerOf(identifier)
+    return x and x.source or nil
+end
+function Phone.NumberOf(identifier)
+    local a = Provider()
+    if a == NPWD then
+        local x = PlayerOf(identifier)
+        if x then
+            local ok, d = pcall(function() return exports.npwd:getPlayerData({ source = x.source }) end)
+            if ok and d and d.phoneNumber then return d.phoneNumber end
+        end
+    end
+    return (a == LB and LB.numberOf(identifier)) or SqlNumberOf(identifier)
+end
+
+--- Envoie un SMS depuis le numéro système. true si remis à un téléphone (ou, à défaut, notifié en jeu).
+function Phone.Send(toNumber, message, label)
+    local from = Phone.Sender()
+    label = label or PhoneCfg().label or 'Gouvernement'
+    local identifier = Phone.OwnerOf(toNumber)
+    local x = identifier and PlayerOf(identifier)
+    local src = x and x.source or nil
+    TriggerEvent('orion_irs:sms', { to = toNumber, message = message, label = label, from = from, identifier = identifier, source = src })
+    local sent = false
+    if customHandler then
+        local ok, r = pcall(customHandler, toNumber, message, label, from, identifier, src)
+        sent = ok and r ~= false
+    end
+    if not sent then
+        local a = Provider()
+        if a then sent = a.send(toNumber, message, label, from, src, identifier) == true end
+    end
+    if not sent and src and PhoneCfg().fallbackNotify ~= false then
+        TriggerClientEvent('ox_lib:notify', src, { title = label, description = message, type = 'inform', duration = 10000 })
+        sent = true
+    end
+    if sent and src and PhoneCfg().alertSound ~= false then TriggerClientEvent('orion_irs:alert', src) end
+    return sent
 end
 
 local function CleanNumber(n)
@@ -813,7 +927,7 @@ Exec['notify'] = function(p)
         TriggerClientEvent('ox_lib:notify', x.source, { title = title, description = text, type = 'inform', duration = 8000 })
     end
     local sms = false
-    if PhoneCfg().notifySms ~= false and Phone.Available() then
+    if PhoneCfg().notifySms ~= false and (Phone.Provider() ~= 'none') then
         local number = Phone.NumberOf(p.identifier)
         if number then sms = Phone.Send(number, text ~= '' and (title .. '\n' .. text) or title) end
     end
@@ -821,7 +935,7 @@ Exec['notify'] = function(p)
 end
 
 Exec['phone.broadcast'] = function(p)
-    if not Phone.Available() then return false, 'lb-phone indisponible.', false end
+    if not Phone.Available() then return false, 'Aucun téléphone compatible (Config.Phone.provider).', false end
     local message = tostring(p.message or ''):sub(1, 1000)
     if #message < 2 then return false, 'Message vide.' end
     if type(p.numbers) ~= 'table' then return false, 'Destinataires invalides.' end

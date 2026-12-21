@@ -20,7 +20,9 @@ export function AutoAuth({ name = '', handle = '', ready, onDone, variant = 'os'
     return () => clearInterval(t);
   }, []);
   useEffect(() => {
-    if (phase === 'verify' && ready) { setPhase('ok'); const t = setTimeout(onDone, 380); return () => clearTimeout(t); }
+    // Le passage à « ok » relance cet effet : le délai doit donc être posé dans la phase « ok » (sinon il est annulé).
+    if (phase === 'verify' && ready) { setPhase('ok'); return undefined; }
+    if (phase === 'ok') { const t = setTimeout(onDone, 380); return () => clearTimeout(t); }
     return undefined;
   }, [phase, ready]);
   return html`<div class=${'aa ' + variant}><div class="aa-card">

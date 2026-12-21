@@ -117,11 +117,27 @@ Config.Money = {
 --  lb-phone : numéro système (annonces, notifications). Jamais le numéro d'un joueur.
 -- ---------------------------------------------------------------------------
 Config.Phone = {
+    -- Script de téléphone : 'auto' (détection : lb-phone, npwd, puis custom), 'lb-phone', 'npwd', 'custom', 'none'
+    provider = 'auto',
     number = '999-9999',
     label = 'Gouvernement',
     avatar = 'web/img/seal.png',      -- chemin dans la ressource (affiché dans le carnet / les notifications)
     alertSound = true,                -- alerte sonore chez le destinataire en ligne
     notifySms = true,                 -- action « notify » : SMS en plus de la notification en jeu
+    fallbackNotify = true,            -- aucun téléphone : notification en jeu au destinataire connecté
+
+    -- Téléphone PERSONNALISÉ (provider = 'custom' ou 'auto') : n'importe quel script, sans toucher au code.
+    -- send.kind : 'export' (exports[resource][name](...)), 'event' (événement serveur), 'client' (événement client au destinataire)
+    -- Variables : {to} {from} {message} {label} {source} {identifier} {avatar}
+    custom = {
+        resource = nil,               -- ex. 'qs-smartphone', 'gksphone', 'mon_phone'
+        send = nil,                   -- ex. { kind = 'export', name = 'SendMessage', args = { '{from}', '{to}', '{message}' } }
+        numberQuery = nil,            -- ex. 'SELECT phone_number FROM users WHERE identifier = ?'
+        ownerQuery = nil,             -- ex. 'SELECT identifier FROM users WHERE phone_number = ?'
+    },
+    -- Autre solution pour un script maison, côté serveur :
+    --   exports.orion_irs:SetPhoneHandler(function(to, message, label, from, identifier, source) ... return true end)
+    -- ou écouter : AddEventHandler('orion_irs:sms', function(sms) ... end)  (sms.to, sms.message, sms.label, sms.source...)
 }
 
 -- ---------------------------------------------------------------------------

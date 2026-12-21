@@ -111,7 +111,7 @@ local function Build()
             local e = SpawnProp(model, p)
             if e then props[key] = { entity = e, sig = sig, kind = 'pc', data = p, cfg = PcCfg(p), model = model, targeted = AddTarget(key, e, p) } end
         else
-            cur.data = p
+            cur.data = p cur.pos = nil
         end
     end
     for _, s in ipairs(state.screens or {}) do
@@ -125,7 +125,7 @@ local function Build()
             local e = SpawnProp(model, s)
             if e then props[key] = { entity = e, sig = sig, kind = 'mirror', data = s, cfg = ScreenCfg(s), model = model } end
         else
-            cur.data = s
+            cur.data = s cur.pos = nil
             if DUI then DUI.Push(key) end
         end
     end
@@ -233,9 +233,12 @@ CreateThread(function()
     while true do
         local c = GetEntityCoords(PlayerPedId())
         local best = {}
+        local nearest = 1e9
         for key, p in pairs(props) do
             local max = p.kind == 'pc' and (PC.DuiDistance or 14.0) or (SCR.DuiDistance or 14.0)
-            local d = #(c - vector3(p.data.x, p.data.y, p.data.z))
+            p.pos = p.pos or vector3(p.data.x, p.data.y, p.data.z)
+            local d = #(c - p.pos)
+            if d < nearest then nearest = d end
             if viewing == key then d = -1 end
             if d <= max then
                 local g = GroupOf(p.cfg)
@@ -246,7 +249,8 @@ CreateThread(function()
         for _, b in pairs(best) do want[b.key] = true end
         for key in pairs(DUI.active) do if not want[key] then DUI.Release(key) end end
         for key in pairs(want) do Acquire(key) end
-        Wait(500)
+        -- Loin de tout poste : on vérifie beaucoup moins souvent (aucun coût en ville)
+        Wait(nearest > 80.0 and 2500 or nearest > 30.0 and 1000 or 500)
     end
 end)
 
@@ -300,9 +304,11 @@ CreateThread(function()
         local text, action
         if not OrionUI.current and not viewing then
             local c = GetEntityCoords(PlayerPedId())
-            local bestD
+            local bestD, nearest = nil, 1e9
             for key, p in pairs(props) do
-                local d = #(c - vector3(p.data.x, p.data.y, p.data.z))
+                p.pos = p.pos or vector3(p.data.x, p.data.y, p.data.z)
+                local d = #(c - p.pos)
+                if d < nearest then nearest = d end
                 if d < 10.0 then sleep = 200 end
                 if p.kind == 'pc' and not useTarget and OrionAccess.pc and d <= (PC.useDistance or 1.8) and (not bestD or d < bestD) then
                     bestD, text, action = d, '[E] Utiliser le poste Orion OS', function() OpenPc(p.data.id) end
@@ -310,7 +316,7 @@ CreateThread(function()
                     text, action = "[E] Regarder l'écran visiteur", function() ViewScreen(key) end
                 end
             end
-            if text then sleep = 0 end
+            if text then sleep = 0 elseif nearest > 60.0 then sleep = 2000 end
         end
         if text ~= shown then
             if shown then lib.hideTextUI() end
