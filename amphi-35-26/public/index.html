@@ -164,6 +164,46 @@
       border-left-color: var(--femme-border);
       color: var(--femme-text);
     }
+    /* Plusieurs personnes sur la même place */
+    .poste-card.conflit { background: #dc2626; border-left-color: #7f1d1d; color: #fff; }
+    .poste-card.conflit .poste-dept { background: rgba(0,0,0,0.25); }
+    .poste-card.conflit .poste-meta { opacity: 1; }
+    .alerte { font-weight: 800; }
+    .poste-status .badge-name { display: block; margin: 0 0 4px auto; width: fit-content; }
+    .modal-alerte {
+      background: #dc2626;
+      color: #fff;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 0.92rem;
+      line-height: 1.35;
+    }
+    .modal-alerte[hidden], .btn[hidden] { display: none; }
+    .inscrit-ligne {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 6px 6px 6px 12px;
+      margin-bottom: 6px;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    .inscrit-ligne button {
+      flex-shrink: 0;
+      background: var(--bg);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font: inherit;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .btn-retirer { width: 100%; margin-top: 8px; }
     .poste-info { flex: 1; min-width: 0; }
     .poste-dept {
       display: inline-block;
@@ -400,6 +440,7 @@
     <button class="chip" data-filter="F" onclick="setFilter('F')">Femme</button>
     <button class="chip" data-filter="FREE" onclick="setFilter('FREE')">Places libres</button>
     <button class="chip" data-filter="TAKEN" onclick="setFilter('TAKEN')">Déjà pris</button>
+    <button class="chip" data-filter="CONFLIT" onclick="setFilter('CONFLIT')">⚠️ Plusieurs</button>
   </div>
 </div>
 
@@ -412,6 +453,7 @@
       <span><i class="dot" style="background:#ec4899"></i>Femme dispo</span>
       <span><i class="dot" style="background:#a855f7"></i>H + F dispo</span>
       <span><i class="dot" style="background:#cbd5e1"></i>Complet</span>
+      <span><i class="dot" style="background:#dc2626"></i>Plusieurs sur une place</span>
       <span><i class="dot" style="background:#48617f"></i>Aucun poste</span>
     </div>
   </div>
@@ -422,6 +464,8 @@
   <div class="modal" onclick="event.stopPropagation()">
     <h2 id="modal-title">Poste</h2>
     <p id="modal-subtitle"></p>
+    <div class="modal-alerte" id="modal-alerte" role="alert" hidden></div>
+    <div id="modal-inscrits"></div>
     <div class="field">
       <label for="input-nom" id="label-nom">Ton nom et ton prénom</label>
       <input type="text" id="input-nom" placeholder="Ex: DUPONT Thomas" autocomplete="off" enterkeyhint="next" />
@@ -433,8 +477,9 @@
     <div class="error-msg" id="modal-error"></div>
     <div class="modal-actions">
       <button class="btn btn-secondary" onclick="closeModal()">Annuler</button>
-      <button class="btn btn-primary" onclick="savePoste()">Valider</button>
+      <button class="btn btn-primary" id="btn-valider" onclick="savePoste()">Valider</button>
     </div>
+    <button class="btn btn-danger btn-retirer" id="btn-retirer" onclick="retirer()" hidden>Retirer ce nom de la place</button>
   </div>
 </div>
 
@@ -453,6 +498,11 @@
     const idx = postes.findIndex(p => p.id === updated.id);
     if (idx !== -1) {
       postes[idx] = updated;
+    }
+    // Quelqu'un vient de changer la place ouverte à l'écran : l'avertissement se met à jour
+    if (currentPoste && currentPoste.id === updated.id) {
+      currentPoste = updated;
+      afficherInscrits();
     }
     render();
   });
@@ -507,8 +557,9 @@
     return postes.filter(p => {
       if (currentFilter === 'M' && p.sexe !== 'M') return false;
       if (currentFilter === 'F' && p.sexe !== 'F') return false;
-      if (currentFilter === 'FREE' && p.nom) return false;
-      if (currentFilter === 'TAKEN' && !p.nom) return false;
+      if (currentFilter === 'FREE' && p.inscrits.length) return false;
+      if (currentFilter === 'TAKEN' && !p.inscrits.length) return false;
+      if (currentFilter === 'CONFLIT' && p.inscrits.length < 2) return false;
       if (!q) return true;
       return (
         p.dept.toLowerCase().includes(q) ||
@@ -522,10 +573,11 @@
   function updateStats() {
     const m = postes.filter(p => p.sexe === 'M').length;
     const f = postes.filter(p => p.sexe === 'F').length;
-    const taken = postes.filter(p => p.nom && p.nom.trim() !== '').length;
+    const taken = postes.filter(p => p.inscrits.length).length;
+    const personnes = postes.reduce((n, p) => n + p.inscrits.length, 0);
     document.getElementById('stat-m').textContent = m;
     document.getElementById('stat-f').textContent = f;
-    document.getElementById('stat-taken').textContent = taken;
+    document.getElementById('stat-taken').textContent = personnes;
     document.getElementById('stat-free').textContent = postes.length - taken;
   }
 
@@ -550,14 +602,15 @@
       wrapper.innerHTML = grouped.map(region => {
         const items = mapG.get(region);
         const cards = items.map(p => `
-          <div class="poste-card sexe-${p.sexe}" onclick="openModal('${p.id}')">
+          <div class="poste-card sexe-${p.sexe}${p.inscrits.length > 1 ? ' conflit' : ''}" onclick="openModal('${p.id}')">
             <div class="poste-info">
               <div><span class="poste-dept">${p.dept}</span><span class="poste-unite">${p.unite}</span></div>
               <div class="poste-meta">${p.sexe === 'M' ? 'Homme' : 'Femme'} • ${p.categorie === 'specialite' ? 'Spécialité' : 'Départementale'}</div>
+              ${p.inscrits.length > 1 ? `<div class="poste-meta alerte">⚠️ ${p.inscrits.length} personnes pour 1 place</div>` : ''}
             </div>
             <div class="poste-status">
-              ${p.nom
-                ? `<span class="badge-name">🔒 ${escapeHtml(p.nom)}</span>`
+              ${p.inscrits.length
+                ? p.inscrits.map(i => `<span class="badge-name">${escapeHtml(i.nom)}</span>`).join('')
                 : `<span class="badge-free">Libre</span>`}
             </div>
           </div>
@@ -612,20 +665,57 @@
     currentPoste = null;
   }
 
+  function mesInscriptions() {
+    try { return JSON.parse(localStorage.getItem('amphi-mes')) || []; } catch (e) { return []; }
+  }
+  function retenirInscription(id) {
+    try { localStorage.setItem('amphi-mes', JSON.stringify([...mesInscriptions(), id])); } catch (e) {}
+  }
+
+  let inscritChoisi = null; // null = on ajoute une personne, sinon on modifie celle-ci
+
+  function choisirInscrit(id) {
+    const i = currentPoste.inscrits.find(x => x.id === id);
+    inscritChoisi = i ? i.id : null;
+    document.getElementById('input-nom').value = i ? i.nom : '';
+    document.getElementById('input-pin').value = '';
+    document.getElementById('modal-error').textContent = '';
+    afficherInscrits();
+  }
+
+  function afficherInscrits() {
+    const liste = currentPoste.inscrits;
+    if (inscritChoisi && !liste.some(i => i.id === inscritChoisi)) inscritChoisi = null;
+    const ajout = !inscritChoisi;
+    const alerte = document.getElementById('modal-alerte');
+    const autres = liste.filter(i => i.id !== inscritChoisi).map(i => i.nom).join(', ');
+    alerte.hidden = !autres;
+    alerte.textContent = !autres ? '' : ajout
+      ? `⚠️ Attention, place déjà prise par ${autres}. Tu peux t'inscrire quand même, mais vous serez ${liste.length + 1} pour 1 seule place.`
+      : `⚠️ Vous êtes ${liste.length} pour 1 seule place, avec ${autres}.`;
+    document.getElementById('modal-inscrits').innerHTML = liste.filter(i => i.id !== inscritChoisi).map(i =>
+      `<div class="inscrit-ligne"><span>${escapeHtml(i.nom)}</span><button onclick="choisirInscrit('${i.id}')">Modifier</button></div>`).join('')
+      + (ajout ? '' : `<div class="inscrit-ligne"><span>Ajouter une autre personne</span><button onclick="choisirInscrit(null)">Ajouter</button></div>`);
+    document.getElementById('label-nom').textContent = ajout ? 'Ton nom et ton prénom' : 'Nom inscrit';
+    document.getElementById('label-pin').textContent = ajout
+      ? 'Code (facultatif) : sert à modifier depuis un autre téléphone'
+      : 'Code (inutile si réservé avec ce téléphone)';
+    const valider = document.getElementById('btn-valider');
+    valider.textContent = ajout && liste.length ? "M'inscrire quand même" : 'Valider';
+    valider.classList.toggle('btn-danger', ajout && liste.length > 0);
+    valider.classList.toggle('btn-primary', !(ajout && liste.length > 0));
+    document.getElementById('btn-retirer').hidden = ajout;
+  }
+
   function openModal(id) {
     const p = postes.find(x => x.id === id);
     if (!p) return;
     currentPoste = p;
     document.getElementById('modal-title').textContent = `${p.dept} — ${p.unite}`;
     document.getElementById('modal-subtitle').textContent = `${p.region} • Place ${p.sexe === 'M' ? 'Homme' : 'Femme'}`;
-    document.getElementById('label-nom').textContent = p.nom
-      ? 'Nom inscrit (efface-le puis valide pour libérer la place)'
-      : 'Ton nom et ton prénom';
-    document.getElementById('label-pin').textContent = p.nom
-      ? "Code (inutile si tu as réservé avec ce téléphone)"
-      : 'Code (facultatif) : sert à modifier depuis un autre téléphone';
-    document.getElementById('input-nom').value = p.nom || '';
-    document.getElementById('input-pin').value = '';
+    // Déjà inscrit ici avec ce téléphone : on ouvre directement sa réservation
+    const mien = p.inscrits.find(i => mesInscriptions().includes(i.id));
+    choisirInscrit(mien ? mien.id : null);
     document.getElementById('modal-error').textContent = '';
     backdrop.classList.add('open');
     document.body.classList.add('modal-ouvert');
@@ -637,13 +727,16 @@
     fermerModal();
   }
 
-  async function savePoste() {
-    if (!currentPoste) return;
-    const nom = document.getElementById('input-nom').value.trim();
+  function retirer() { envoyer(''); }
+  function savePoste() { envoyer(document.getElementById('input-nom').value.trim(), true); }
+
+  let envoiEnCours = false;
+  async function envoyer(nom, nomRequis) {
+    if (!currentPoste || envoiEnCours) return;
     const pin = document.getElementById('input-pin').value.trim();
     const errEl = document.getElementById('modal-error');
 
-    if (!nom && !currentPoste.nom) {
+    if (!nom && nomRequis) {
       errEl.textContent = 'Écris ton nom et ton prénom.';
       return;
     }
@@ -652,20 +745,36 @@
       return;
     }
 
+    envoiEnCours = true;
+    const posteId = currentPoste.id;
     try {
-      const res = await fetch(`/api/postes/${currentPoste.id}`, {
+      const res = await fetch(`/api/postes/${posteId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nom, pin, cle: cleTelephone() })
+        body: JSON.stringify({
+          nom, pin, cle: cleTelephone(),
+          inscrit: inscritChoisi || undefined,
+          vus: currentPoste.inscrits.map(i => i.id)
+        })
       });
       const data = await res.json();
+      if (res.status === 409 && data.poste) {
+        // Quelqu'un s'est inscrit entre-temps : on prévient avant d'accepter
+        const idx = postes.findIndex(p => p.id === data.poste.id);
+        if (idx !== -1) postes[idx] = data.poste;
+        render();
+        if (currentPoste && currentPoste.id === posteId) { currentPoste = data.poste; afficherInscrits(); }
+      }
       if (!res.ok) {
         errEl.textContent = data.error || 'Erreur';
         return;
       }
-      fermerModal();
+      if (data.nouveau) retenirInscription(data.nouveau);
+      if (currentPoste && currentPoste.id === posteId) fermerModal();
     } catch (err) {
       errEl.textContent = 'Impossible de contacter le serveur.';
+    } finally {
+      envoiEnCours = false;
     }
   }
 
@@ -693,8 +802,11 @@
                 html += `<span style="color:#64748b;">Aucun poste affiché</span>`;
               } else {
                 deptPostes.forEach(p => {
-                  const status = p.nom ? `🔒 <b>${escapeHtml(p.nom)}</b>` : '<i>Libre</i>';
-                  html += `<div style="margin-top:6px;padding:4px 6px;border-radius:6px;background:${p.sexe==='M'?'#dbeafe':'#fce7f3'};cursor:pointer;" onclick="openModal('${p.id}')">
+                  const conflit = p.inscrits.length > 1;
+                  const status = p.inscrits.length
+                    ? `${conflit ? '⚠️ ' : ''}<b>${p.inscrits.map(i => escapeHtml(i.nom)).join(', ')}</b>`
+                    : '<i>Libre</i>';
+                  html += `<div style="margin-top:6px;padding:4px 6px;border-radius:6px;background:${conflit?'#dc2626;color:#fff':p.sexe==='M'?'#dbeafe':'#fce7f3'};cursor:pointer;" onclick="openModal('${p.id}')">
                     <div><b>${p.unite}</b> (${p.sexe})</div>
                     <div>${status}</div>
                   </div>`;
@@ -723,10 +835,11 @@
     if (deptPostes.length === 0) {
       return { fillColor: '#48617f', fillOpacity: 1, color: '#2c4562', weight: 0.8 };
     }
-    const freeM = deptPostes.some(p => p.sexe === 'M' && !p.nom);
-    const freeF = deptPostes.some(p => p.sexe === 'F' && !p.nom);
+    const freeM = deptPostes.some(p => p.sexe === 'M' && !p.inscrits.length);
+    const freeF = deptPostes.some(p => p.sexe === 'F' && !p.inscrits.length);
     let color = '#cbd5e1'; // complet
-    if (freeM && freeF) color = '#a855f7';
+    if (deptPostes.some(p => p.inscrits.length > 1)) color = '#dc2626'; // plusieurs sur une place
+    else if (freeM && freeF) color = '#a855f7';
     else if (freeM) color = '#3b82f6';
     else if (freeF) color = '#ec4899';
     return { fillColor: color, fillOpacity: 1, color: '#ffffff', weight: 1 };
