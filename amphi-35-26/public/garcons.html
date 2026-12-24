@@ -54,22 +54,29 @@
   <p id="chargement" class="aide">Chargement…</p>
 
   <form class="bloc" id="bloc-profil" hidden>
-    <h2>Bienvenue ! 3 questions et c'est parti</h2>
-    <p class="aide">À remplir une seule fois. Vérifie bien ton classement : tu ne pourras pas le changer après.</p>
+    <h2 id="titre-profil"></h2>
+    <p class="aide" id="aide-profil"></p>
     <label for="nom">1. Ton nom et ton prénom</label>
     <input id="nom" autocomplete="off" maxlength="80" placeholder="Ex : DUPONT Thomas" />
     <label for="rang">2. Ta place dans le classement</label>
     <input id="rang" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="Ex : 12" />
     <label for="origine">3. Ta place actuelle</label>
     <select id="origine"></select>
+    <div id="bloc-code" hidden>
+      <label for="code">Le code que tu avais mis pour cette réservation</label>
+      <input id="code" type="password" autocomplete="off" maxlength="12" />
+    </div>
     <p class="erreur" id="erreur-profil" role="alert"></p>
     <button type="submit">Valider</button>
+    <button type="button" class="gris" id="annuler-correction" hidden>Annuler</button>
   </form>
 
   <section class="bloc" id="bloc-moi" hidden>
     <div class="message alerte" id="avis" role="alert" style="margin:0 0 12px" hidden></div>
     <p class="aide" id="mon-rang"></p>
     <p class="ma-place" id="ma-place"></p>
+    <div id="doublon"></div>
+    <button type="button" class="gris" id="corriger">✏️ Corriger mes infos (nom, classement, place)</button>
     <label for="cible">Tu veux changer ? Choisis où tu veux aller :</label>
     <select id="cible"></select>
     <div id="reponse"></div>
@@ -104,7 +111,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const e = n => (n === 1 ? '1er' : n + 'e');
-  let etat = null, seulementVeut = false, confirmer = false, occupe = false, cibleMontree = null;
+  let etat = null, seulementVeut = false, confirmer = false, occupe = false, cibleMontree = null, correction = false;
 
   // Même clé que la page principale : le téléphone est reconnu sur les deux
   function cleTelephone() {
@@ -180,21 +187,58 @@
   function afficher() {
     const m = moi();
     $('chargement').hidden = true;
-    $('bloc-profil').hidden = !!m;
-    $('bloc-moi').hidden = !m;
+    if (!m) correction = false;
+    $('bloc-profil').hidden = !!m && !correction;
+    $('bloc-moi').hidden = !m || correction;
     $('bloc-tableau').hidden = false;
     $('bloc-admin').hidden = !etat.personnes.length;
-    if (m) afficherMoi(m); else afficherProfil();
+    if (m && !correction) afficherMoi(m); else afficherProfil(m);
     afficherTableau(m);
     remplir($('a-qui'), etat.personnes.map(p => `<option value="${p.id}">${esc(`${e(p.rang)} ${p.nom}`)}</option>`).join(''));
   }
 
-  function afficherProfil() {
-    const miennes = etat.mesInscrits.map(i => `<option value="i:${i.id}">${esc(`${lieu(poste(i.poste))} (${i.nom})`)}</option>`).join('');
+  const simple = n => n.normalize('NFD').replace(/[^a-zA-Z]/g, '').toLowerCase();
+  // Noms déjà inscrits sur le site mais sans classement
+  const sansRang = () => etat.postes.flatMap(p => p.inscrits.filter(i => !i.rang).map(i => ({ ...i, poste: p.id })));
+
+  function afficherProfil(m) {
+    $('titre-profil').textContent = m ? 'Corriger mes infos' : "Bienvenue ! 3 questions et c'est parti";
+    $('aide-profil').textContent = m
+      ? (etat.moi.corrige ? "Tu as déjà corrigé ton classement une fois : pour le changer encore, demande à l'organisateur." : 'Tu peux corriger ton classement une seule fois.')
+      : 'À remplir une seule fois. Vérifie bien ton classement : tu ne pourras le corriger qu\'une fois.';
+    $('annuler-correction').hidden = !m;
+    const miens = new Set(etat.mesInscrits.map(i => i.id));
+    const option = i => `<option value="i:${i.id}">${esc(`${i.nom} : ${lieu(poste(i.poste))}`)}</option>`;
+    const liste = sansRang().sort((a, b) => miens.has(b.id) - miens.has(a.id) || a.nom.localeCompare(b.nom));
+    const actuelle = m && m.poste ? option({ id: etat.moi.inscrit, nom: 'Ma place', poste: m.poste }) : '';
     remplir($('origine'),
-      (miennes || '<option value="">Choisis…</option>') + '<option value="aucune">Je n\'ai pas encore de place</option>' +
-      options(p => (p.inscrits.length ? ` : ${p.inscrits.map(i => i.nom).join(', ')}` : ' : libre')));
+      actuelle + (m || miens.size ? '' : '<option value="">Choisis…</option>') +
+      (miens.size ? liste.filter(i => miens.has(i.id)).map(option).join('') : '') +
+      '<option value="aucune">Je n\'ai pas de place</option>' +
+      (liste.some(i => !miens.has(i.id)) ? `<optgroup label="Déjà inscrit ? Choisis ton nom">${liste.filter(i => !miens.has(i.id)).map(option).join('')}</optgroup>` : '') +
+      (m ? '' : options(p => (p.inscrits.length ? ` : ${p.inscrits.map(i => i.nom).join(', ')}` : ' : libre'))));
     if (etat.mesInscrits.length && !$('nom').value) $('nom').value = etat.mesInscrits[0].nom;
+    afficherCode();
+  }
+
+  // Le code n'est demandé que si la réservation choisie en a un et vient d'un autre appareil
+  function afficherCode() {
+    const id = $('origine').value.slice(2);
+    const i = sansRang().find(x => x.id === id);
+    $('bloc-code').hidden = !(i && i.code && !etat.mesInscrits.some(x => x.id === id));
+  }
+
+  function ouvrirCorrection(inscrit) {
+    const m = moi();
+    correction = true;
+    $('erreur-profil').textContent = '';
+    $('code').value = '';
+    afficher();
+    $('nom').value = m.nom;
+    $('rang').value = m.rang;
+    $('origine').value = inscrit ? 'i:' + inscrit : m.poste ? 'i:' + etat.moi.inscrit : 'aucune';
+    afficherCode();
+    $('bloc-profil').scrollIntoView();
   }
 
   function afficherMoi(m) {
@@ -212,6 +256,11 @@
       + '<button type="button" class="gris" onclick="envoyer(\'avis-vu\', {}, $(\'erreur-moi\'))">J\'ai compris</button>';
     $('mon-rang').textContent = `${m.nom}, tu es ${e(m.rang)} au classement.`;
     $('ma-place').textContent = m.poste ? `Ta place : ${lieu(poste(m.poste))}` : "Tu n'as pas de place pour l'instant";
+
+    const double = sansRang().find(i => simple(i.nom) === simple(m.nom));
+    $('doublon').innerHTML = double
+      ? `<div class="message alerte">Ton nom est en double : <b>${esc(double.nom)}</b> est aussi inscrit en ${esc(lieu(poste(double.poste)))}, sans classement. C'est toi ?</div>
+        <button type="button" onclick="ouvrirCorrection('${double.id}')">Oui, c'est moi : réunir les deux</button>` : '';
 
     remplir($('cible'), '<option value="">Choisis une place…</option>' + options(p => {
       const x = analyse(p);
@@ -254,9 +303,7 @@
   }
 
   function afficherTableau(m) {
-    const classes = new Set(etat.postes.flatMap(p => p.inscrits.filter(i => i.rang).map(i => i.id)));
-    const sansRang = etat.postes.flatMap(p => p.inscrits.filter(i => !classes.has(i.id)).map(i => ({ nom: i.nom, rang: null, poste: p.id })));
-    const lignes = [...etat.personnes, ...sansRang].filter(p => !seulementVeut || p.souhait);
+    const lignes = [...etat.personnes, ...sansRang().map(i => ({ nom: i.nom, rang: null, poste: i.poste }))].filter(p => !seulementVeut || p.souhait);
     $('lignes').innerHTML = lignes.map(p => `<tr class="${m && p.id === m.id ? 'moi' : ''}">
       <td>${p.rang ? e(p.rang) : '?'}</td>
       <td class="nom">${esc(p.nom)}</td>
@@ -272,11 +319,15 @@
     if (!$('nom').value.trim()) return void (err.textContent = 'Écris ton nom et ton prénom.');
     if (!/^\d+$/.test($('rang').value.trim())) return void (err.textContent = 'Écris ta place dans le classement (un nombre).');
     if (!o) return void (err.textContent = 'Choisis ta place actuelle.');
-    envoyer('profil', {
+    envoyer(correction ? 'corriger' : 'profil', {
       nom: $('nom').value, rang: Number($('rang').value),
+      code: $('bloc-code').hidden ? '' : $('code').value,
       inscrit: o.startsWith('i:') ? o.slice(2) : '', origine: o.startsWith('i:') || o === 'aucune' ? '' : o
-    }, err);
+    }, err).then(ok => { if (ok && correction) { correction = false; afficher(); } });
   });
+  $('origine').addEventListener('change', afficherCode);
+  $('corriger').onclick = () => ouvrirCorrection();
+  $('annuler-correction').onclick = () => { correction = false; afficher(); };
   function filtrer(v) {
     seulementVeut = v;
     $('f-tous').setAttribute('aria-pressed', !v);

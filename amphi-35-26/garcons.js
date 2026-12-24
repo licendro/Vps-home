@@ -50,13 +50,13 @@ module.exports = function garcons({ app, io, loadData, saveData, publicPoste, no
     return {
       postes: c.hommes.map(p => ({
         id: p.id, region: p.region, dept: p.dept, unite: p.unite,
-        inscrits: p.inscrits.map(i => ({ id: i.id, nom: i.nom, rang: (c.parInscrit.get(i.id) || {}).rang || null }))
+        inscrits: p.inscrits.map(i => ({ id: i.id, nom: i.nom, rang: (c.parInscrit.get(i.id) || {}).rang || null, code: !!i.pin }))
       })),
       personnes: c.personnes.map(p => {
         const place = c.places.get(p.id);
         return { id: p.id, nom: place ? place.inscrit.nom : p.nom, rang: p.rang, poste: place ? place.poste.id : null, souhait: p.souhait || null };
       }).sort((a, b) => a.rang - b.rang),
-      moi: moi ? { id: moi.id, avis: moi.avis || null, inscrit: c.places.has(moi.id) ? c.places.get(moi.id).inscrit.id : null } : null,
+      moi: moi ? { id: moi.id, avis: moi.avis || null, corrige: !!moi.corrige, inscrit: c.places.has(moi.id) ? c.places.get(moi.id).inscrit.id : null } : null,
       // Réservations déjà faites avec ce téléphone sur le site principal
       mesInscrits: !cle || moi ? [] : c.hommes.flatMap(p => p.inscrits.filter(i => i.cle === cle && !c.parInscrit.has(i.id))
         .map(i => ({ id: i.id, nom: i.nom, poste: p.id })))
@@ -105,7 +105,57 @@ module.exports = function garcons({ app, io, loadData, saveData, publicPoste, no
     if (autre) throw new Refus(409, `La place ${rang} du classement est déjà donnée par ${autre.nom}. Vérifie ton numéro ou préviens l’organisateur.`);
   }
 
+  // Relie la personne à un nom déjà inscrit sur le site (autre navigateur, ancienne réservation…)
+  function rattacher(c, id, code, cle, personne) {
+    const poste = c.hommes.find(p => p.inscrits.some(i => i.id === id));
+    if (!poste) throw new Refus(404, 'Cette réservation n’existe plus, choisis ta place dans la liste.');
+    const autre = c.parInscrit.get(id);
+    if (autre && autre !== personne) throw new Refus(409, `Ce nom a déjà un classement (${autre.rang}ᵉ). Si ce n’est pas toi, préviens l’organisateur.`);
+    const inscrit = poste.inscrits.find(i => i.id === id);
+    if (inscrit.pin && inscrit.cle !== cle) {
+      if (code !== inscrit.pin && code !== adminPin) throw new Refus(403, code ? 'Code incorrect.' : 'Cette réservation a un code : écris-le pour prouver que c’est toi.');
+      if (code === inscrit.pin) inscrit.cle = cle;
+    }
+    if (poste.inscrits.some(i => i !== inscrit && memeNom(i.nom, personne.nom))) throw new Refus(409, 'Ce nom est déjà inscrit sur cette place.');
+    inscrit.nom = personne.nom;
+    personne.inscrit = inscrit.id;
+    return poste;
+  }
+
   action('/api/garcons/etat', () => {});
+
+  // Corriger ses infos : nom, rang (une seule fois) et place d'origine
+  action('/api/garcons/corriger', (corps, cle) => {
+    const c = contexte();
+    const moi = trouverMoi(c, cle);
+    const nom = texte(corps.nom).slice(0, 80);
+    if (!nom) throw new Refus(400, 'Écris ton nom et ton prénom.');
+    const rang = lireRang(corps.rang);
+    if (rang !== moi.rang) {
+      if (moi.corrige) throw new Refus(403, 'Tu as déjà corrigé ton classement une fois : demande à l’organisateur.');
+      rangLibre(c, rang, moi);
+      moi.rang = rang;
+      moi.corrige = true;
+    }
+    moi.nom = nom;
+    const avant = c.places.get(moi.id);
+    const id = texte(corps.inscrit);
+    const modifies = [];
+    if (avant && id !== avant.inscrit.id) {
+      avant.poste.inscrits = avant.poste.inscrits.filter(i => i !== avant.inscrit);
+      moi.inscrit = null;
+      modifies.push(avant.poste);
+    }
+    if (id) {
+      const poste = rattacher(c, id, texte(corps.code), cle, moi);
+      if (moi.souhait === poste.id) moi.souhait = null;
+      moi.avis = null;
+      if (!modifies.includes(poste)) modifies.push(poste);
+    }
+    if (modifies.length) saveData(c.data);
+    ecrire(c.personnes);
+    return modifies;
+  });
 
   // Premier accès de l'appareil : nom, rang (une seule fois) et place d'origine
   action('/api/garcons/profil', (corps, cle) => {
@@ -121,16 +171,11 @@ module.exports = function garcons({ app, io, loadData, saveData, publicPoste, no
     const modifies = [];
     const inscritId = texte(corps.inscrit);
     if (inscritId) {
-      const poste = c.hommes.find(p => p.inscrits.some(i => i.id === inscritId && i.cle === cle));
-      if (!poste || c.parInscrit.has(inscritId)) throw new Refus(404, 'Cette réservation n’existe plus, choisis ta place dans la liste.');
-      const inscrit = poste.inscrits.find(i => i.id === inscritId);
-      inscrit.nom = nom;
-      personne.inscrit = inscrit.id;
-      modifies.push(poste);
+      modifies.push(rattacher(c, inscritId, texte(corps.code), cle, personne));
     } else if (texte(corps.origine)) {
       const poste = trouverPoste(c, texte(corps.origine));
       if (poste.inscrits.some(i => memeNom(i.nom, nom))) {
-        throw new Refus(409, 'Ton nom est déjà sur cette place, réservé avec un autre téléphone. Utilise ce téléphone, ou modifie-la une fois ici avec ton code sur la page principale.');
+        throw new Refus(409, 'Ton nom est déjà sur cette place : choisis-le dans « Déjà inscrit ? Choisis ton nom », en haut de la liste.');
       }
       if (poste.inscrits.length >= 20) throw new Refus(400, 'Trop de personnes sur cette place.');
       const inscrit = { id: nouvelId(), nom, pin: '', cle };
