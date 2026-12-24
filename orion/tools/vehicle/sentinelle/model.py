@@ -16,12 +16,12 @@ W = 0.945                               # demi-largeur
 AXF, AXR = 1.62, -1.56                  # essieux (empattement 3,18 m)
 WX, WZ, WR, TW = 0.81, -0.255, 0.355, 0.245  # roue : voie/2, hauteur moyeu, rayon, largeur pneu
 AR = 0.42                               # rayon de passage de roue
-Y_WS, Y_RF, Y_RRF, Y_RW = 0.90, -0.02, -0.92, -1.74   # pied de pare-brise, pavillon av/ar, pied de lunette
-ROOF_Z = 0.88
+Y_WS, Y_RF, Y_RRF, Y_RW = 0.84, 0.02, -0.88, -1.50   # pied de pare-brise, pavillon av/ar, pied de lunette
+ROOF_Z = 0.86
 TH_SILL, TH_BELT, TH_SHOULDER = -38.0, 46.7, 60.0
-DOOR_F, DOOR_R = (-0.17, 0.88), (-1.10, -0.17)
-GLASS_F, GLASS_R = (-0.13, 0.80), (-1.02, -0.21)
-HOOD, TRUNK = (0.93, 2.38), (-2.42, -1.76)
+DOOR_F, DOOR_R = (-0.17, 0.82), (-1.10, -0.17)
+GLASS_F, GLASS_R = (-0.13, 0.74), (-0.98, -0.21)
+HOOD, TRUNK = (0.88, 2.38), (-2.42, -1.54)
 BUMP_F, BUMP_R = 2.16, -2.16
 Z_BUMP_F, Z_BUMP_R = -0.02, 0.02
 S_WIN0, S_WIN1, S_FRAME, S_PILLAR = 0.035, 0.285, 0.33, 0.37
@@ -46,9 +46,9 @@ def z_top(y):
     y = np.asarray(y, float)
     t = np.clip((YF - y) / (YF - Y_WS), 0, 1)
     hood = 0.31 + 0.07 * t - 0.11 * (1 - np.minimum(t / 0.13, 1)) ** 2
-    belt = 0.38 + 0.07 * sstep((Y_WS - y) / (Y_WS - Y_RW))
+    belt = 0.40 + 0.05 * sstep((Y_WS - y) / (Y_WS - Y_RW))
     u = np.clip((Y_RW - y) / (Y_RW - YR), 0, 1)
-    deck = 0.455 - 0.015 * u - 0.075 * (1 - np.minimum((1 - u) / 0.11, 1)) ** 2
+    deck = 0.45 - 0.008 * u - 0.05 * (1 - np.minimum((1 - u) / 0.06, 1)) ** 2
     return np.where(y > Y_WS, hood, np.where(y > Y_RW, belt, deck))
 
 
@@ -85,10 +85,13 @@ def lower(y, th):
 def roof_lift(y):
     y = np.asarray(y, float)
     b = z_top(y)
-    u = np.clip((Y_WS - y) / (Y_WS - Y_RW), 0, 1) ** 0.88
-    k = np.sin(u * math.pi) ** 0.42                       # arc unique, sommet légèrement en arrière du centre
-    k = k / np.sin(0.5 * math.pi) ** 0.42
-    crown = 0.0
+    # pare-brise quasi plan (léger bombé), pavillon plat, lunette tendue : profil trois volumes classique
+    ws = np.clip((Y_WS - y) / (Y_WS - Y_RF), 0, 1)
+    ws = 1 - (1 - ws) ** 1.18
+    rw = np.clip((y - Y_RW) / (Y_RRF - Y_RW), 0, 1)
+    rw = 1 - (1 - rw) ** 1.15
+    k = np.where(y > Y_RF, ws, np.where(y > Y_RRF, 1.0, rw))
+    crown = 0.010 * np.sin(np.clip((Y_RF - y) / (Y_RF - Y_RRF), 0, 1) * math.pi)
     return np.where((y < Y_WS) & (y > Y_RW), (ROOF_Z + crown - b) * k, 0.0)
 
 
@@ -413,7 +416,7 @@ def build(res=1.0, lod='high'):
     sk.add('chassis_dummy')
     sk.add('chassis_lowlod')
     sk.add('extra_1', (0, Y_RRF + 0.10, float(green(Y_RRF + 0.10, 1.0)[2])))
-    sk.add('extra_2', (0, -1.66, 0.48))
+    sk.add('extra_2', (0, -1.40, 0.48))
     # optiques (positions finales recalées plus bas)
     LIGHTS = {}
     def light_bone(name, pos):
@@ -618,9 +621,9 @@ def interior(emit, sk, SEAT_F, SEAT_R, SEAT_Z, STEER, res):
     emit(P, T, 'vehicle_mesh', 'wood', 'bodyshell', both=False)
     P, T = rbox((0.0, -0.53, -0.02), (0.16, 0.05, 0.16), seg)          # console arrière
     emit(P, T, 'vehicle_mesh', 'wood', 'bodyshell', both=False)
-    P, T = rbox((0.0, -1.58, 0.43), (0.82, 0.20, 0.03), seg)          # plage arrière
+    P, T = rbox((0.0, -1.32, 0.43), (0.82, 0.17, 0.03), seg)          # plage arrière
     emit(P, T, 'vehicle_mesh', 'leather', 'bodyshell', both=False)
-    P, T = rbox((0.0, -1.40, 0.10), (0.80, 0.04, 0.34), seg)          # cloison coffre
+    P, T = rbox((0.0, -1.47, 0.10), (0.80, 0.04, 0.34), seg)          # cloison coffre
     emit(P, T, 'vehicle_mesh', 'carpet', 'bodyshell', both=False)
     # compartiment moteur : bac, passages de roue intérieurs, traverse de radiateur, bloc moteur
     def wall(P, T, mat, bone='bodyshell'):
@@ -640,8 +643,8 @@ def interior(emit, sk, SEAT_F, SEAT_R, SEAT_Z, STEER, res):
     emit(P, T, 'vehicle_mesh', 'plastic', 'bodyshell', both=False)
     # coffre : plancher moquetté et joues
     TZ = -0.12
-    wall([[0, -2.36, TZ], [0, -1.42, TZ], [0.78, -1.42, TZ], [0.78, -2.36, TZ]], [(0, 2, 1), (0, 3, 2)], 'carpet')
-    wall([[0.78, -2.36, TZ], [0.78, -1.42, TZ], [0.78, -1.42, 0.42], [0.78, -2.36, 0.42]], [(0, 2, 1), (0, 3, 2)], 'carpet')
+    wall([[0, -2.36, TZ], [0, -1.50, TZ], [0.78, -1.50, TZ], [0.78, -2.36, TZ]], [(0, 2, 1), (0, 3, 2)], 'carpet')
+    wall([[0.78, -2.36, TZ], [0.78, -1.50, TZ], [0.78, -1.50, 0.42], [0.78, -2.36, 0.42]], [(0, 2, 1), (0, 3, 2)], 'carpet')
     wall([[0, -2.36, TZ], [0.80, -2.36, TZ], [0.80, -2.30, 0.38], [0, -2.36, 0.38]], [(0, 2, 1), (0, 3, 2)], 'carpet')
     # ciel de toit
     ys = np.linspace(Y_RRF - 0.05, Y_RF + 0.05, 6)
@@ -779,21 +782,23 @@ def lamps(emit, light_bone, res):
         emit(P, T, 'vehicle_lightsemissive', 'siren_led', name, both=False, uv0=L('reverse'))
     # arrière : feux (bandeau rouge), recul, clignotants
     for sx, lr in ((1, 'r'), (-1, 'l')):
-        P, T = project(False, 0.50, 0.87, 0.292, 0.33, n + 2, max(2, n // 2))
-        light_bone(f'taillight_{lr}', (sx * 0.70, float(P[:, 1].mean()), 0.31))
+        P, T = project(False, 0.46, 0.88, 0.335, 0.405, n + 2, max(2, n // 2))
+        light_bone(f'taillight_{lr}', (sx * 0.70, float(P[:, 1].mean()), 0.37))
         emit(P * [sx, 1, 1], T if sx > 0 else T[:, ::-1], 'vehicle_lightsemissive', f'tail{lr}', f'taillight_{lr}', both=False, uv0=L('tail'))
-        P, T = project(False, 0.50, 0.87, 0.245, 0.288, n + 2, max(2, n // 2))
-        light_bone(f'brakelight_{lr}', (sx * 0.70, float(P[:, 1].mean()), 0.265))
+        P, T = project(False, 0.46, 0.88, 0.275, 0.33, n + 2, max(2, n // 2))
+        light_bone(f'brakelight_{lr}', (sx * 0.70, float(P[:, 1].mean()), 0.30))
         emit(P * [sx, 1, 1], T if sx > 0 else T[:, ::-1], 'vehicle_lightsemissive', f'brake{lr}', f'brakelight_{lr}', both=False, uv0=L('tail'))
-        P, T = project(False, 0.50, 0.66, 0.205, 0.24, n, 2)
-        light_bone(f'reversinglight_{lr}', (sx * 0.58, float(P[:, 1].mean()), 0.22))
+        P, T = project(False, 0.46, 0.66, 0.235, 0.27, n, 2)
+        light_bone(f'reversinglight_{lr}', (sx * 0.56, float(P[:, 1].mean()), 0.25))
         emit(P * [sx, 1, 1], T if sx > 0 else T[:, ::-1], 'vehicle_lightsemissive', f'rev{lr}', f'reversinglight_{lr}', both=False, uv0=L('reverse'))
-        P, T = project(False, 0.68, 0.87, 0.205, 0.24, n, 2)
-        light_bone(f'indicator_{lr}r', (sx * 0.78, float(P[:, 1].mean()), 0.22))
+        P, T = project(False, 0.68, 0.88, 0.235, 0.27, n, 2)
+        light_bone(f'indicator_{lr}r', (sx * 0.78, float(P[:, 1].mean()), 0.25))
         emit(P * [sx, 1, 1], T if sx > 0 else T[:, ::-1], 'vehicle_lightsemissive', f'ind{lr}r', f'indicator_{lr}r', both=False, uv0=L('amber'))
     # bandeau noir entre les feux arrière (signature)
-    P, T = project(False, -0.48, 0.48, 0.255, 0.32, n + 4, 2, off=0.002)
+    P, T = project(False, -0.45, 0.45, 0.33, 0.40, n + 4, 2, off=0.002)      # bandeau noir laqué
     emit(P, T, 'vehicle_mesh', 'trim', 'bodyshell', both=False)
+    P, T = project(False, -0.45, 0.45, 0.318, 0.33, n + 4, 2, off=0.003)    # filet chromé
+    emit(P, T, 'vehicle_mesh', 'chrome', 'bodyshell', both=False)
     # 3e feu stop sous le pavillon, derrière la lunette
     y3 = Y_RRF - 0.08
     z3 = float(green(y3, 1.0)[2]) - 0.05
@@ -802,7 +807,7 @@ def lamps(emit, light_bone, res):
     emit(P, [(0, 1, 2), (0, 2, 3)], 'vehicle_lightsemissive', 'brakem', 'brakelight_m', both=False, uv0=L('brake3'))
     # rampe à éclats intérieure sur la plage arrière (orientée vers l'arrière)
     for name, x, col in (('siren5', -0.45, 'blue'), ('siren6', -0.15, 'red'), ('siren7', 0.15, 'blue'), ('siren8', 0.45, 'red')):
-        y, z = -1.66, 0.48                     # barre LED fine posée sur la plage arrière (extra 2)
+        y, z = -1.40, 0.48                     # barre LED fine posée sur la plage arrière (extra 2)
         P = np.array([[x + 0.11, y, z - 0.012], [x - 0.11, y, z - 0.012], [x - 0.11, y, z + 0.012], [x + 0.11, y, z + 0.012]])
         light_bone(name, (x, y, z))
         emit(P, [(0, 2, 1), (0, 3, 2)], 'vehicle_lightsemissive', 'siren_led', name, both=False, uv0=L('reverse'))
@@ -822,7 +827,7 @@ def details(emit, sk, res, full):
     emit(P, [(0, 2, 1), (0, 3, 2)], 'vehicle_licenseplate', 'plate', 'bumper_f', both=False,
          uv0=lambda Q: np.stack([(-Q[:, 0] + 0.155) / 0.31, 1 - (Q[:, 2] + 0.195) / 0.155], -1))
     # rétroviseurs (sur les portes avant), générés à droite puis symétrisés
-    y = 0.74
+    y = 0.70
     b = green(y, 0.02)
     base = np.array([float(b[0]) + 0.01, y, float(b[2]) + 0.02])
     P, T = rbox(base + [0.09, -0.02, 0.05], (0.09, 0.06, 0.055), 2)
