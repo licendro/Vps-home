@@ -31,6 +31,21 @@ function saveData(data) {
   fs.renameSync(DATA_FILE + '.tmp', DATA_FILE);
 }
 
+// Au démarrage : reprend la liste corrigée de data.json en gardant les noms et PIN déjà inscrits
+function syncSeed() {
+  const inscrits = new Map(loadData().map(p => [p.id, p]));
+  const seed = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
+  const ids = new Set(seed.map(p => p.id));
+  const data = seed.map(p => {
+    const old = inscrits.get(p.id);
+    return old ? { ...p, nom: old.nom, pin: old.pin } : p;
+  });
+  // Un poste retiré de la liste mais déjà réservé n'est pas effacé
+  for (const p of inscrits.values()) if (!ids.has(p.id) && p.nom) data.push(p);
+  saveData(data);
+}
+syncSeed();
+
 // Récupérer tous les postes (sans jamais exposer les PIN)
 app.get('/api/postes', (req, res) => {
   try {
