@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
   <title>Amphi 35/26 Chaumont — Affectations GAV APJA</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
@@ -102,7 +102,7 @@
       border: 1px solid rgba(255,255,255,0.15);
       background: var(--surface);
       color: #fff;
-      font-size: 0.95rem;
+      font-size: 1rem; /* 16px min. : évite le zoom automatique sur iPhone */
       outline: none;
     }
     .search-input:focus { border-color: var(--accent); }
@@ -249,6 +249,9 @@
       border-radius: 18px 18px 0 0;
       padding: 18px 16px 26px;
       box-shadow: 0 -10px 30px rgba(0,0,0,0.4);
+      max-height: 100%;
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
     .modal h2 { font-size: 1.05rem; margin-bottom: 4px; }
     .modal p { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
@@ -267,8 +270,19 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-top: 14px;
+      margin-top: 8px;
+      /* Boutons toujours visibles, même si le formulaire défile */
+      position: sticky;
+      bottom: 0;
+      background: var(--surface);
+      padding: 6px 0;
     }
+    /* Clavier ouvert : formulaire resserré */
+    .modal-backdrop.clavier .modal { padding: 12px 16px 6px; }
+    .modal-backdrop.clavier .modal p { margin-bottom: 6px; }
+    .modal-backdrop.clavier .field { margin-bottom: 6px; }
+    .modal-backdrop.clavier .error-msg { margin-top: 0; }
+    body.modal-ouvert { overflow: hidden; }
     .btn {
       padding: 11px;
       border-radius: 10px;
@@ -347,11 +361,11 @@
     <p id="modal-subtitle"></p>
     <div class="field">
       <label for="input-nom">Ton Nom & Prénom (laisser vide pour libérer la place)</label>
-      <input type="text" id="input-nom" placeholder="Ex: DUPONT Thomas" autocomplete="off" />
+      <input type="text" id="input-nom" placeholder="Ex: DUPONT Thomas" autocomplete="off" enterkeyhint="next" />
     </div>
     <div class="field">
       <label for="input-pin">Code PIN personnel (4 chiffres min. pour verrouiller ta case)</label>
-      <input type="password" id="input-pin" inputmode="numeric" placeholder="Ex: 1234" maxlength="12" />
+      <input type="password" id="input-pin" inputmode="numeric" placeholder="Ex: 1234" maxlength="12" enterkeyhint="done" />
     </div>
     <div class="error-msg" id="modal-error"></div>
     <div class="modal-actions">
@@ -485,6 +499,38 @@
     return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   }
 
+  // Le clavier du téléphone recouvre la page : on cale le formulaire sur la zone réellement visible
+  const backdrop = document.getElementById('modal-backdrop');
+  const vv = window.visualViewport;
+  let hauteurMax = 0, largeur = 0;
+  function calerModal() {
+    if (!vv || !backdrop.classList.contains('open')) return;
+    if (largeur !== vv.width) { largeur = vv.width; hauteurMax = window.innerHeight; }
+    hauteurMax = Math.max(hauteurMax, window.innerHeight, vv.height);
+    backdrop.style.top = vv.offsetTop + 'px';
+    backdrop.style.bottom = 'auto';
+    backdrop.style.height = vv.height + 'px';
+    backdrop.classList.toggle('clavier', vv.height < hauteurMax - 120);
+    const champ = document.activeElement;
+    if (champ && champ.tagName === 'INPUT' && backdrop.contains(champ)) champ.scrollIntoView({ block: 'nearest' });
+  }
+  if (vv) {
+    vv.addEventListener('resize', calerModal);
+    vv.addEventListener('scroll', calerModal);
+  }
+  document.getElementById('input-nom').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('input-pin').focus(); }
+  });
+  document.getElementById('input-pin').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); savePoste(); }
+  });
+  function fermerModal() {
+    if (document.activeElement) document.activeElement.blur();
+    backdrop.classList.remove('open', 'clavier');
+    document.body.classList.remove('modal-ouvert');
+    currentPoste = null;
+  }
+
   function openModal(id) {
     const p = postes.find(x => x.id === id);
     if (!p) return;
@@ -494,13 +540,14 @@
     document.getElementById('input-nom').value = p.nom || '';
     document.getElementById('input-pin').value = '';
     document.getElementById('modal-error').textContent = '';
-    document.getElementById('modal-backdrop').classList.add('open');
+    backdrop.classList.add('open');
+    document.body.classList.add('modal-ouvert');
+    calerModal();
   }
 
   function closeModal(e) {
     if (e && e.target !== document.getElementById('modal-backdrop')) return;
-    document.getElementById('modal-backdrop').classList.remove('open');
-    currentPoste = null;
+    fermerModal();
   }
 
   async function savePoste() {
@@ -525,8 +572,7 @@
         errEl.textContent = data.error || 'Erreur';
         return;
       }
-      document.getElementById('modal-backdrop').classList.remove('open');
-      currentPoste = null;
+      fermerModal();
     } catch (err) {
       errEl.textContent = 'Impossible de contacter le serveur.';
     }
