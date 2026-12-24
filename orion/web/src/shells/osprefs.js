@@ -2,7 +2,7 @@
 import { useState, useEffect } from '../ui/kit.js';
 
 const KEY = 'orion.os.prefs';
-export const DEFAULT_PREFS = { wallpaper: 'seal', lockMin: 10, iconSize: 'md', hiddenIcons: [], sounds: true, clock24: true };
+export const DEFAULT_PREFS = { wallpaper: 'seal', lockMin: 10, iconSize: 'md', hiddenIcons: [], sounds: true, clock24: true, tabDock: [], tabRecent: [], tabSize: 'md', tabDim: 0 };
 const listeners = new Set();
 let cache = null;
 

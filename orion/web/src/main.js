@@ -18,7 +18,7 @@ import { useSessionLoader } from './shells/common.js';
 const style = document.createElement('style');
 style.textContent = OS_CSS + TABLET_CSS + WEB_CSS + AUTH_CSS + `
 .embed .tab-frame { position: fixed; inset: 0; } .embed .tab { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
-.embed .tab-home-bar { display: none; }`;
+.embed .tab-home-bar { display: none; } .embed .tab { animation: none; }`;
 document.head.appendChild(style);
 
 const params = new URLSearchParams(location.search);
@@ -45,7 +45,8 @@ function GameRoot() {
     window.addEventListener('message', onMsg);
     const onKey = (e) => {
       if (e.key !== 'Escape' || !open) return;
-      if (document.querySelector('.modal-bg') || document.querySelector('.os-menu')) return;
+      // Fenêtre, menu, écran verrouillé ou appli ouverte sur la tablette : Échap y est traité localement.
+      if (document.querySelector('.modal-bg, .os-menu, .os-ctx, .os-lock, .tab-sheet-bg') || document.querySelector('.tab[data-depth]:not([data-depth="0"])')) return;
       exit();
     };
     window.addEventListener('keydown', onKey);
