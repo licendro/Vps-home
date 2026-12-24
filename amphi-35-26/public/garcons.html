@@ -129,7 +129,14 @@
       });
       const data = await res.json();
       const nouvel = res.ok ? data : data.etat;
-      if (nouvel) { etat = nouvel; confirmer = false; afficher(); }
+      if (nouvel) {
+        // La confirmation en cours n'est annulée que si les occupants de la place visée ont changé
+        const visee = () => { const p = etat && poste($('cible').value); return p ? p.id + p.inscrits.map(i => i.id + i.rang) : ''; };
+        const avant = visee();
+        etat = nouvel;
+        if (action !== 'etat' || visee() !== avant) confirmer = false;
+        afficher();
+      }
       if (!res.ok && erreur) erreur.textContent = data.error || 'Erreur';
       return res.ok;
     } catch (err) {
