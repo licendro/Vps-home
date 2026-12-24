@@ -1,0 +1,13 @@
+{
+  "name": "amphi-35-26-chaumont",
+  "version": "1.0.0",
+  "description": "Application web mobile-first temps r\u00e9el pour les affectations GAV APJA Stage 35/26 (Chaumont)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}

@@ -1,0 +1,772 @@
+[
+  {
+    "id": "P001",
+    "region": "RG ILE-DE-FRANCE",
+    "categorie": "departementale",
+    "dept": "77",
+    "unite": "Seine-et-Marne",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P002",
+    "region": "RG NOUVELLE-AQUITAINE",
+    "categorie": "departementale",
+    "dept": "16",
+    "unite": "Charente",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P003",
+    "region": "RG NOUVELLE-AQUITAINE",
+    "categorie": "departementale",
+    "dept": "17",
+    "unite": "Charente-Maritime",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P004",
+    "region": "RG NOUVELLE-AQUITAINE",
+    "categorie": "departementale",
+    "dept": "17",
+    "unite": "Charente-Maritime",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P005",
+    "region": "RG NOUVELLE-AQUITAINE",
+    "categorie": "departementale",
+    "dept": "33",
+    "unite": "Gironde",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P006",
+    "region": "RG NOUVELLE-AQUITAINE",
+    "categorie": "departementale",
+    "dept": "33",
+    "unite": "Gironde",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P007",
+    "region": "RG NOUVELLE-AQUITAINE",
+    "categorie": "departementale",
+    "dept": "47",
+    "unite": "Lot-et-Garonne",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P008",
+    "region": "RG NOUVELLE-AQUITAINE",
+    "categorie": "departementale",
+    "dept": "64",
+    "unite": "Pyrénées-Atlantiques",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P009",
+    "region": "RG NOUVELLE-AQUITAINE",
+    "categorie": "departementale",
+    "dept": "79",
+    "unite": "Deux-Sèvres",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P010",
+    "region": "RG NOUVELLE-AQUITAINE",
+    "categorie": "departementale",
+    "dept": "86",
+    "unite": "Vienne",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P011",
+    "region": "RG OCCITANIE",
+    "categorie": "departementale",
+    "dept": "09",
+    "unite": "Ariège",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P012",
+    "region": "RG OCCITANIE",
+    "categorie": "departementale",
+    "dept": "11",
+    "unite": "Aude",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P013",
+    "region": "RG OCCITANIE",
+    "categorie": "departementale",
+    "dept": "12",
+    "unite": "Aveyron",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P014",
+    "region": "RG OCCITANIE",
+    "categorie": "departementale",
+    "dept": "31",
+    "unite": "Haute-Garonne",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P015",
+    "region": "RG OCCITANIE",
+    "categorie": "departementale",
+    "dept": "48",
+    "unite": "Lozère",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P016",
+    "region": "RG OCCITANIE",
+    "categorie": "departementale",
+    "dept": "66",
+    "unite": "Pyrénées-Orientales",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P017",
+    "region": "RG BRETAGNE",
+    "categorie": "departementale",
+    "dept": "22",
+    "unite": "Côtes-d'Armor",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P018",
+    "region": "RG NORMANDIE",
+    "categorie": "departementale",
+    "dept": "14",
+    "unite": "Calvados",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P019",
+    "region": "RG PAYS-DE-LA-LOIRE",
+    "categorie": "departementale",
+    "dept": "44",
+    "unite": "Loire-Atlantique",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P020",
+    "region": "RG PAYS-DE-LA-LOIRE",
+    "categorie": "departementale",
+    "dept": "49",
+    "unite": "Maine-et-Loire",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P021",
+    "region": "RG PAYS-DE-LA-LOIRE",
+    "categorie": "departementale",
+    "dept": "85",
+    "unite": "BDRIJ GGD85 (Vendée)",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P022",
+    "region": "RG CENTRE-VAL DE LOIRE",
+    "categorie": "departementale",
+    "dept": "18",
+    "unite": "Cher",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P023",
+    "region": "RG CENTRE-VAL DE LOIRE",
+    "categorie": "departementale",
+    "dept": "18",
+    "unite": "Cher",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P024",
+    "region": "RG CENTRE-VAL DE LOIRE",
+    "categorie": "departementale",
+    "dept": "28",
+    "unite": "Eure-et-Loir",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P025",
+    "region": "RG CENTRE-VAL DE LOIRE",
+    "categorie": "departementale",
+    "dept": "36",
+    "unite": "Indre",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P026",
+    "region": "RG CENTRE-VAL DE LOIRE",
+    "categorie": "departementale",
+    "dept": "37",
+    "unite": "Indre-et-Loire",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P027",
+    "region": "RG CENTRE-VAL DE LOIRE",
+    "categorie": "departementale",
+    "dept": "45",
+    "unite": "Loiret",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P028",
+    "region": "RG CENTRE-VAL DE LOIRE",
+    "categorie": "departementale",
+    "dept": "45",
+    "unite": "Loiret",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P029",
+    "region": "RG AUVERGNE-RHÔNE-ALPES",
+    "categorie": "departementale",
+    "dept": "01",
+    "unite": "Ain",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P030",
+    "region": "RG AUVERGNE-RHÔNE-ALPES",
+    "categorie": "departementale",
+    "dept": "07",
+    "unite": "Ardèche",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P031",
+    "region": "RG AUVERGNE-RHÔNE-ALPES",
+    "categorie": "departementale",
+    "dept": "15",
+    "unite": "Cantal",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P032",
+    "region": "RG AUVERGNE-RHÔNE-ALPES",
+    "categorie": "departementale",
+    "dept": "38",
+    "unite": "Isère",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P033",
+    "region": "RG AUVERGNE-RHÔNE-ALPES",
+    "categorie": "departementale",
+    "dept": "38",
+    "unite": "Isère",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P034",
+    "region": "RG AUVERGNE-RHÔNE-ALPES",
+    "categorie": "departementale",
+    "dept": "69",
+    "unite": "Rhône",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P035",
+    "region": "RG AUVERGNE-RHÔNE-ALPES",
+    "categorie": "departementale",
+    "dept": "69",
+    "unite": "Rhône",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P036",
+    "region": "RG AUVERGNE-RHÔNE-ALPES",
+    "categorie": "departementale",
+    "dept": "74",
+    "unite": "Haute-Savoie",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P037",
+    "region": "RG AUVERGNE-RHÔNE-ALPES",
+    "categorie": "departementale",
+    "dept": "74",
+    "unite": "Haute-Savoie",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P038",
+    "region": "RG PROVENCE-ALPES-CÔTE D'AZUR",
+    "categorie": "departementale",
+    "dept": "13",
+    "unite": "Bouches-du-Rhône",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P039",
+    "region": "RG PROVENCE-ALPES-CÔTE D'AZUR",
+    "categorie": "departementale",
+    "dept": "04",
+    "unite": "Alpes-de-Haute-Provence",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P040",
+    "region": "RG PROVENCE-ALPES-CÔTE D'AZUR",
+    "categorie": "departementale",
+    "dept": "04",
+    "unite": "Alpes-de-Haute-Provence",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P041",
+    "region": "RG PROVENCE-ALPES-CÔTE D'AZUR",
+    "categorie": "departementale",
+    "dept": "06",
+    "unite": "Alpes-Maritimes",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P042",
+    "region": "RG PROVENCE-ALPES-CÔTE D'AZUR",
+    "categorie": "departementale",
+    "dept": "06",
+    "unite": "Alpes-Maritimes",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P043",
+    "region": "RG PROVENCE-ALPES-CÔTE D'AZUR",
+    "categorie": "departementale",
+    "dept": "83",
+    "unite": "Var",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P044",
+    "region": "RG PROVENCE-ALPES-CÔTE D'AZUR",
+    "categorie": "departementale",
+    "dept": "83",
+    "unite": "Var",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P045",
+    "region": "RG PROVENCE-ALPES-CÔTE D'AZUR",
+    "categorie": "departementale",
+    "dept": "84",
+    "unite": "Vaucluse",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P046",
+    "region": "RG PROVENCE-ALPES-CÔTE D'AZUR",
+    "categorie": "departementale",
+    "dept": "84",
+    "unite": "Vaucluse",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P047",
+    "region": "RG CORSE",
+    "categorie": "departementale",
+    "dept": "2B",
+    "unite": "Haute-Corse",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P048",
+    "region": "RG GRAND-EST",
+    "categorie": "departementale",
+    "dept": "51",
+    "unite": "Marne",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P049",
+    "region": "RG GRAND-EST",
+    "categorie": "departementale",
+    "dept": "52",
+    "unite": "Haute-Marne",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P050",
+    "region": "RG GRAND-EST",
+    "categorie": "departementale",
+    "dept": "54",
+    "unite": "Meurthe-et-Moselle",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P051",
+    "region": "RG GRAND-EST",
+    "categorie": "departementale",
+    "dept": "55",
+    "unite": "Meuse",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P052",
+    "region": "RG GRAND-EST",
+    "categorie": "departementale",
+    "dept": "57",
+    "unite": "Moselle",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P053",
+    "region": "RG GRAND-EST",
+    "categorie": "departementale",
+    "dept": "68",
+    "unite": "Haut-Rhin",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P054",
+    "region": "RG GRAND-EST",
+    "categorie": "departementale",
+    "dept": "68",
+    "unite": "Haut-Rhin",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P055",
+    "region": "RG GRAND-EST",
+    "categorie": "departementale",
+    "dept": "88",
+    "unite": "Vosges",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P056",
+    "region": "RG BOURGOGNE-FRANCHE-COMTÉ",
+    "categorie": "departementale",
+    "dept": "71",
+    "unite": "Saône-et-Loire",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P057",
+    "region": "RG BOURGOGNE-FRANCHE-COMTÉ",
+    "categorie": "departementale",
+    "dept": "89",
+    "unite": "Yonne",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P058",
+    "region": "RG HAUTS-DE-FRANCE",
+    "categorie": "departementale",
+    "dept": "59",
+    "unite": "Nord",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P059",
+    "region": "RG HAUTS-DE-FRANCE",
+    "categorie": "departementale",
+    "dept": "62",
+    "unite": "Pas-de-Calais",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P060",
+    "region": "RG HAUTS-DE-FRANCE",
+    "categorie": "departementale",
+    "dept": "80",
+    "unite": "Somme",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P061",
+    "region": "COMSOPGN",
+    "categorie": "specialite",
+    "dept": "93",
+    "unite": "GSA Rosny-sous-Bois",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P062",
+    "region": "COMSOPGN",
+    "categorie": "specialite",
+    "dept": "93",
+    "unite": "GSA Rosny-sous-Bois",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P063",
+    "region": "COMSOPGN",
+    "categorie": "specialite",
+    "dept": "95",
+    "unite": "GSA Pontoise",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P064",
+    "region": "Gie SPÉCIALISÉE / ARMEMENT",
+    "categorie": "specialite",
+    "dept": "68",
+    "unite": "PSP-GARM Saint-Louis",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P065",
+    "region": "Gie TRANSPORTS AÉRIENS",
+    "categorie": "specialite",
+    "dept": "06",
+    "unite": "BGTA Nice",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P066",
+    "region": "Gie TRANSPORTS AÉRIENS",
+    "categorie": "specialite",
+    "dept": "31",
+    "unite": "BGTA Toulouse",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P067",
+    "region": "Gie TRANSPORTS AÉRIENS",
+    "categorie": "specialite",
+    "dept": "73",
+    "unite": "BGTA Chambéry",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P068",
+    "region": "Gie AIR",
+    "categorie": "specialite",
+    "dept": "75",
+    "unite": "BGAE Paris-Balard Sûreté Intervention",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P069",
+    "region": "Gie AIR",
+    "categorie": "specialite",
+    "dept": "75",
+    "unite": "BGAE Paris-Balard",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P070",
+    "region": "Gie MARITIME",
+    "categorie": "specialite",
+    "dept": "29",
+    "unite": "PSS Île Longue à Crozon",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P071",
+    "region": "GARDE RÉPUBLICAINE (RGZDS PARIS)",
+    "categorie": "specialite",
+    "dept": "5/92/9",
+    "unite": "Garde Républicaine",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P072",
+    "region": "GARDE RÉPUBLICAINE (RGZDS PARIS)",
+    "categorie": "specialite",
+    "dept": "5/92/9",
+    "unite": "Garde Républicaine",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P073",
+    "region": "GARDE RÉPUBLICAINE (RGZDS PARIS)",
+    "categorie": "specialite",
+    "dept": "5/92/9",
+    "unite": "Garde Républicaine",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P074",
+    "region": "GARDE RÉPUBLICAINE (RGZDS PARIS)",
+    "categorie": "specialite",
+    "dept": "5/92/9",
+    "unite": "Garde Républicaine",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P075",
+    "region": "GARDE RÉPUBLICAINE (RGZDS PARIS)",
+    "categorie": "specialite",
+    "dept": "5/92/9",
+    "unite": "Garde Républicaine",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P076",
+    "region": "GARDE RÉPUBLICAINE (RGZDS PARIS)",
+    "categorie": "specialite",
+    "dept": "5/92/9",
+    "unite": "Garde Républicaine",
+    "sexe": "M",
+    "nom": "",
+    "pin": ""
+  },
+  {
+    "id": "P077",
+    "region": "GARDE RÉPUBLICAINE (RGZDS PARIS)",
+    "categorie": "specialite",
+    "dept": "75",
+    "unite": "Régiment de cavalerie (avec compétence équestre)",
+    "sexe": "F",
+    "nom": "",
+    "pin": ""
+  }
+]
