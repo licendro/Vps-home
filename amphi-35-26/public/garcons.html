@@ -37,6 +37,7 @@
   td { padding: 10px 6px; border-top: 1px solid rgba(255,255,255,.12); vertical-align: top; overflow-wrap: anywhere; }
   td:first-child { font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
   .nom { font-weight: 700; }
+  th:nth-child(2) { width: 42%; }
   tr.moi td { background: rgba(59,130,246,.3); }
   .veut { color: #fcd34d; font-weight: 700; }
   .sans { color: #fca5a5; font-weight: 700; }
@@ -82,7 +83,7 @@
       <button type="button" id="f-veut" aria-pressed="false">Veulent changer</button>
     </div>
     <table>
-      <thead><tr><th>Rang</th><th>Nom</th><th>Place actuelle</th><th>Veut aller</th></tr></thead>
+      <thead><tr><th>Rang</th><th>Nom</th><th>Place actuelle<br><span class="veut">→ veut aller</span></th></tr></thead>
       <tbody id="lignes"></tbody>
     </table>
   </section>
@@ -252,9 +253,9 @@
     $('lignes').innerHTML = lignes.map(p => `<tr class="${m && p.id === m.id ? 'moi' : ''}">
       <td>${p.rang ? e(p.rang) : '?'}</td>
       <td class="nom">${esc(p.nom)}</td>
-      <td>${p.poste ? esc(lieu(poste(p.poste))) : '<span class="sans">Sans place</span>'}</td>
-      <td>${p.souhait && poste(p.souhait) ? `<span class="veut">→ ${esc(lieu(poste(p.souhait)))}</span>` : '–'}</td></tr>`).join('')
-      || `<tr><td colspan="4" class="aide">${seulementVeut ? 'Personne ne veut changer pour le moment.' : 'Personne pour le moment.'}</td></tr>`;
+      <td>${p.poste ? esc(lieu(poste(p.poste))) : '<span class="sans">Sans place</span>'}
+        ${p.souhait && poste(p.souhait) ? `<div class="veut">→ ${esc(lieu(poste(p.souhait)))}</div>` : ''}</td></tr>`).join('')
+      || `<tr><td colspan="3" class="aide">${seulementVeut ? 'Personne ne veut changer pour le moment.' : 'Personne pour le moment.'}</td></tr>`;
   }
 
   $('cible').addEventListener('change', () => { confirmer = false; $('erreur-moi').textContent = ''; afficherReponse(); });
