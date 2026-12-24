@@ -211,9 +211,19 @@
       height: 62vh;
       min-height: 400px;
       border-radius: 12px;
-      background: #0b1120;
-      border: 1px solid rgba(255,255,255,0.12);
+      background: radial-gradient(circle at 50% 45%, #2b6a9b 0%, #17426b 55%, #0f2c4d 100%);
+      border: 1px solid rgba(255,255,255,0.18);
+      font-family: inherit;
     }
+    /* Relief léger sous la France */
+    #map .leaflet-overlay-pane svg { filter: drop-shadow(0 3px 5px rgba(0,0,0,0.45)); }
+    #map path { transition: fill 0.2s; outline: none; }
+    #map .leaflet-bar { border: none; box-shadow: 0 2px 8px rgba(0,0,0,0.35); }
+    #map .leaflet-bar a { background: var(--surface); color: #fff; border-color: rgba(255,255,255,0.15); }
+    #map .leaflet-bar a.leaflet-disabled { color: #64748b; }
+    #map .leaflet-control-attribution { background: transparent; color: rgba(255,255,255,0.55); }
+    #map .leaflet-control-attribution a { color: inherit; }
+    #map .leaflet-popup-content-wrapper { border-radius: 12px; }
     .map-legend {
       display: flex;
       flex-wrap: wrap;
@@ -401,8 +411,8 @@
       <span><i class="dot" style="background:#3b82f6"></i>Homme dispo</span>
       <span><i class="dot" style="background:#ec4899"></i>Femme dispo</span>
       <span><i class="dot" style="background:#a855f7"></i>H + F dispo</span>
-      <span><i class="dot" style="background:#64748b"></i>Complet</span>
-      <span><i class="dot" style="background:#1e293b"></i>Aucun poste</span>
+      <span><i class="dot" style="background:#cbd5e1"></i>Complet</span>
+      <span><i class="dot" style="background:#48617f"></i>Aucun poste</span>
     </div>
   </div>
 </div>
@@ -711,15 +721,15 @@
     const code = feature.properties.code;
     const deptPostes = getFiltered().filter(p => p.dept.split('/').includes(code));
     if (deptPostes.length === 0) {
-      return { fillColor: '#1e293b', fillOpacity: 0.55, color: '#334155', weight: 1 };
+      return { fillColor: '#48617f', fillOpacity: 1, color: '#2c4562', weight: 0.8 };
     }
     const freeM = deptPostes.some(p => p.sexe === 'M' && !p.nom);
     const freeF = deptPostes.some(p => p.sexe === 'F' && !p.nom);
-    let color = '#64748b'; // complet
+    let color = '#cbd5e1'; // complet
     if (freeM && freeF) color = '#a855f7';
     else if (freeM) color = '#3b82f6';
     else if (freeF) color = '#ec4899';
-    return { fillColor: color, fillOpacity: 0.78, color: '#f8fafc', weight: 1.2 };
+    return { fillColor: color, fillOpacity: 1, color: '#ffffff', weight: 1 };
   }
 
   init();
