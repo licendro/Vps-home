@@ -418,9 +418,9 @@ def physics_xml(sk, wheels):
         elif k == 'chassis_dummy':
             xml, vol, cen, ine = box_bound((-M.W - 0.02, M.YR - 0.02, -0.62), (M.W + 0.02, M.YF + 0.02, M.ROOF_Z + 0.02))
         elif k in ('extra_1',):
-            xml, vol, cen, ine = box_bound((-0.04, -0.70, M.ROOF_Z), (0.04, -0.45, M.ROOF_Z + 0.33))
+            yA = M.Y_RRF + 0.10; zA = float(M.green(yA, 1.0)[2]); xml, vol, cen, ine = box_bound((-0.03, yA - 0.09, zA), (0.03, yA + 0.09, zA + 0.07))
         elif k == 'extra_2':
-            xml, vol, cen, ine = box_bound((-0.40, M.YF - 0.06, -0.31), (0.40, M.YF + 0.13, 0.15))
+            xml, vol, cen, ine = box_bound((-0.58, -1.70, 0.45), (0.58, -1.62, 0.51))
         else:
             src = pp['chassis'] if k == 'chassis_lowlod' else pp[k]
             hs = []

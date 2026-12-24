@@ -26,5 +26,5 @@ Config.Paint = {
 Config.Plate = { format = 'MCCA %02d', style = 4 }   -- style 4 = plaque « exempt » (véhicule officiel)
 Config.WindowTint = 3                               -- 0 aucune, 3 légère, 1 très sombre
 
--- Extras du modèle : true = monté. 1 antenne de toit, 2 pare-buffle.
-Config.Extras = { [1] = true, [2] = false }
+-- Extras du modèle : true = monté. 1 antenne aileron, 2 barre LED de plage arrière (false = totalement banalisée).
+Config.Extras = { [1] = true, [2] = true }

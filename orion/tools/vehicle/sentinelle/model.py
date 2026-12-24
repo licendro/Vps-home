@@ -11,18 +11,18 @@ import math
 import numpy as np
 
 # ============================================================================ dimensions (m)
-YF, YR = 2.46, -2.47                    # avant / arrière (longueur 4,93 m)
-W = 0.935                               # demi-largeur
-AXF, AXR = 1.50, -1.38                  # essieux (empattement 2,88 m)
-WX, WZ, WR, TW = 0.80, -0.27, 0.34, 0.235   # roue : voie/2, hauteur moyeu, rayon, largeur pneu
-AR = 0.405                              # rayon de passage de roue
-Y_WS, Y_RF, Y_RRF, Y_RW = 0.98, 0.10, -0.80, -1.58   # pied de pare-brise, pavillon av/ar, pied de lunette
-ROOF_Z = 0.90
+YF, YR = 2.54, -2.53                    # avant / arrière (longueur 5,07 m, berline de direction)
+W = 0.945                               # demi-largeur
+AXF, AXR = 1.62, -1.56                  # essieux (empattement 3,18 m)
+WX, WZ, WR, TW = 0.81, -0.255, 0.355, 0.245  # roue : voie/2, hauteur moyeu, rayon, largeur pneu
+AR = 0.42                               # rayon de passage de roue
+Y_WS, Y_RF, Y_RRF, Y_RW = 0.90, -0.02, -0.92, -1.74   # pied de pare-brise, pavillon av/ar, pied de lunette
+ROOF_Z = 0.88
 TH_SILL, TH_BELT, TH_SHOULDER = -38.0, 46.7, 60.0
-DOOR_F, DOOR_R = (-0.115, 0.96), (-1.17, -0.115)
-GLASS_F, GLASS_R = (-0.075, 0.86), (-1.06, -0.155)
-HOOD, TRUNK = (1.00, 2.30), (-2.36, -1.60)
-BUMP_F, BUMP_R = 2.08, -2.08
+DOOR_F, DOOR_R = (-0.17, 0.88), (-1.10, -0.17)
+GLASS_F, GLASS_R = (-0.13, 0.80), (-1.02, -0.21)
+HOOD, TRUNK = (0.93, 2.38), (-2.42, -1.76)
+BUMP_F, BUMP_R = 2.16, -2.16
 Z_BUMP_F, Z_BUMP_R = -0.02, 0.02
 S_WIN0, S_WIN1, S_FRAME, S_PILLAR = 0.035, 0.285, 0.33, 0.37
 GAP_Y, GAP_TH, GAP_S = 0.0035, 0.75, 0.004
@@ -45,7 +45,7 @@ def half_width(y):
 def z_top(y):
     y = np.asarray(y, float)
     t = np.clip((YF - y) / (YF - Y_WS), 0, 1)
-    hood = 0.30 + 0.08 * t - 0.12 * (1 - np.minimum(t / 0.16, 1)) ** 2
+    hood = 0.31 + 0.07 * t - 0.11 * (1 - np.minimum(t / 0.13, 1)) ** 2
     belt = 0.38 + 0.07 * sstep((Y_WS - y) / (Y_WS - Y_RW))
     u = np.clip((Y_RW - y) / (Y_RW - YR), 0, 1)
     deck = 0.455 - 0.015 * u - 0.075 * (1 - np.minimum((1 - u) / 0.11, 1)) ** 2
@@ -85,10 +85,10 @@ def lower(y, th):
 def roof_lift(y):
     y = np.asarray(y, float)
     b = z_top(y)
-    ws = (1 - (1 - np.clip((Y_WS - y) / (Y_WS - Y_RF), 0, 1)) ** 1.4)
-    rw = (1 - np.clip((Y_RRF - y) / (Y_RRF - Y_RW), 0, 1) ** 1.25)
-    k = np.where(y > Y_RF, ws, np.where(y > Y_RRF, 1.0, rw))
-    crown = 0.012 * np.sin(np.clip((Y_RF - y) / (Y_RF - Y_RRF), 0, 1) * math.pi)
+    u = np.clip((Y_WS - y) / (Y_WS - Y_RW), 0, 1) ** 0.88
+    k = np.sin(u * math.pi) ** 0.42                       # arc unique, sommet légèrement en arrière du centre
+    k = k / np.sin(0.5 * math.pi) ** 0.42
+    crown = 0.0
     return np.where((y < Y_WS) & (y > Y_RW), (ROOF_Z + crown - b) * k, 0.0)
 
 
@@ -281,6 +281,7 @@ def flange(pa, depth, closed_inner=None):
 # atlas « detail » 8x8 cases (512 px) — indices de case utilisés par les matériaux
 SW = {'trim': 0, 'plastic': 1, 'fabric': 2, 'carpet': 3, 'chrome': 4, 'grille': 5, 'rubber': 6, 'dash': 7,
       'headliner': 8, 'rim': 9, 'rimdark': 10, 'leather': 11, 'cluster': 12, 'disc': 13, 'cowl': 14, 'under': 15,
+      'tan': 20, 'wood': 21,
       'mirror': 16, 'screen': 17, 'caliper': 18, 'badge': 19}
 # atlas « lights » 4x4 cases
 LT = {'head': 0, 'tail': 1, 'amber': 2, 'reverse': 3, 'red': 4, 'blue': 5, 'brake3': 6, 'housing': 7,
@@ -389,7 +390,7 @@ def build(res=1.0, lod='high'):
     sk.add('windscreen', (0, (Y_WS + Y_RF) / 2, float(green((Y_WS + Y_RF) / 2, 1.0)[2])))
     sk.add('windscreen_r', (0, (Y_RW + Y_RRF) / 2, float(green((Y_RW + Y_RRF) / 2, 1.0)[2])))
     sk.add('bumper_f', (0, 2.30, -0.20))
-    sk.add('bumper_r', (0, -2.30, -0.18))
+    sk.add('bumper_r', (0, -2.36, -0.18))
     sk.add('wing_lf', (-0.85, 1.60, 0.20))
     sk.add('wing_rf', (0.85, 1.60, 0.20))
     for k, (ax, sx) in {'lf': (AXF, -1), 'rf': (AXF, 1), 'lr': (AXR, -1), 'rr': (AXR, 1)}.items():
@@ -398,19 +399,21 @@ def build(res=1.0, lod='high'):
         sk.add(f'hub_{k}', (sx * WX, ax, WZ))
     for k, (ax, sx) in {'lf': (AXF, -1), 'rf': (AXF, 1), 'lr': (AXR, -1), 'rr': (AXR, 1)}.items():
         sk.add(f'suspension_{k}', (sx * 0.45, ax, WZ - 0.04))
-    SEAT_F, SEAT_R, SEAT_Z = 0.10, -0.86, -0.08
+    SEAT_F, SEAT_R, SEAT_Z = 0.02, -0.98, -0.08
     sk.add('seat_dside_f', (-0.40, SEAT_F, SEAT_Z)); sk.add('seat_pside_f', (0.40, SEAT_F, SEAT_Z))
     sk.add('seat_dside_r', (-0.40, SEAT_R, SEAT_Z)); sk.add('seat_pside_r', (0.40, SEAT_R, SEAT_Z))
     a = math.radians(-22) / 2
-    STEER = np.array([-0.40, 0.50, 0.25])
+    STEER = np.array([-0.40, 0.42, 0.24])
     sk.add('steeringwheel', STEER, rot=(math.sin(a), 0, 0, math.cos(a)))
     sk.add('dials', (-0.40, 0.66, 0.33))
     sk.add('engine', (0, 1.75, 0.0))
     sk.add('exhaust', (0.52, YR + 0.02, -0.36))
     sk.add('interiorlight', (0, -0.20, 0.84))
-    sk.add('petrolcap', (0.92, -1.75, 0.30))
+    sk.add('petrolcap', (0.92, -2.02, 0.30))
     sk.add('chassis_dummy')
     sk.add('chassis_lowlod')
+    sk.add('extra_1', (0, Y_RRF + 0.10, float(green(Y_RRF + 0.10, 1.0)[2])))
+    sk.add('extra_2', (0, -1.66, 0.48))
     # optiques (positions finales recalées plus bas)
     LIGHTS = {}
     def light_bone(name, pos):
@@ -478,13 +481,13 @@ def build(res=1.0, lod='high'):
     # portes : peau, encadrement noir, vitre
     for pos, (y0, y1), (g0, g1) in (('f', DOOR_F, GLASS_F), ('r', DOOR_R, GLASS_R)):
         bR, bL = f'door_pside_{pos}', f'door_dside_{pos}'
-        body_panel(lower_patch(y0, y1, TH_SILL, TH_BELT, step), bR, bL, inner=0.06, inner_mat='leather', fl=0.06)
+        body_panel(lower_patch(y0, y1, TH_SILL, TH_BELT, step), bR, bL, inner=0.06, inner_mat='tan', fl=0.06)
         # cadre de vitre (noir brillant), en 4 bandes autour de la vitre
         frames = [green_patch(y0, y1, 0.0, S_WIN0, step), green_patch(y0, y1, S_WIN1, S_FRAME, step),
                   green_patch(y0, g0, S_WIN0, S_WIN1, step), green_patch(g1, y1, S_WIN0, S_WIN1, step)]
-        for fp in frames:
+        for k_, fp in enumerate(frames):
             if fp.P.shape[0] < 2: continue
-            P, T = fp.mesh(); emit(P, T, 'vehicle_mesh', 'trim', bR, bL)
+            P, T = fp.mesh(); emit(P, T, 'vehicle_mesh', 'chrome' if k_ < 2 else 'trim', bR, bL)
             if full:
                 FP, FT = flange(fp, 0.03); emit(FP, FT, 'vehicle_mesh', 'trim', bR, bL)
                 ip = offset_patch(fp, 0.03); P2, T2 = ip.mesh(flip=True); emit(P2, T2, 'vehicle_mesh', 'plastic', bR, bL)
@@ -541,66 +544,95 @@ def glass_uv(Q):
 # ============================================================================ intérieur
 def interior(emit, sk, SEAT_F, SEAT_R, SEAT_Z, STEER, res):
     seg = max(2, int(3 * res))
-    # plancher (moquette) + baignoire
+    # plancher (moquette épaisse)
     FL = -0.28
-    ys = np.linspace(-1.32, 0.96, 8)
+    ys = np.linspace(-1.42, 0.88, 8)
     P = np.array([[x, y, FL] for y in ys for x in (0.0, 0.80)])
     emit(P, grid_tris(len(ys), 2, flip=True), 'vehicle_mesh', 'carpet', 'chassis')
-    # contre-portes : parois intérieures continues sous la ceinture (cachent l'intérieur de caisse)
-    for (y0, y1) in ((-1.32, DOOR_R[0] + 0.01), (DOOR_F[1] - 0.01, 0.98)):
+    for (y0, y1) in ((-1.42, DOOR_R[0] + 0.01), (DOOR_F[1] - 0.01, 0.92)):
         P = np.array([[0.80, y, z] for y in (y0, y1) for z in (FL, 0.40)])
-        emit(P, [(0, 3, 2), (0, 1, 3)], 'vehicle_mesh', 'plastic', 'bodyshell')
-    # tablier / tableau de bord
-    P, T = rbox((0.0, 0.80, 0.22), (0.80, 0.20, 0.12), seg)
-    emit(P, T, 'vehicle_mesh', 'dash', 'bodyshell', both=False)
-    P, T = rbox((0.0, 0.90, -0.04), (0.78, 0.08, 0.24), seg)       # cloison pare-feu
-    emit(P, T, 'vehicle_mesh', 'plastic', 'bodyshell', both=False)
-    P, T = rbox((-0.40, 0.70, 0.30), (0.17, 0.06, 0.05), seg)       # casquette du combiné
-    emit(P, T, 'vehicle_mesh', 'dash', 'dials', both=False)
-    P = np.array([[-0.54, 0.655, 0.27], [-0.26, 0.655, 0.27], [-0.26, 0.655, 0.36], [-0.54, 0.655, 0.36]])
+        emit(P, [(0, 3, 2), (0, 1, 3)], 'vehicle_mesh', 'tan', 'bodyshell')
+    # planche de bord : partie haute cuir sombre surpiqué, bandeau bois sur toute la largeur
+    P, T = rbox((0.0, 0.72, 0.22), (0.80, 0.19, 0.11), seg)
+    emit(P, T, 'vehicle_mesh', 'leather', 'bodyshell', both=False)
+    P, T = rbox((0.0, 0.56, 0.17), (0.78, 0.03, 0.035), seg)
+    emit(P, T, 'vehicle_mesh', 'wood', 'bodyshell', both=False)
+    P, T = rbox((0.0, 0.84, -0.04), (0.78, 0.08, 0.24), seg)        # cloison pare-feu
+    emit(P, T, 'vehicle_mesh', 'tan', 'bodyshell', both=False)
+    # combiné d'instruments numérique sous casquette
+    P, T = rbox((-0.40, 0.62, 0.31), (0.18, 0.05, 0.05), seg)
+    emit(P, T, 'vehicle_mesh', 'leather', 'dials', both=False)
+    P = np.array([[-0.56, 0.575, 0.265], [-0.24, 0.575, 0.265], [-0.24, 0.575, 0.355], [-0.56, 0.575, 0.355]])
     emit(P, [(0, 1, 2), (0, 2, 3)], 'vehicle_mesh', 'cluster', 'dials', both=False,
-         uv0=lambda Q: cell_uv(SW['cluster'], 8, (Q[:, 0] + 0.54) / 0.28, 1 - (Q[:, 2] - 0.27) / 0.09))
-    # console centrale + écran de bord (terminal M.C.C.A)
-    P, T = rbox((0.0, 0.15, -0.16), (0.11, 0.45, 0.13), seg)
-    emit(P, T, 'vehicle_mesh', 'plastic', 'bodyshell', both=False)
-    P, T = rbox((0.0, 0.70, 0.16), (0.12, 0.04, 0.10), seg)
+         uv0=lambda Q: cell_uv(SW['cluster'], 8, (Q[:, 0] + 0.56) / 0.32, 1 - (Q[:, 2] - 0.265) / 0.09))
+    # console centrale haute : cuir, dessus bois, accoudoir capitonné, aérateurs chromés
+    P, T = rbox((0.0, 0.10, -0.12), (0.13, 0.52, 0.16), seg)
+    emit(P, T, 'vehicle_mesh', 'leather', 'bodyshell', both=False)
+    P, T = rbox((0.0, 0.22, 0.045), (0.11, 0.30, 0.012), seg)
+    emit(P, T, 'vehicle_mesh', 'wood', 'bodyshell', both=False)
+    P, T = rbox((0.0, -0.30, 0.07), (0.12, 0.17, 0.045), seg)
+    emit(P, T, 'vehicle_mesh', 'tan', 'bodyshell', both=False)
+    for x in (-0.07, 0.07):
+        P, T = rbox((x, 0.575, 0.08), (0.05, 0.012, 0.025), 1)
+        emit(P, T, 'vehicle_mesh', 'chrome', 'bodyshell', both=False)
+    # tablette M.C.C.A sur bras articulé, au centre, orientée vers le conducteur
+    yaw = math.radians(-12); tilt = math.radians(-14)
+    Rz = np.array([[math.cos(yaw), -math.sin(yaw), 0], [math.sin(yaw), math.cos(yaw), 0], [0, 0, 1]])
+    Rx = np.array([[1, 0, 0], [0, math.cos(tilt), -math.sin(tilt)], [0, math.sin(tilt), math.cos(tilt)]])
+    Rt = Rz @ Rx; TC = np.array([0.0, 0.50, 0.40])
+    P, T = rbox((0, 0, 0), (0.145, 0.009, 0.10), 1)                  # coque
+    emit(P @ Rt.T + TC, T, 'vehicle_mesh', 'trim', 'bodyshell', both=False)
+    sc = np.array([[-0.135, -0.0095, -0.09], [0.135, -0.0095, -0.09], [0.135, -0.0095, 0.09], [-0.135, -0.0095, 0.09]])
+    emit(sc @ Rt.T + TC, [(0, 1, 2), (0, 2, 3)], 'vehicle_mesh', 'screen', 'bodyshell', both=False,
+         uv0=cell_uv(SW['screen'], 8, np.array([0, 1, 1, 0.]), np.array([1, 1, 0, 0.])))
+    P, T = cyl(TC + Rt @ [0, 0.01, -0.03], (0.0, 0.60, 0.31), 0.013, 8)  # bras
+    emit(P, T, 'vehicle_mesh', 'chrome', 'bodyshell', both=False)
+    P, T = rbox((0.0, 0.61, 0.31), (0.035, 0.03, 0.02), 1)
     emit(P, T, 'vehicle_mesh', 'trim', 'bodyshell', both=False)
-    P = np.array([[-0.10, 0.655, 0.08], [0.10, 0.655, 0.08], [0.10, 0.655, 0.24], [-0.10, 0.655, 0.24]])
-    emit(P, [(0, 1, 2), (0, 2, 3)], 'vehicle_mesh', 'screen', 'bodyshell', both=False,
-         uv0=lambda Q: cell_uv(SW['screen'], 8, (Q[:, 0] + 0.10) / 0.20, 1 - (Q[:, 2] - 0.08) / 0.16))
-    # sièges avant (baquets) et banquette arrière
+    # sièges avant enveloppants : cuir caramel, bourrelets, appuie-tête séparés
     for sx, bone in ((1, 'seat_pside_f'), (-1, 'seat_dside_f')):
         x = 0.40 * sx
-        for c, s, rx in (((x, SEAT_F, SEAT_Z - 0.06), (0.25, 0.27, 0.07), 0),
-                         ((x, SEAT_F - 0.30, SEAT_Z + 0.24), (0.24, 0.07, 0.30), -0.22),
-                         ((x, SEAT_F - 0.36, SEAT_Z + 0.63), (0.13, 0.05, 0.09), -0.22)):
-            P, T = rbox(c, s, seg, rx)
-            emit(P, T, 'vehicle_mesh', 'fabric', bone, both=False)
+        parts_ = [((x, SEAT_F, SEAT_Z - 0.06), (0.24, 0.27, 0.075), 0, 'tan'),
+                  ((x, SEAT_F - 0.31, SEAT_Z + 0.25), (0.23, 0.075, 0.31), -0.20, 'tan'),
+                  ((x, SEAT_F - 0.38, SEAT_Z + 0.66), (0.12, 0.06, 0.085), -0.20, 'tan'),
+                  ((x - 0.20, SEAT_F - 0.27, SEAT_Z + 0.20), (0.045, 0.09, 0.24), -0.20, 'leather'),
+                  ((x + 0.20, SEAT_F - 0.27, SEAT_Z + 0.20), (0.045, 0.09, 0.24), -0.20, 'leather'),
+                  ((x - 0.20, SEAT_F + 0.02, SEAT_Z - 0.03), (0.045, 0.24, 0.07), 0, 'leather'),
+                  ((x + 0.20, SEAT_F + 0.02, SEAT_Z - 0.03), (0.045, 0.24, 0.07), 0, 'leather')]
+        for c, s_, rx, mat in parts_:
+            P, T = rbox(c, s_, seg, rx)
+            emit(P, T, 'vehicle_mesh', mat, bone, both=False)
         P, T = rbox((x, SEAT_F - 0.05, SEAT_Z - 0.17), (0.20, 0.22, 0.05), seg)
-        emit(P, T, 'vehicle_mesh', 'plastic', bone, both=False)
+        emit(P, T, 'vehicle_mesh', 'trim', bone, both=False)
+    # banquette arrière « salon » : deux places, accoudoir central bois/cuir
     for sx, bone in ((1, 'seat_pside_r'), (-1, 'seat_dside_r')):
         x = 0.40 * sx
-        P, T = rbox((x, SEAT_R + 0.02, SEAT_Z - 0.07), (0.36, 0.27, 0.08), seg)
-        emit(P, T, 'vehicle_mesh', 'fabric', bone, both=False)
-        P, T = rbox((x, SEAT_R - 0.30, SEAT_Z + 0.22), (0.36, 0.08, 0.30), seg, -0.24)
-        emit(P, T, 'vehicle_mesh', 'fabric', bone, both=False)
-        P, T = rbox((x, SEAT_R - 0.36, SEAT_Z + 0.58), (0.12, 0.05, 0.08), seg, -0.24)
-        emit(P, T, 'vehicle_mesh', 'fabric', bone, both=False)
-    P, T = rbox((0.0, -1.42, 0.44), (0.82, 0.20, 0.03), seg)            # plage arrière
-    emit(P, T, 'vehicle_mesh', 'plastic', 'bodyshell', both=False)
-    P, T = rbox((0.0, -1.27, 0.10), (0.80, 0.04, 0.34), seg)            # dossier / cloison coffre
+        for c, s_, rx in (((x, SEAT_R + 0.02, SEAT_Z - 0.07), (0.30, 0.28, 0.085), 0),
+                          ((x, SEAT_R - 0.31, SEAT_Z + 0.22), (0.30, 0.09, 0.30), -0.26),
+                          ((x, SEAT_R - 0.37, SEAT_Z + 0.60), (0.12, 0.06, 0.085), -0.26)):
+            P, T = rbox(c, s_, seg, rx)
+            emit(P, T, 'vehicle_mesh', 'tan', bone, both=False)
+    P, T = rbox((0.0, SEAT_R - 0.05, SEAT_Z + 0.06), (0.09, 0.26, 0.05), seg)
+    emit(P, T, 'vehicle_mesh', 'leather', 'bodyshell', both=False)
+    P, T = rbox((0.0, SEAT_R - 0.05, SEAT_Z + 0.115), (0.08, 0.22, 0.008), seg)
+    emit(P, T, 'vehicle_mesh', 'wood', 'bodyshell', both=False)
+    P, T = rbox((0.0, -0.53, -0.02), (0.16, 0.05, 0.16), seg)          # console arrière
+    emit(P, T, 'vehicle_mesh', 'wood', 'bodyshell', both=False)
+    P, T = rbox((0.0, -1.58, 0.43), (0.82, 0.20, 0.03), seg)          # plage arrière
+    emit(P, T, 'vehicle_mesh', 'leather', 'bodyshell', both=False)
+    P, T = rbox((0.0, -1.40, 0.10), (0.80, 0.04, 0.34), seg)          # cloison coffre
     emit(P, T, 'vehicle_mesh', 'carpet', 'bodyshell', both=False)
     # compartiment moteur : bac, passages de roue intérieurs, traverse de radiateur, bloc moteur
     def wall(P, T, mat, bone='bodyshell'):
         emit(np.array(P, float), np.array(T), 'vehicle_mesh', mat, bone)
     BZ = -0.16
-    wall([[0, 0.99, BZ], [0, 2.22, BZ], [0.70, 2.22, BZ], [0.70, 0.99, BZ]], [(0, 2, 1), (0, 3, 2)], 'under')
-    wall([[0.70, 0.99, BZ], [0.70, 2.22, BZ], [0.70, 2.22, 0.30], [0.70, 0.99, 0.30]], [(0, 2, 1), (0, 3, 2)], 'plastic')
-    wall([[0, 2.22, BZ], [0.72, 2.22, BZ], [0.72, 2.22, 0.20], [0, 2.22, 0.20]], [(0, 1, 2), (0, 2, 3)], 'trim')
-    wall([[0, 0.99, BZ], [0.72, 0.99, BZ], [0.72, 0.99, 0.34], [0, 0.99, 0.34]], [(0, 2, 1), (0, 3, 2)], 'under')
-    P, T = rbox((0.0, 1.62, 0.02), (0.30, 0.30, 0.16), seg)
+    wall([[0, 0.93, BZ], [0, 2.30, BZ], [0.70, 2.30, BZ], [0.70, 0.93, BZ]], [(0, 2, 1), (0, 3, 2)], 'under')
+    wall([[0.70, 0.93, BZ], [0.70, 2.30, BZ], [0.70, 2.30, 0.30], [0.70, 0.93, 0.30]], [(0, 2, 1), (0, 3, 2)], 'plastic')
+    wall([[0, 2.30, BZ], [0.72, 2.30, BZ], [0.72, 2.30, 0.20], [0, 2.30, 0.20]], [(0, 1, 2), (0, 2, 3)], 'trim')
+    wall([[0, 0.93, BZ], [0.72, 0.93, BZ], [0.72, 0.93, 0.34], [0, 0.93, 0.34]], [(0, 2, 1), (0, 3, 2)], 'under')
+    P, T = rbox((0.0, 1.70, 0.02), (0.30, 0.34, 0.16), seg)
     emit(P, T, 'vehicle_mesh', 'rimdark', 'engine', both=False)
-    P, T = rbox((0.0, 1.62, 0.20), (0.22, 0.22, 0.03), seg)
+    P, T = rbox((0.0, 1.70, 0.20), (0.22, 0.26, 0.03), seg)
     emit(P, T, 'vehicle_mesh', 'trim', 'engine', both=False)
     P, T = rbox((0.48, 1.25, 0.12), (0.12, 0.10, 0.10), seg)          # batterie
     emit(P, T, 'vehicle_mesh', 'trim', 'bodyshell', both=False)
@@ -608,9 +640,9 @@ def interior(emit, sk, SEAT_F, SEAT_R, SEAT_Z, STEER, res):
     emit(P, T, 'vehicle_mesh', 'plastic', 'bodyshell', both=False)
     # coffre : plancher moquetté et joues
     TZ = -0.12
-    wall([[0, -2.30, TZ], [0, -1.30, TZ], [0.78, -1.30, TZ], [0.78, -2.30, TZ]], [(0, 2, 1), (0, 3, 2)], 'carpet')
-    wall([[0.78, -2.30, TZ], [0.78, -1.30, TZ], [0.78, -1.30, 0.42], [0.78, -2.30, 0.42]], [(0, 2, 1), (0, 3, 2)], 'carpet')
-    wall([[0, -2.30, TZ], [0.80, -2.30, TZ], [0.80, -2.30, 0.38], [0, -2.30, 0.38]], [(0, 2, 1), (0, 3, 2)], 'carpet')
+    wall([[0, -2.36, TZ], [0, -1.42, TZ], [0.78, -1.42, TZ], [0.78, -2.36, TZ]], [(0, 2, 1), (0, 3, 2)], 'carpet')
+    wall([[0.78, -2.36, TZ], [0.78, -1.42, TZ], [0.78, -1.42, 0.42], [0.78, -2.36, 0.42]], [(0, 2, 1), (0, 3, 2)], 'carpet')
+    wall([[0, -2.36, TZ], [0.80, -2.36, TZ], [0.80, -2.30, 0.38], [0, -2.36, 0.38]], [(0, 2, 1), (0, 3, 2)], 'carpet')
     # ciel de toit
     ys = np.linspace(Y_RRF - 0.05, Y_RF + 0.05, 6)
     P = np.array([[x, y, ROOF_Z - 0.035] for y in ys for x in (0.0, 0.66)])
@@ -633,7 +665,7 @@ def interior(emit, sk, SEAT_F, SEAT_R, SEAT_Z, STEER, res):
     cl = STEER + 0.185 * m / np.linalg.norm(m, axis=1, keepdims=True)
     f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
     if np.sum(np.einsum('ij,ij->i', f, P[T].mean(1) - cl)) < 0: T = T[:, ::-1]
-    emit(P, T, 'vehicle_mesh', 'leather', 'steeringwheel', both=False)
+    emit(P, T, 'vehicle_mesh', 'wood', 'steeringwheel', both=False)
     for ang in (0, 180, 270):
         a = math.radians(ang)
         d = math.cos(a) * e1 + math.sin(a) * e2
@@ -729,17 +761,22 @@ def lamps(emit, light_bone, res):
         light_bone(f'indicator_{lr}f', (sx * 0.68, float(P[:, 1].mean()), 0.045))
         emit(P * [sx, 1, 1], T if sx > 0 else T[:, ::-1], 'vehicle_lightsemissive', f'ind{lr}f', f'indicator_{lr}f', both=False,
              uv0=L('amber'))
-    # calandre (nid d'abeille) + feux à éclats intégrés
-    P, T = project(True, -0.44, 0.44, 0.015, 0.165, n + 4, n, off=0.002)
+    # calandre chromée à lames verticales + cadre chromé
+    P, T = project(True, -0.36, 0.36, 0.0, 0.19, n + 4, n, off=0.003)
     emit(P, T, 'vehicle_mesh', 'grille', 'bodyshell', both=False,
-         uv0=lambda Q: cell_uv(SW['grille'], 8, (Q[:, 0] + 0.44) / 0.88, 1 - (Q[:, 2] - 0.015) / 0.15))
-    sir = [('siren1', -0.30, 0.09, 'blue'), ('siren2', 0.30, 0.09, 'red'),
-           ('siren3', -0.62, -0.13, 'blue'), ('siren4', 0.62, -0.13, 'red')]
-    for name, x, z, col in sir:
-        hw, hh = (0.09, 0.028) if abs(x) < 0.5 else (0.075, 0.022)
-        P, T = project(True, x - hw, x + hw, z - hh, z + hh, 3, 2, off=0.006 if abs(x) < 0.5 else 0.005)
+         uv0=lambda Q: cell_uv(SW['grille'], 8, (Q[:, 0] + 0.36) / 0.72, 1 - Q[:, 2] / 0.19))
+    for z0, z1 in ((-0.012, 0.0), (0.19, 0.202)):
+        P, T = project(True, -0.38, 0.38, z0, z1, n + 4, 2, off=0.005)
+        emit(P, T, 'vehicle_mesh', 'chrome', 'bodyshell', both=False)
+    for x0 in (-0.38, 0.365):
+        P, T = project(True, x0, x0 + 0.015, -0.012, 0.202, 2, n, off=0.005)
+        emit(P, T, 'vehicle_mesh', 'chrome', 'bodyshell', both=False)
+    # feux à éclats dissimulés : petites LED claires derrière la calandre et dans le bouclier
+    sir = [('siren1', -0.22, 0.10), ('siren2', 0.22, 0.10), ('siren3', -0.62, -0.12), ('siren4', 0.62, -0.12)]
+    for name, x, z in sir:
+        P, T = project(True, x - 0.05, x + 0.05, z - 0.012, z + 0.012, 2, 2, off=0.007)
         light_bone(name, (x, float(P[:, 1].mean()), z))
-        emit(P, T, 'vehicle_lightsemissive', 'siren_' + col, name, both=False, uv0=L(col))
+        emit(P, T, 'vehicle_lightsemissive', 'siren_led', name, both=False, uv0=L('reverse'))
     # arrière : feux (bandeau rouge), recul, clignotants
     for sx, lr in ((1, 'r'), (-1, 'l')):
         P, T = project(False, 0.50, 0.87, 0.292, 0.33, n + 2, max(2, n // 2))
@@ -765,12 +802,12 @@ def lamps(emit, light_bone, res):
     emit(P, [(0, 1, 2), (0, 2, 3)], 'vehicle_lightsemissive', 'brakem', 'brakelight_m', both=False, uv0=L('brake3'))
     # rampe à éclats intérieure sur la plage arrière (orientée vers l'arrière)
     for name, x, col in (('siren5', -0.45, 'blue'), ('siren6', -0.15, 'red'), ('siren7', 0.15, 'blue'), ('siren8', 0.45, 'red')):
-        y, z = -1.50, 0.50
-        P = np.array([[x + 0.12, y, z - 0.03], [x - 0.12, y, z - 0.03], [x - 0.12, y, z + 0.03], [x + 0.12, y, z + 0.03]])
+        y, z = -1.66, 0.48                     # barre LED fine posée sur la plage arrière (extra 2)
+        P = np.array([[x + 0.11, y, z - 0.012], [x - 0.11, y, z - 0.012], [x - 0.11, y, z + 0.012], [x + 0.11, y, z + 0.012]])
         light_bone(name, (x, y, z))
-        emit(P, [(0, 2, 1), (0, 3, 2)], 'vehicle_lightsemissive', 'siren_' + col, name, both=False, uv0=L(col))
-        Pb, Tb = rbox((x, y + 0.035, z), (0.13, 0.03, 0.04), 1)
-        emit(Pb, Tb, 'vehicle_mesh', 'trim', 'bodyshell', both=False)
+        emit(P, [(0, 2, 1), (0, 3, 2)], 'vehicle_lightsemissive', 'siren_led', name, both=False, uv0=L('reverse'))
+        Pb, Tb = rbox((x, y + 0.02, z), (0.12, 0.018, 0.02), 1)
+        emit(Pb, Tb, 'vehicle_mesh', 'trim', 'extra_2', both=False)
 
 
 # ============================================================================ détails
@@ -785,7 +822,7 @@ def details(emit, sk, res, full):
     emit(P, [(0, 2, 1), (0, 3, 2)], 'vehicle_licenseplate', 'plate', 'bumper_f', both=False,
          uv0=lambda Q: np.stack([(-Q[:, 0] + 0.155) / 0.31, 1 - (Q[:, 2] + 0.195) / 0.155], -1))
     # rétroviseurs (sur les portes avant), générés à droite puis symétrisés
-    y = 0.82
+    y = 0.74
     b = green(y, 0.02)
     base = np.array([float(b[0]) + 0.01, y, float(b[2]) + 0.02])
     P, T = rbox(base + [0.09, -0.02, 0.05], (0.09, 0.06, 0.055), 2)
@@ -813,22 +850,11 @@ def details(emit, sk, res, full):
     xs = np.array([float(section(y, float(th_of_z(y, z)))[0]) + 0.002 for y, z in zip(yy, zz)])
     P = np.stack([xs, yy, zz], -1)
     emit(P, [(0, 1, 2), (0, 2, 3)], 'vehicle_mesh', 'trim', 'petrolcap', both=False)
-    # antenne de toit (extra_1) et pare-buffle discret (extra_2)
-    sk.add('extra_1', (0, -0.55, ROOF_Z + 0.01))
-    P, T = cyl((0, -0.55, ROOF_Z), (0, -0.62, ROOF_Z + 0.34), 0.006, 6)
-    emit(P, T, 'vehicle_mesh', 'trim', 'extra_1', both=False)
-    P, T = rbox((0, -0.52, ROOF_Z + 0.012), (0.03, 0.06, 0.014), 1)
-    emit(P, T, 'vehicle_mesh', 'trim', 'extra_1', both=False)
-    sk.add('extra_2', (0, YF + 0.06, -0.05))
-    for sx in (1, -1):
-        P, T = cyl((sx * 0.32, YF - 0.05, -0.27), (sx * 0.32, YF + 0.09, -0.24), 0.022, 10)
-        emit(P, T, 'vehicle_mesh', 'trim', 'extra_2', both=False)
-        P, T = cyl((sx * 0.32, YF + 0.09, -0.28), (sx * 0.32, YF + 0.09, 0.12), 0.024, 10)
-        emit(P, T, 'vehicle_mesh', 'trim', 'extra_2', both=False)
-    P, T = cyl((-0.34, YF + 0.10, 0.04), (0.34, YF + 0.10, 0.04), 0.022, 10)
-    emit(P, T, 'vehicle_mesh', 'trim', 'extra_2', both=False)
-    P, T = cyl((-0.34, YF + 0.10, -0.16), (0.34, YF + 0.10, -0.16), 0.022, 10)
-    emit(P, T, 'vehicle_mesh', 'trim', 'extra_2', both=False)
+    # antenne « aileron » sur l'arrière du pavillon (extra_1)
+    yA = Y_RRF + 0.10; zA = float(green(yA, 1.0)[2])
+    P, T = rbox((0, yA, zA + 0.03), (0.03, 0.09, 0.035), 2)
+    P[:, 2] += np.clip((yA - P[:, 1]) / 0.09, 0, 1) * 0.0 + np.clip((P[:, 1] - yA + 0.09) / 0.18, 0, 1) * 0.0
+    emit(P, T, 'vehicle_paint3', 'paint', 'extra_1', both=False, uv0=lambda Q: np.tile([0.5, 0.5], (len(Q), 1)))
 
 
 # ============================================================================ roue (enfant wheel_lf, repère local)
@@ -840,15 +866,15 @@ def wheel(res=1.0):
     def add(key, P, T, U0):
         m = out.setdefault(key, Mesh()); m.add(P, T, None, U0)
 
-    tyre = [(0.100, 0.232), (0.112, 0.262), (0.117, 0.300), (0.110, 0.326), (0.090, 0.338), (0.0, WR),
-            (-0.090, 0.338), (-0.110, 0.326), (-0.117, 0.300), (-0.112, 0.262), (-0.100, 0.232)]
+    tyre = [(0.108, 0.252), (0.120, 0.276), (0.124, 0.306), (0.117, 0.336), (0.097, 0.351), (0.0, WR),
+            (-0.097, 0.351), (-0.117, 0.336), (-0.124, 0.306), (-0.120, 0.276), (-0.108, 0.252)]
     P, T = revolve(tyre, seg)
     add(('vehicle_mesh', 'rubber'), P, T, swatch_uv('rubber', len(P)))
     # jante : fût, lèvre, voile à 6 doubles branches, moyeu, disque de frein
-    barrel = [(-0.094, 0.230), (-0.094, 0.222), (0.095, 0.222), (0.095, 0.232)]
+    barrel = [(-0.100, 0.250), (-0.100, 0.242), (0.103, 0.242), (0.103, 0.252)]
     P, T = revolve(barrel, seg)
     add(('vehicle_mesh', 'rimdark'), P, T, swatch_uv('rimdark', len(P)))
-    lip = [(-0.100, 0.236), (-0.104, 0.229), (-0.090, 0.212), (-0.084, 0.205)]
+    lip = [(-0.106, 0.257), (-0.110, 0.250), (-0.096, 0.232), (-0.090, 0.226)]
     P, T = revolve(lip, seg)
     add(('vehicle_mesh', 'rim'), P, T, swatch_uv('rim', len(P)))
     hub = [(-0.050, 0.070), (-0.070, 0.062), (-0.074, 0.040), (-0.074, 0.0)]
@@ -856,14 +882,14 @@ def wheel(res=1.0):
     add(('vehicle_mesh', 'rim'), P, T, swatch_uv('rim', len(P)))
     P, T = revolve([(0.04, 0.0), (0.04, 0.168), (0.02, 0.168), (0.02, 0.0)], max(12, seg // 2))
     add(('vehicle_mesh', 'disc'), P, T, swatch_uv('disc', len(P)))
-    for k in range(6):
-        for d in (-1, 1):
-            a = 2 * math.pi * k / 6 + d * 0.085
+    for k in range(10):                       # 10 branches fines polies
+        for d in (0,):
+            a = 2 * math.pi * k / 10
             c, s = math.cos(a), math.sin(a)
             # branche : profil trapézoïdal qui s'affine et recule vers la lèvre
-            r0, r1 = 0.062, 0.212
+            r0, r1 = 0.062, 0.232
             x0, x1 = -0.072, -0.082
-            w0, w1 = 0.020, 0.010
+            w0, w1 = 0.015, 0.008
             Q = []
             for r, x, w in ((r0, x0, w0), (r1, x1, w1)):
                 for ww, dx in ((-w, 0.0), (w, 0.0), (w, 0.022), (-w, 0.022)):

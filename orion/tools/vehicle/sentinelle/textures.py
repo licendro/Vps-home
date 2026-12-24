@@ -28,7 +28,7 @@ def noise(h, w, amp, blur=0.0):
 
 
 # ============================================================================ atlas « detail » (1024, 8x8)
-def detail_atlas(cell=128):
+def detail_atlas(cell=256):
     n = 8
     A = np.zeros((cell * n, cell * n, 4), np.float32); A[..., 3] = 255
 
@@ -45,16 +45,19 @@ def detail_atlas(cell=128):
     put('plastic', flat((44, 45, 48), 4, 0.6))
     weave = (np.sin(xx * cell * 1.6) * np.sin(yy * cell * 1.6))[..., None] * 6
     put('fabric', flat((50, 52, 58), 5, 0.5) + weave)
-    put('carpet', flat((34, 34, 37), 9, 0.4))
+    put('carpet', flat((52, 40, 32), 8, 0.4))
     put('chrome', np.stack([170 + 70 * (1 - yy) ** 2] * 3, -1) + noise(cell, cell, 2)[..., None])
-    slats = ((yy * 5) % 1 < 0.55).astype(np.float32)[..., None]
-    put('grille', slats * np.array([48, 50, 54.]) + (1 - slats) * np.array([8, 8, 9.]))
+    slats = ((xx * 14) % 1 < 0.35).astype(np.float32)[..., None]    # lames verticales chromées
+    put('grille', slats * np.stack([175 + 60 * (1 - yy)] * 3, -1) + (1 - slats) * np.array([6, 6, 7.]))
+    put('tan', flat((150, 96, 58), 5, 0.8) + ((yy * cell) % 32 < 1.5)[..., None] * 22)   # cuir caramel surpiqué
+    grain = np.sin((xx * 9 + np.sin(yy * 7) * 0.6 + noise(cell, cell, 0.04, 2.0)) * 2 * math.pi)[..., None]
+    put('wood', np.array([92, 52, 28.]) + grain * np.array([22, 14, 8.]) + noise(cell, cell, 3)[..., None])
     put('rubber', flat((24, 24, 26), 2))
     put('dash', flat((30, 31, 34), 3, 0.8))
-    put('headliner', flat((146, 144, 139), 4, 0.6))
+    put('headliner', flat((206, 196, 178), 3, 0.6))
     put('rim', np.stack([150 + 60 * (1 - yy)] * 3, -1) * np.array([1, 1.01, 1.04]))
     put('rimdark', flat((58, 60, 64), 2))
-    put('leather', flat((27, 27, 29), 3, 1.2))
+    put('leather', flat((34, 26, 22), 3, 1.2))
     put('disc', flat((96, 96, 100), 6, 0.3))
     put('cowl', flat((20, 20, 22), 2))
     put('under', flat((22, 22, 24), 4, 1.0))
@@ -74,14 +77,17 @@ def detail_atlas(cell=128):
         d.line([c, (c[0] + math.cos(a) * r * 0.85, c[1] - math.sin(a) * r * 0.85)], fill=(230, 120, 40), width=4)
     d.text((cell, cell * 1.8), 'SENTINELLE', font=ImageFont.truetype(FC, 18), fill=(120, 140, 170), anchor='mm')
     i = M.SW['cluster']; A[(i // n) * cell:(i // n + 1) * cell, (i % n) * cell:(i % n + 1) * cell, :3] = np.asarray(im.resize((cell, cell), Image.LANCZOS), np.float32)
-    # écran du terminal M.C.C.A
-    im = Image.new('RGB', (cell * 2, cell * 2), NAVY); d = ImageDraw.Draw(im)
-    d.rectangle([0, 0, cell * 2, 34], fill=(22, 40, 70))
-    d.text((cell, 17), 'M.C.C.A', font=ImageFont.truetype(FS, 24), fill=GOLD, anchor='mm')
-    for k, t in enumerate(('DOSSIERS', 'MANDATS', 'AMENDES', 'AGENDA')):
-        y = 52 + k * 46
-        d.rounded_rectangle([18, y, cell * 2 - 18, y + 34], 6, fill=(28, 48, 82))
-        d.text((32, y + 17), t, font=ImageFont.truetype(FB, 18), fill=WHITE, anchor='lm')
+    # écran de la tablette M.C.C.A (paysage)
+    im = Image.new('RGB', (cell * 4, cell * 4), (10, 18, 34)); d = ImageDraw.Draw(im); S4 = cell * 4
+    d.rectangle([0, 0, S4, 60], fill=(18, 32, 58))
+    d.text((24, 30), 'M.C.C.A', font=ImageFont.truetype(FS, 34), fill=GOLD, anchor='lm')
+    d.text((S4 - 24, 30), '14:32', font=ImageFont.truetype(FB, 26), fill=WHITE, anchor='rm')
+    names = ('Dossiers', 'Mandats', 'Amendes', 'Agenda', 'Entreprises', 'Messages')
+    for k, nm in enumerate(names):
+        cx, cy = 40 + (k % 3) * (S4 - 80) // 3, 90 + (k // 3) * 190
+        d.rounded_rectangle([cx, cy, cx + (S4 - 80) // 3 - 20, cy + 170], 18, fill=(26, 46, 80))
+        d.ellipse([cx + 50, cy + 25, cx + 100, cy + 75], fill=GOLD)
+        d.text((cx + 20, cy + 130), nm, font=ImageFont.truetype(FB, 24), fill=WHITE, anchor='lm')
     i = M.SW['screen']; A[(i // n) * cell:(i // n + 1) * cell, (i % n) * cell:(i % n + 1) * cell, :3] = np.asarray(im.resize((cell, cell), Image.LANCZOS), np.float32)
     # badge de volant
     b = seal(cell).convert('RGBA')
@@ -182,26 +188,14 @@ def text_img(lines):
 
 
 def livery_mcca(size=2048):
+    """Livrée de représentation : double filet or le long de la ceinture, sceau discret, sigle sur le coffre."""
     C = Canvas(size)
-    ring = Image.new('RGBA', (1100, 1100), (0, 0, 0, 0))
-    ImageDraw.Draw(ring).ellipse([0, 0, 1099, 1099], fill=NAVY + (255,))
-    ring.alpha_composite(seal(1040, text_top='M.C.C.A', text_bot='SAN ANDREAS'), (30, 30))
-    title = text_img([('M.C.C.A', FS, 240, GOLD, 0)])
-    sub = text_img([('CONTRÔLE & CONFORMITÉ', FB, 80, WHITE, 6), ('DES AFFAIRES', FB, 80, WHITE, 0)])
-    gov = text_img([('GOUVERNEMENT', FB, 80, WHITE, 6), ('DE SAN ANDREAS', FB, 80, WHITE, 0)])
+    small = seal(700, text_top='M.C.C.A', text_bot='SAN ANDREAS')
     for region in ('left', 'right'):
-        # double filet or le long de la caisse, sous la ligne de ceinture, + filet blanc
-        C.band(region, 0.045, 0.105, M.YR + 0.05, M.YF - 0.05, GOLD)
-        C.band(region, 0.108, 0.116, M.YR + 0.05, M.YF - 0.05, GOLDL)
-        C.band(region, 0.025, 0.033, M.YR + 0.05, M.YF - 0.05, WHITE)
-        C.stamp(region, title, 0.42, 0.245, 0.82)              # porte avant : M.C.C.A
-        C.stamp(region, sub, 0.42, -0.08, 0.72)                # sous le filet
-        C.stamp(region, ring, -0.64, 0.075, 0.46)              # porte arrière : sceau sur le filet
-        C.stamp(region, gov, 1.68, 0.22, 0.44)                 # aile avant
-    # dessus : sceau sur le capot, M.C.C.A sur le toit et le coffre (lisibles de l'arrière)
-    C.stamp('top', seal(900, text_top='M.C.C.A', text_bot='SAN ANDREAS'), 1.72, 0.0, 0.62)
-    C.stamp('top', text_img([('M.C.C.A', FB, 240, GOLD, 0)]), -0.36, 0.0, 0.26, rotate=90)
-    C.stamp('top', text_img([('M.C.C.A', FS, 200, GOLD, 0)]), -2.02, 0.0, 0.18, rotate=90)
+        C.band(region, 0.300, 0.310, M.YR + 0.20, M.YF - 0.25, GOLD)
+        C.band(region, 0.318, 0.322, M.YR + 0.20, M.YF - 0.25, GOLDL)
+        C.stamp(region, small, 0.42, 0.18, 0.20)                 # porte avant
+    C.stamp('top', text_img([('M.C.C.A', FS, 200, GOLD, 0)]), -2.10, 0.0, 0.10, rotate=90)
     return C.im
 
 
