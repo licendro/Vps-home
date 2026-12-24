@@ -33,6 +33,7 @@ function saveData(data) {
 }
 
 const MAX_PAR_PLACE = 20;
+const texte = v => (typeof v === 'string' ? v.trim() : '');
 const nouvelId = () => crypto.randomBytes(6).toString('hex');
 
 // Le code et la clé du téléphone de chaque inscrit ne sont jamais envoyés aux visiteurs
@@ -77,7 +78,6 @@ app.get('/api/postes', (req, res) => {
 app.post('/api/postes/:id', (req, res) => {
   try {
     const id = req.params.id;
-    const texte = v => (typeof v === 'string' ? v.trim() : '');
     const nom = texte(req.body.nom).slice(0, 80);
     const pin = texte(req.body.pin).slice(0, 12); // facultatif
     const cle = texte(req.body.cle).slice(0, 64); // identifie le téléphone qui réserve
@@ -113,6 +113,8 @@ app.post('/api/postes/:id', (req, res) => {
       else {
         inscrit.nom = nom;
         if (memeTelephone && pin && pin !== ADMIN_PIN) inscrit.pin = pin;
+        // Ancienne réservation sans téléphone connu : le bon code la rattache à celui-ci
+        if (!inscrit.cle && inscrit.pin && pin === inscrit.pin) inscrit.cle = cle;
       }
     } else {
       if (!nom) return res.status(400).json({ error: 'Écris ton nom et ton prénom.' });
@@ -139,6 +141,8 @@ app.post('/api/postes/:id', (req, res) => {
     res.status(500).json({ error: 'Erreur serveur lors de la sauvegarde.' });
   }
 });
+
+require('./garcons')({ app, io, loadData, saveData, publicPoste, nouvelId, texte, dataFile: DATA_FILE, adminPin: ADMIN_PIN });
 
 io.on('connection', (socket) => {
   console.log('Client connecté :', socket.id);

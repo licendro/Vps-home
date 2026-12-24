@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+<title>Garçons : changer de place — Amphi 35/26</title>
+<style>
+  :root { --bg: #0f172a; --surface: #1e293b; --surface-2: #334155; --text: #f8fafc; --muted: #cbd5e1; --accent: #3b82f6; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 32px; line-height: 1.4; }
+  header { background: linear-gradient(135deg, #1e3a8a, #0f172a); padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  header a { color: #bfdbfe; font-size: .9rem; display: inline-block; padding: 4px 0; }
+  h1 { font-size: 1.2rem; }
+  main { max-width: 640px; margin: 0 auto; padding: 12px; }
+  .bloc { background: var(--surface); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  h2 { font-size: 1.1rem; margin-bottom: 8px; }
+  p { margin-bottom: 8px; }
+  .aide { color: var(--muted); font-size: .92rem; }
+  label { display: block; font-size: .95rem; margin: 12px 0 4px; }
+  input, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); background: var(--bg); color: #fff; font: inherit; font-size: 1rem; }
+  button { font: inherit; font-weight: 700; border: none; border-radius: 10px; padding: 13px; width: 100%; margin-top: 10px; color: #fff; background: var(--accent); cursor: pointer; }
+  button.rouge { background: #dc2626; }
+  button.gris { background: var(--surface-2); }
+  button:disabled { opacity: .5; }
+  .message { border-radius: 10px; padding: 12px; margin-top: 12px; }
+  .ok { background: #166534; }
+  .non { background: #475569; }
+  .alerte { background: #dc2626; }
+  .erreur { color: #fca5a5; margin-top: 8px; }
+  .ma-place { font-size: 1.15rem; font-weight: 800; }
+  .filtres { display: flex; gap: 8px; margin-bottom: 10px; }
+  .filtres button { margin: 0; padding: 10px; background: var(--surface); font-size: .92rem; }
+  .filtres button[aria-pressed=true] { background: #f8fafc; color: #0f172a; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th { text-align: left; font-size: .78rem; color: var(--muted); padding: 6px; }
+  td { padding: 10px 6px; border-top: 1px solid rgba(255,255,255,.12); vertical-align: top; overflow-wrap: anywhere; }
+  td:first-child { font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
+  .nom { font-weight: 700; }
+  tr.moi td { background: rgba(59,130,246,.3); }
+  .veut { color: #fcd34d; font-weight: 700; }
+  .sans { color: #fca5a5; font-weight: 700; }
+  details { color: var(--muted); font-size: .9rem; }
+  summary { padding: 8px 0; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Garçons : changer de place</h1>
+  <a href="/">← Retour à toutes les places</a>
+</header>
+<main>
+  <p id="chargement" class="aide">Chargement…</p>
+
+  <form class="bloc" id="bloc-profil" hidden>
+    <h2>Bienvenue ! 3 questions et c'est parti</h2>
+    <p class="aide">À remplir une seule fois. Vérifie bien ton classement : tu ne pourras pas le changer après.</p>
+    <label for="nom">1. Ton nom et ton prénom</label>
+    <input id="nom" autocomplete="off" maxlength="80" placeholder="Ex : DUPONT Thomas" />
+    <label for="rang">2. Ta place dans le classement</label>
+    <input id="rang" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="Ex : 12" />
+    <label for="origine">3. Ta place actuelle</label>
+    <select id="origine"></select>
+    <p class="erreur" id="erreur-profil" role="alert"></p>
+    <button type="submit">Valider</button>
+  </form>
+
+  <section class="bloc" id="bloc-moi" hidden>
+    <div class="message alerte" id="avis" role="alert" style="margin:0 0 12px" hidden></div>
+    <p class="aide" id="mon-rang"></p>
+    <p class="ma-place" id="ma-place"></p>
+    <label for="cible">Tu veux changer ? Choisis où tu veux aller :</label>
+    <select id="cible"></select>
+    <div id="reponse"></div>
+    <p class="erreur" id="erreur-moi" role="alert"></p>
+  </section>
+
+  <section class="bloc" id="bloc-tableau" hidden>
+    <h2>Tableau des garçons</h2>
+    <div class="filtres">
+      <button type="button" id="f-tous" aria-pressed="true">Tous</button>
+      <button type="button" id="f-veut" aria-pressed="false">Veulent changer</button>
+    </div>
+    <table>
+      <thead><tr><th>Rang</th><th>Nom</th><th>Place actuelle</th><th>Veut aller</th></tr></thead>
+      <tbody id="lignes"></tbody>
+    </table>
+  </section>
+
+  <details id="bloc-admin" hidden>
+    <summary>Organisateur : corriger un classement</summary>
+    <label for="a-qui">Personne</label><select id="a-qui"></select>
+    <label for="a-rang">Bon classement</label><input id="a-rang" inputmode="numeric" maxlength="3" />
+    <label for="a-code">Code admin</label><input id="a-code" type="password" autocomplete="off" />
+    <button type="button" id="a-corriger">Corriger le classement</button>
+    <button type="button" class="gris" id="a-effacer">Effacer son classement (il devra le redonner)</button>
+    <p class="erreur" id="erreur-admin" role="alert"></p>
+  </details>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const e = n => (n === 1 ? '1er' : n + 'e');
+  let etat = null, seulementVeut = false, confirmer = false, occupe = false, cibleMontree = null;
+
+  // Même clé que la page principale : le téléphone est reconnu sur les deux
+  function cleTelephone() {
+    try {
+      let c = localStorage.getItem('amphi-cle');
+      if (!c) {
+        c = Array.from(crypto.getRandomValues(new Uint8Array(16)), o => o.toString(16).padStart(2, '0')).join('');
+        localStorage.setItem('amphi-cle', c);
+      }
+      return c;
+    } catch (err) { return ''; }
+  }
+
+  async function envoyer(action, corps, erreur) {
+    if (occupe && action !== 'etat') return false;
+    if (action !== 'etat') occupe = true;
+    if (erreur) erreur.textContent = '';
+    try {
+      const res = await fetch('/api/garcons/' + action, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...corps, cle: cleTelephone() })
+      });
+      const data = await res.json();
+      const nouvel = res.ok ? data : data.etat;
+      if (nouvel) { etat = nouvel; confirmer = false; afficher(); }
+      if (!res.ok && erreur) erreur.textContent = data.error || 'Erreur';
+      return res.ok;
+    } catch (err) {
+      if (erreur) erreur.textContent = 'Impossible de contacter le serveur.';
+      return false;
+    } finally { if (action !== 'etat') occupe = false; }
+  }
+
+  const poste = id => etat.postes.find(p => p.id === id);
+  const lieu = p => `${p.dept} ${p.unite}`;
+  const moi = () => etat.moi && etat.personnes.find(p => p.id === etat.moi.id);
+  const qui = i => i.nom + (i.rang ? ` (${e(i.rang)})` : ' (classement inconnu)');
+
+  // Puis-je prendre cette place ? Oui si elle est vide ou si tous ses occupants sont derrière moi
+  function analyse(p) {
+    const m = moi();
+    const devant = p.inscrits.filter(i => i.rang && i.rang < m.rang);
+    const inconnus = p.inscrits.filter(i => !i.rang);
+    return { libre: !p.inscrits.length, devant, inconnus, possible: !devant.length && !inconnus.length };
+  }
+
+  function options(texte, sauf) {
+    const regions = new Map();
+    for (const p of etat.postes) {
+      if (p.id === sauf) continue;
+      if (!regions.has(p.region)) regions.set(p.region, []);
+      regions.get(p.region).push(`<option value="${p.id}">${esc(lieu(p) + texte(p))}</option>`);
+    }
+    return [...regions].map(([r, o]) => `<optgroup label="${esc(r)}">${o.join('')}</optgroup>`).join('');
+  }
+
+  // Remplit une liste sans perdre le choix en cours
+  function remplir(select, html) {
+    const avant = select.value;
+    if (select.dataset.html === html) return;
+    select.dataset.html = html;
+    select.innerHTML = html;
+    if ([...select.options].some(o => o.value === avant)) select.value = avant;
+  }
+
+  function afficher() {
+    const m = moi();
+    $('chargement').hidden = true;
+    $('bloc-profil').hidden = !!m;
+    $('bloc-moi').hidden = !m;
+    $('bloc-tableau').hidden = false;
+    $('bloc-admin').hidden = !etat.personnes.length;
+    if (m) afficherMoi(m); else afficherProfil();
+    afficherTableau(m);
+    remplir($('a-qui'), etat.personnes.map(p => `<option value="${p.id}">${esc(`${e(p.rang)} ${p.nom}`)}</option>`).join(''));
+  }
+
+  function afficherProfil() {
+    const miennes = etat.mesInscrits.map(i => `<option value="i:${i.id}">${esc(`${lieu(poste(i.poste))} (${i.nom})`)}</option>`).join('');
+    remplir($('origine'),
+      (miennes || '<option value="">Choisis…</option>') + '<option value="aucune">Je n\'ai pas encore de place</option>' +
+      options(p => (p.inscrits.length ? ` : ${p.inscrits.map(i => i.nom).join(', ')}` : ' : libre')));
+    if (etat.mesInscrits.length && !$('nom').value) $('nom').value = etat.mesInscrits[0].nom;
+  }
+
+  function afficherMoi(m) {
+    // La place prise ici doit rester reconnue comme la mienne sur la page principale
+    if (etat.moi.inscrit) try {
+      const mes = JSON.parse(localStorage.getItem('amphi-mes')) || [];
+      if (!mes.includes(etat.moi.inscrit)) localStorage.setItem('amphi-mes', JSON.stringify([...mes, etat.moi.inscrit]));
+    } catch (err) {}
+
+    const a = etat.moi.avis;
+    $('avis').hidden = !a;
+    if (a) $('avis').innerHTML = (a.echange
+      ? `🔁 Échange fait ! ${esc(a.par)} (${e(a.rang)}) a pris ${esc(a.perdu)} et tu as eu ${esc(a.echange)}, comme tu voulais.`
+      : `⚠️ Tu as perdu <b>${esc(a.perdu)}</b> : ${esc(a.par)} (${e(a.rang)}) est devant toi au classement et a pris la place.${m.poste ? '' : ' Choisis une autre place ci-dessous.'}`)
+      + '<button type="button" class="gris" onclick="envoyer(\'avis-vu\', {}, $(\'erreur-moi\'))">J\'ai compris</button>';
+    $('mon-rang').textContent = `${m.nom}, tu es ${e(m.rang)} au classement.`;
+    $('ma-place').textContent = m.poste ? `Ta place : ${lieu(poste(m.poste))}` : "Tu n'as pas de place pour l'instant";
+
+    remplir($('cible'), '<option value="">Choisis une place…</option>' + options(p => {
+      const x = analyse(p);
+      return x.libre ? ' : ✅ libre' : (x.possible ? ' : ✅ ' : ' : ❌ ') + p.inscrits.map(qui).join(', ');
+    }, m.poste));
+    if (cibleMontree !== m.souhait) { cibleMontree = m.souhait; if (m.souhait) $('cible').value = m.souhait; }
+    afficherReponse();
+  }
+
+  function afficherReponse() {
+    const m = moi(), p = poste($('cible').value), zone = $('reponse');
+    if (!p) { zone.innerHTML = ''; return; }
+    const x = analyse(p), noms = p.inscrits.map(qui).join(', ');
+    let html;
+    if (confirmer && x.possible && !x.libre) {
+      html = `<div class="message alerte">⚠️ Tu es sûr ? <b>${esc(noms)}</b> va perdre ${esc(lieu(p))}.</div>
+        <button type="button" class="rouge" onclick="prendre()">Oui, je prends la place</button>
+        <button type="button" class="gris" onclick="confirmer=false;afficherReponse()">Non, annuler</button>`;
+    } else if (x.possible) {
+      html = `<div class="message ok">✅ ${x.libre ? 'Cette place est libre.' : `<b>${esc(noms)}</b> est derrière toi au classement : tu peux prendre la place.`}</div>
+        <button type="button" onclick="${x.libre ? 'prendre()' : 'confirmer=true;afficherReponse()'}">Prendre cette place</button>`;
+    } else {
+      html = `<div class="message non">❌ Tu ne peux pas la prendre : ${x.devant.length
+        ? `<b>${esc(x.devant.map(qui).join(', '))}</b> est devant toi au classement.`
+        : `<b>${esc(x.inconnus.map(i => i.nom).join(', '))}</b> n'a pas encore donné son classement.`}</div>`;
+    }
+    if (!confirmer) html += m.souhait === p.id
+      ? '<button type="button" class="gris" onclick="souhait(\'\')">Je ne veux plus y aller</button>'
+      : '<button type="button" class="gris" onclick="souhait($(\'cible\').value)">Juste dire que je veux y aller</button>';
+    zone.innerHTML = html;
+  }
+
+  const souhait = id => { if (!id) $('cible').value = ''; envoyer('souhait', { poste: id }, $('erreur-moi')); };
+  async function prendre() {
+    const p = poste($('cible').value);
+    if (p && await envoyer('prendre', { poste: p.id, vus: p.inscrits.map(i => i.id) }, $('erreur-moi'))) {
+      $('cible').value = '';
+      afficherReponse();
+    }
+  }
+
+  function afficherTableau(m) {
+    const classes = new Set(etat.postes.flatMap(p => p.inscrits.filter(i => i.rang).map(i => i.id)));
+    const sansRang = etat.postes.flatMap(p => p.inscrits.filter(i => !classes.has(i.id)).map(i => ({ nom: i.nom, rang: null, poste: p.id })));
+    const lignes = [...etat.personnes, ...sansRang].filter(p => !seulementVeut || p.souhait);
+    $('lignes').innerHTML = lignes.map(p => `<tr class="${m && p.id === m.id ? 'moi' : ''}">
+      <td>${p.rang ? e(p.rang) : '?'}</td>
+      <td class="nom">${esc(p.nom)}</td>
+      <td>${p.poste ? esc(lieu(poste(p.poste))) : '<span class="sans">Sans place</span>'}</td>
+      <td>${p.souhait && poste(p.souhait) ? `<span class="veut">→ ${esc(lieu(poste(p.souhait)))}</span>` : '–'}</td></tr>`).join('')
+      || `<tr><td colspan="4" class="aide">${seulementVeut ? 'Personne ne veut changer pour le moment.' : 'Personne pour le moment.'}</td></tr>`;
+  }
+
+  $('cible').addEventListener('change', () => { confirmer = false; $('erreur-moi').textContent = ''; afficherReponse(); });
+  $('bloc-profil').addEventListener('submit', ev => {
+    ev.preventDefault();
+    const o = $('origine').value, err = $('erreur-profil');
+    if (!$('nom').value.trim()) return void (err.textContent = 'Écris ton nom et ton prénom.');
+    if (!/^\d+$/.test($('rang').value.trim())) return void (err.textContent = 'Écris ta place dans le classement (un nombre).');
+    if (!o) return void (err.textContent = 'Choisis ta place actuelle.');
+    envoyer('profil', {
+      nom: $('nom').value, rang: Number($('rang').value),
+      inscrit: o.startsWith('i:') ? o.slice(2) : '', origine: o.startsWith('i:') || o === 'aucune' ? '' : o
+    }, err);
+  });
+  function filtrer(v) {
+    seulementVeut = v;
+    $('f-tous').setAttribute('aria-pressed', !v);
+    $('f-veut').setAttribute('aria-pressed', v);
+    afficherTableau(moi());
+  }
+  $('f-tous').onclick = () => filtrer(false);
+  $('f-veut').onclick = () => filtrer(true);
+  const admin = corps => envoyer('admin', { id: $('a-qui').value, code: $('a-code').value, ...corps }, $('erreur-admin'))
+    .then(ok => { if (ok) $('erreur-admin').textContent = '✅ C\'est fait.'; });
+  $('a-corriger').onclick = () => admin({ rang: Number($('a-rang').value) });
+  $('a-effacer').onclick = () => admin({ effacer: true });
+
+  let minuteur;
+  const recharger = () => { clearTimeout(minuteur); minuteur = setTimeout(() => envoyer('etat', {}), 150); };
+  const socket = io();
+  socket.on('connect', recharger);
+  socket.on('garcons_change', recharger);
+  socket.on('poste_updated', recharger);
+  envoyer('etat', {}, $('chargement'));
+</script>
+</body>
+</html>

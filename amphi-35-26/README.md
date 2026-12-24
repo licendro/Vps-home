@@ -13,3 +13,6 @@ Le script génère `.env` (port, code admin). Les inscriptions sont dans `data/p
 - `PORT` (défaut : `3000`), `HOST` (défaut : `0.0.0.0`)
 - `ADMIN_PIN` : débloque n'importe quelle case en cas d’oubli. À définir : le défaut `3526` est public.
 - `DATA_FILE` (défaut : `data/postes.json`)
+
+## Page `/garcons`
+Tableau des garçons trié par classement. Au premier accès, chaque appareil donne une seule fois son nom, son rang et sa place d'origine (celle du site principal). On peut afficher la place voulue, ou prendre une place libre ou occupée par quelqu'un classé derrière : il la perd et est prévenu (échange automatique s'il voulait la place quittée). L'organisateur corrige un rang avec `ADMIN_PIN`. Données : `data/garcons.json`.
