@@ -551,7 +551,7 @@
             layer.on('click', () => {
               const code = feature.properties.code;
               const nom = feature.properties.nom;
-              const deptPostes = getFiltered().filter(p => p.dept === code);
+              const deptPostes = getFiltered().filter(p => p.dept.split('/').includes(code));
               let html = `<div style="font-size:13px;min-width:190px;color:#0f172a;"><strong>${code} — ${nom}</strong><br/>`;
               if (deptPostes.length === 0) {
                 html += `<span style="color:#64748b;">Aucun poste affiché</span>`;
@@ -577,7 +577,7 @@
 
   function styleFeature(feature) {
     const code = feature.properties.code;
-    const deptPostes = getFiltered().filter(p => p.dept === code);
+    const deptPostes = getFiltered().filter(p => p.dept.split('/').includes(code));
     if (deptPostes.length === 0) {
       return { fillColor: '#1e293b', fillOpacity: 0.55, color: '#334155', weight: 1 };
     }
