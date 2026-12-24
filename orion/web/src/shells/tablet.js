@@ -15,7 +15,8 @@ function useTime(ms = 5000) {
 }
 const hm = (t, h12) => t.toLocaleTimeString(h12 ? 'en-US' : 'fr-FR', { hour: '2-digit', minute: '2-digit', hour12: h12 });
 
-export function OrionTablet({ session, onExit, initialApp, groups: onlyGroups }) {
+export function OrionTablet({ session, onExit, initialApp, groups: onlyGroups, embedded }) {
+  // embedded : app dans la tablette d'un autre script (lb-tablet…) : elle a déjà son heure, son réseau et sa fermeture.
   // onlyGroups : app de tablette limitée à certains groupes (ex. ['citizen'])
   const apps = visibleApps(session).filter((a) => !onlyGroups || onlyGroups.includes(a.group) || a.group === 'system');
   const shown = apps.filter((a) => !a.hidden);
@@ -68,17 +69,18 @@ export function OrionTablet({ session, onExit, initialApp, groups: onlyGroups })
 
   return html`<${SessionContext.Provider} value=${ctx}><div class=${cx('tab-frame', 'tab-size-' + (prefs.tabSize || 'md'))}><div class="tab" data-depth=${stack.length} style=${`filter:brightness(${1 - (prefs.tabDim || 0) / 100})`}>
     <div class="tab-top">
-      <b class="num">${hm(t, h12)}</b><${Seal} size=${18} /><span class="classif">U.S. FIELD OPERATIONS TERMINAL</span><div class="grow"></div>
+      ${embedded ? null : html`<b class="num">${hm(t, h12)}</b>`}<${Seal} size=${18} /><span class="classif">${embedded && onlyGroups && onlyGroups.length === 1 ? (GROUPS[onlyGroups[0]] || 'ORION').toUpperCase() : 'U.S. FIELD OPERATIONS TERMINAL'}</span><div class="grow"></div>
       <${NetBadge} network=${session.network} />
       <${NotificationBell} unread=${session.unread} onOpenLink=${(l) => { const p = parseLink(l); if (p) open(p.appId, p.params); }} />
-      <button class="tab-ic" title="Centre de contrôle" onClick=${() => setPanel(!panel)}><${Icon} name="wifi" size=${15} /><span class="tab-batt"><i></i></span></button>
+      ${embedded ? html`<button class="tab-ic" title="Réglages" onClick=${() => setPanel(!panel)}><${Icon} name="settings" size=${15} /></button>`
+        : html`<button class="tab-ic" title="Centre de contrôle" onClick=${() => setPanel(!panel)}><${Icon} name="wifi" size=${15} /><span class="tab-batt"><i></i></span></button>`}
     </div>
     ${A ? html`<div class="tab-bar"><${Button} kind="ghost" size="sm" icon="back" onClick=${back}>Retour</${Button}><span class="tab-bar-t grow ellipsis"><${Icon} name=${A.icon} size=${16} /> <b>${A.title}</b></span>
         ${stack.length > 1 ? html`<span class="faint" style="font-size:11px">${stack.length} écrans</span>` : null}<${Button} kind="ghost" size="sm" icon="home" title="Accueil" onClick=${home} /></div>
       <div class="tab-body tab-enter" key=${cur.k}>${html`<${A.component} params=${cur.params} open=${open} close=${back} session=${ctx} />`}</div>`
     : html`<div class="tab-body tab-home tab-enter" key="home">
       <div class="tab-widgets">
-        <div class="tab-w tab-w-clock"><div class="tab-big num">${hm(t, h12)}</div><div class="tab-date">${t.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
+        <div class="tab-w tab-w-clock">${embedded ? null : html`<div class="tab-big num">${hm(t, h12)}</div>`}<div class="tab-date">${t.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
           <div class="tab-hello">${hello}, <b>${session.role.name}</b></div><div class="muted" style="font-size:12px">${roleLine}</div></div>
         <${NotifWidget} unread=${session.unread} onOpen=${(l) => { const p = parseLink(l); if (p) open(p.appId, p.params); }} />
         <div class="tab-w"><div class="tab-w-t"><${Icon} name="clock" size=${14} /> Récents</div>
@@ -92,13 +94,13 @@ export function OrionTablet({ session, onExit, initialApp, groups: onlyGroups })
       <div class="faint" style="font-size:11px;text-align:center;margin-top:18px">Astuce : clic droit sur une application pour l'épingler au dock.</div>
     </div>`}
     ${!A && dock.length ? html`<div class="tab-dock">${dock.map((a) => html`<button title=${a.title} onClick=${() => open(a.id)} onContextMenu=${(e) => { e.preventDefault(); setMenu(a.id); }}><${Icon} name=${a.icon} size=${22} /><span>${a.title}</span></button>`)}</div>` : null}
-    <div class="tab-home-bar"><button onClick=${() => (stack.length ? home() : onExit())} title=${stack.length ? 'Accueil' : 'Ranger la tablette'}></button></div>
+    ${embedded ? null : html`<div class="tab-home-bar"><button onClick=${() => (stack.length ? home() : onExit())} title=${stack.length ? 'Accueil' : 'Ranger la tablette'}></button></div>`}
     ${menu ? html`<div class="tab-sheet-bg" onClick=${() => setMenu(null)}><div class="tab-sheet" onClick=${(e) => e.stopPropagation()}>
       <div class="row" style="gap:10px"><span class="tab-app-i"><${Icon} name=${getApp(menu).icon} size=${24} /></span><b>${getApp(menu).title}</b></div>
       <${Button} kind="primary" icon="next" onClick=${() => open(menu)}>Ouvrir</${Button}>
       <${Button} icon="pin" onClick=${() => { togglePin(menu); setMenu(null); }}>${pinned(menu) ? 'Retirer du dock' : (dockIds.length >= 6 ? 'Dock plein (6 max.)' : 'Épingler au dock')}</${Button}>
     </div></div>` : null}
-    ${panel ? html`<${ControlPanel} prefs=${prefs} setPrefs=${setPrefs} session=${session} onClose=${() => setPanel(false)} onExit=${onExit} />` : null}
+    ${panel ? html`<${ControlPanel} prefs=${prefs} setPrefs=${setPrefs} session=${session} onClose=${() => setPanel(false)} onExit=${onExit} embedded=${embedded} />` : null}
     <${Toasts} /><${ConfirmHost} />
   </div></div></${SessionContext.Provider}>`;
 }
@@ -117,18 +119,18 @@ function NotifWidget({ unread, onOpen }) {
   </div>`;
 }
 
-function ControlPanel({ prefs, setPrefs, session, onClose, onExit }) {
+function ControlPanel({ prefs, setPrefs, session, onClose, onExit, embedded }) {
   return html`<div class="tab-sheet-bg" onClick=${onClose}><div class="tab-cc" onClick=${(e) => e.stopPropagation()}>
-    <div class="row between"><b>Centre de contrôle</b><button class="tab-ic" onClick=${onClose}><${Icon} name="x" size=${15} /></button></div>
-    <label class="tab-cc-l">Luminosité<input type="range" min="0" max="50" value=${50 - (prefs.tabDim || 0)} onInput=${(e) => setPrefs({ tabDim: 50 - Number(e.currentTarget.value) })} /></label>
-    <div class="tab-cc-l">Taille de la tablette<div class="row" style="gap:6px">${[['sm', 'Compacte'], ['md', 'Normale'], ['lg', 'Grande']].map(([k, l]) => html`<button class=${cx('tab-chip', (prefs.tabSize || 'md') === k && 'on')} onClick=${() => setPrefs({ tabSize: k })}>${l}</button>`)}</div></div>
+    <div class="row between"><b>${embedded ? 'Réglages Orion' : 'Centre de contrôle'}</b><button class="tab-ic" onClick=${onClose}><${Icon} name="x" size=${15} /></button></div>
+    ${embedded ? null : html`<label class="tab-cc-l">Luminosité<input type="range" min="0" max="50" value=${50 - (prefs.tabDim || 0)} onInput=${(e) => setPrefs({ tabDim: 50 - Number(e.currentTarget.value) })} /></label>
+    <div class="tab-cc-l">Taille de la tablette<div class="row" style="gap:6px">${[['sm', 'Compacte'], ['md', 'Normale'], ['lg', 'Grande']].map(([k, l]) => html`<button class=${cx('tab-chip', (prefs.tabSize || 'md') === k && 'on')} onClick=${() => setPrefs({ tabSize: k })}>${l}</button>`)}</div></div>`}
     <div class="row" style="gap:6px;flex-wrap:wrap">
-      <button class=${cx('tab-chip', prefs.clock24 !== false && 'on')} onClick=${() => setPrefs({ clock24: prefs.clock24 === false })}>Horloge 24 h</button>
+      ${embedded ? null : html`<button class=${cx('tab-chip', prefs.clock24 !== false && 'on')} onClick=${() => setPrefs({ clock24: prefs.clock24 === false })}>Horloge 24 h</button>`}
       <button class=${cx('tab-chip', prefs.sounds && 'on')} onClick=${() => setPrefs({ sounds: !prefs.sounds })}>Sons</button>
       <button class="tab-chip" onClick=${() => setPrefs({ tabDock: [], tabRecent: [] })}>Réinitialiser le dock</button>
     </div>
     <div class="faint" style="font-size:11.5px">Connecté : <b>${session.role.name}</b>${session.account && session.account.handle ? html` · identifiant site <code>${session.account.handle}</code>` : null}</div>
-    <${Button} kind="danger" icon="power" onClick=${onExit}>Ranger la tablette</${Button}>
+    ${embedded ? null : html`<${Button} kind="danger" icon="power" onClick=${onExit}>Ranger la tablette</${Button}>`}
   </div></div>`;
 }
 

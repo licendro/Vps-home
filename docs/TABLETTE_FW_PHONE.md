@@ -96,3 +96,10 @@ if (location.ancestorOrigins[0] === 'https://cfx-nui-lastgate_tablet') {
 ## 5. fxmanifest
 
 Les pages et les images doivent être listées dans `files { ... }`, par exemple `'web/index.html'`, `'web/*.png'`, `'web/js/*.js'` et `'web/css/*.css'`.
+
+## Sur jdev-studio : c'est lb-tablet
+Le serveur n'a pas fw-phone : la tablette installée est **lb-tablet** (`[jdev]/lb-tablet`). orion_irs y ajoute
+3 applis (Citoyen, Entreprise, M.C.C.A) avec `exports['lb-tablet']:AddCustomApp({ identifier, name, description,
+developer, defaultApp, size, ui, icon })`, `ui` = `https://cfx-nui-orion_irs/web/dist/index.html?embed=1&group=<groupe>`.
+Dans ce mode (`?embed=1`), Orion n'affiche ni heure, ni réseau/batterie, ni bouton « ranger » : c'est lb-tablet
+qui s'en charge. Il ne reste qu'un bouton Réglages (sons, dock).
