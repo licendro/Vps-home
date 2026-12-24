@@ -1,0 +1,5 @@
+-- Nom affiché du véhicule (modèle original jdev-studio)
+Citizen.CreateThread(function()
+    AddTextEntry('MCCASENT', 'Sentinelle M.C.C.A')
+    AddTextEntry('MCCA', 'M.C.C.A')
+end)

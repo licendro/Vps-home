@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sentinelle M.C.C.A -->
+<CVehicleModelInfoVariation>
+  <variationData>
+    <Item>
+      <modelName>mccasentinelle</modelName>
+      <colors>
+        <Item>
+          <indices content="char_array">
+            62
+            0
+            62
+            0
+            0
+            0
+          </indices>
+          <liveries />
+        </Item>
+      </colors>
+      <kits>
+        <Item>4207_mccasentinelle_modkit</Item>
+      </kits>
+      <windowsWithExposedEdges />
+      <plateProbabilities>
+        <Probabilities>
+          <Item>
+            <Name>Police guv plate</Name>
+            <Value value="100" />
+          </Item>
+        </Probabilities>
+      </plateProbabilities>
+      <lightSettings value="1" />
+      <sirenSettings value="4207" />
+    </Item>
+  </variationData>
+</CVehicleModelInfoVariation>

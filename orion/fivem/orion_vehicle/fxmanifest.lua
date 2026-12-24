@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'orion_vehicle'
 description 'Véhicule de service M.C.C.A (« Sentinelle ») : livrées M.C.C.A / banalisée, sortie et rangement réservés aux agents'
-author 'jdev-studio — base 3D : NK Police Cruiser (auteur d’origine)'
+author 'jdev-studio — modèle 3D original (orion/tools/vehicle/sentinelle)'
 
 shared_script 'config.lua'
 client_scripts { 'client.lua', 'data/vehicle_names.lua' }

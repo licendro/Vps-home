@@ -1,26 +1,28 @@
-# Véhicule M.C.C.A « Sentinelle » — fabrication
+# tools/vehicle — Sentinelle M.C.C.A (modèle 3D original)
 
-Base 3D : **NK Police Cruiser** (mod communautaire, berline de police façon Stanier). Le squelette d'origine
-(107 os : 4 portes, capot, coffre, vitres, suspensions, feux, sirènes), la physique, les dégâts et les LOD
-sont conservés **sans modification binaire** : on renomme seulement les fichiers et on remplace les livrées.
+Le véhicule de service `mccasentinelle` est **entièrement généré par code** : aucun fichier 3D, texture ou
+réglage n'est repris d'un mod existant. Le design (berline 4 portes, ceinture de caisse montante, vitrages
+noirs, calandre à lamelles, bandeau arrière) est propre à jdev-studio.
 
-Le dépôt étant public, les fichiers du mod NK ne sont **pas versionnés**. Seuls nos fichiers le sont :
-scripts Lua, livrées compilées (`stream/mods/mccacruiser_livery1.yft` et `mccacruiser_livery2.yft`) et ces outils.
+| Fichier | Rôle |
+|---|---|
+| `sentinelle/model.py` | Caisse paramétrique (plan et sections en super-ellipse, pavillon lissé), découpe en éléments avec jeux de 3,5 mm et retours d'épaisseur, vitrage, intérieur (sièges, planche de bord, volant, ciel de toit, compartiment moteur, coffre), optiques et feux à éclats projetés sur la caisse, rétroviseurs, poignées, échappement, extras, roue (pneu, jante 6 doubles branches, disque, écrous). Squelette GTA (69 os, identifiants calculés par la formule standard). |
+| `sentinelle/frag.py` | Écriture du fragment (XML CodeWalker) : ombrages, 4 niveaux de détail, articulations (portes 63°, capot 54°, coffre 66°), physique (enveloppes convexes calculées sur nos surfaces, disques de roues, 25 groupes / enfants). |
+| `sentinelle/textures.py` | Atlas de matières, atlas d'optiques, livrée M.C.C.A (`_sign_1`) et banalisée (`_sign_2`), export DDS compressé avec mips. |
+| `sentinelle/shader_params.json` | Liste des paramètres attendus par chaque ombrage du jeu (valeurs par défaut du jeu) ; nos textures y sont branchées. |
+| `sentinelle/build.py` | Chaîne complète : maillages -> XML -> `stream/mccasentinelle.yft` + `.ytd`, puis relecture de contrôle. |
+| `sentinelle/render.py` | Aperçus PNG (rendu logiciel). |
+| `sealmod.py` | Sceau M.C.C.A (dessin vectoriel maison). |
 
-## Recréer la ressource complète
+```bash
+pip install numpy pillow scipy
+export ORION_VEH_CONV=/chemin/vers/conv          # orion/tools/models (CodeWalker.Core, .NET 8)
+python3 tools/vehicle/sentinelle/build.py /tmp/sentinelle
+python3 tools/vehicle/sentinelle/render.py /tmp/sentinelle high
 ```
-python3 orion/tools/vehicle/assemble.py "<zip extrait>/NK Police Cruiser/FiveM/Addon/nkcruiser"
-```
-→ `orion/fivem/orion_vehicle/` est prête (stream + data). La copier dans `resources/[jdev]/`.
 
-## Refaire les livrées (après une modification du dessin)
-Variables : `ORION_VEH_XML` (XML du mod extrait par `conv yft2xml` / `ytd2xml`), `ORION_VEH_CONV` (convertisseur
-CodeWalker, voir `../models/Program.cs`), `ORION_VEH_WORK` (dossier de travail).
-1. `python3 posmap.py` : carte « texel de la livrée → position 3D » (UV = TexCoord1 des shaders peinture).
-2. `python3 livery.py $ORION_VEH_WORK` : dessine les livrées directement en coordonnées de la voiture
-   (bande or à hauteur fixe, sceau centré sur la porte avant, textes sur la porte arrière, le coffre, le toit, l'aile).
-3. `python3 build.py` : DDS A8R8G8B8 + 12 mips (couleurs étendues sous la transparence, pas de liseré) et
-   compilation des deux `.yft` de livrée dans `fivem/orion_vehicle/stream/mods/`.
-4. `python3 render_car.py <livree.png> <lacet> <tangage> <sortie.png>` : rendu de contrôle (rampe de toit masquée).
+Les textures du jeu de base (verre, saleté, plaques) sont seulement **référencées par leur nom** (`vehshare`),
+jamais copiées. Les fichiers `data/*.meta` de la ressource sont écrits à la main pour ce modèle.
 
-Aperçu : `preview/sentinelle_mcca.png`.
+À valider en jeu : position des passagers (os `seat_*`), échelle des roues (`wheelScale`), éclairage des
+feux, comportement des vitres (pas de données d'éclatement du verre : une vitre touchée disparaît d'un coup).

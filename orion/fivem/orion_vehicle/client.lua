@@ -7,11 +7,6 @@ local function Notify(msg, kind)
 end
 RegisterNetEvent('orion_vehicle:notify', Notify)
 
-local function SetMod(veh, kind, idx)
-    if idx < 0 then RemoveVehicleMod(veh, kind) return end
-    if GetNumVehicleMods(veh, kind) > idx then SetVehicleMod(veh, kind, idx, false) end
-end
-
 --- Applique la configuration M.C.C.A à un véhicule (utilisable par un script de garage).
 --- @param veh number   entité
 --- @param kind string  'mcca' | 'banalisee'
@@ -28,11 +23,8 @@ local function Prepare(veh, kind, unit)
     for id, on in pairs(Config.Extras) do
         if DoesExtraExist(veh, id) then SetVehicleExtra(veh, id, not on) end
     end
-    for modType, idx in pairs(Config.Mods) do SetMod(veh, modType, idx) end
-    SetMod(veh, 48, Config.Liveries[kind] or 0)
-    if Config.Callsign then
-        SetMod(veh, 8, 0); SetMod(veh, 9, math.floor(unit / 10) % 10); SetMod(veh, 10, unit % 10)
-    end
+    local livery = Config.Liveries[kind] or 0
+    if GetVehicleLiveryCount(veh) > livery then SetVehicleLivery(veh, livery) end
     SetVehicleNumberPlateText(veh, Config.Plate.format:format(unit))
     SetVehicleNumberPlateTextIndex(veh, Config.Plate.style)
     SetVehicleWindowTint(veh, Config.WindowTint)
