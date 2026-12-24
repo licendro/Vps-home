@@ -155,6 +155,12 @@ lib.callback.register('orion_irs:devices:access', function(src)
     }
 end)
 
+-- Agent du pôle finance M.C.C.A (utilisé par orion_vehicle pour le véhicule de service)
+exports('IsMccaAgent', function(src)
+    local role = RoleOf((Identifier(tonumber(src))))
+    return role ~= nil and role.mcca == true
+end)
+
 ---------------------------------------------------------------------------
 -- Pose / retrait des postes
 ---------------------------------------------------------------------------

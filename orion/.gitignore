@@ -1,1 +1,12 @@
 node_modules/
+
+# orion_vehicle : fichiers du mod NK Police Cruiser (non redistribués, recréés par tools/vehicle/assemble.py)
+fivem/orion_vehicle/stream/*
+!fivem/orion_vehicle/stream/mods/
+fivem/orion_vehicle/stream/mods/*
+!fivem/orion_vehicle/stream/mods/mccacruiser_livery1.yft
+!fivem/orion_vehicle/stream/mods/mccacruiser_livery2.yft
+fivem/orion_vehicle/data/*.meta
+fivem/orion_vehicle/data/vehicle_names.lua
+tools/vehicle/work/
+tools/vehicle/__pycache__/
