@@ -283,6 +283,43 @@
     .modal-backdrop.clavier .field { margin-bottom: 6px; }
     .modal-backdrop.clavier .error-msg { margin-top: 0; }
     body.modal-ouvert { overflow: hidden; }
+    /* Écran d'accueil : carte ou tableau */
+    .accueil {
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      background: linear-gradient(160deg, #1e3a8a, #0f172a 60%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 18px;
+      overflow-y: auto;
+      text-align: center;
+    }
+    .accueil[hidden] { display: none; }
+    .accueil-contenu { width: 100%; max-width: 440px; margin: auto; }
+    .accueil h2 { font-size: 1.5rem; }
+    .accueil p { color: #cbd5e1; margin: 8px 0 22px; font-size: 1.05rem; }
+    .accueil-choix {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      margin-bottom: 14px;
+      padding: 20px 18px;
+      border: 2px solid rgba(255,255,255,0.25);
+      border-radius: 16px;
+      background: var(--surface);
+      color: #fff;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .accueil-choix:active { background: var(--accent); }
+    .accueil-choix .icone { font-size: 2.4rem; line-height: 1; }
+    .accueil-choix strong { display: block; font-size: 1.25rem; }
+    .accueil-choix small { font-size: 0.95rem; color: #cbd5e1; }
+    .accueil .accueil-note { font-size: 0.9rem; margin: 6px 0 0; }
     .btn {
       padding: 11px;
       border-radius: 10px;
@@ -306,7 +343,23 @@
     }
   </style>
 </head>
-<body>
+<body class="modal-ouvert">
+
+<div class="accueil" id="accueil" role="dialog" aria-modal="true" aria-labelledby="accueil-titre">
+  <div class="accueil-contenu">
+    <h2 id="accueil-titre">Amphi 35/26 — Chaumont</h2>
+    <p>Comment veux-tu voir les places ?</p>
+    <button class="accueil-choix" onclick="choisirVue('map')">
+      <span class="icone">🗺️</span>
+      <span><strong>Carte</strong><small>Je touche un département sur la France</small></span>
+    </button>
+    <button class="accueil-choix" onclick="choisirVue('list')">
+      <span class="icone">📋</span>
+      <span><strong>Tableau</strong><small>Je vois la liste de toutes les places</small></span>
+    </button>
+    <p class="accueil-note">Tu pourras changer à tout moment avec les boutons en haut.</p>
+  </div>
+</div>
 
 <header>
   <div class="header-top">
@@ -360,17 +413,17 @@
     <h2 id="modal-title">Poste</h2>
     <p id="modal-subtitle"></p>
     <div class="field">
-      <label for="input-nom">Ton Nom & Prénom (laisser vide pour libérer la place)</label>
+      <label for="input-nom" id="label-nom">Ton nom et ton prénom</label>
       <input type="text" id="input-nom" placeholder="Ex: DUPONT Thomas" autocomplete="off" enterkeyhint="next" />
     </div>
     <div class="field">
-      <label for="input-pin">Code PIN personnel (4 chiffres min. pour verrouiller ta case)</label>
-      <input type="password" id="input-pin" inputmode="numeric" placeholder="Ex: 1234" maxlength="12" enterkeyhint="done" />
+      <label for="input-pin" id="label-pin">Code (facultatif)</label>
+      <input type="password" id="input-pin" inputmode="numeric" placeholder="Tu peux laisser vide" maxlength="12" enterkeyhint="done" />
     </div>
     <div class="error-msg" id="modal-error"></div>
     <div class="modal-actions">
       <button class="btn btn-secondary" onclick="closeModal()">Annuler</button>
-      <button class="btn btn-primary" onclick="savePoste()">Valider & Verrouiller</button>
+      <button class="btn btn-primary" onclick="savePoste()">Valider</button>
     </div>
   </div>
 </div>
@@ -409,6 +462,24 @@
       c.classList.toggle('active', c.dataset.filter === f);
     });
     render();
+  }
+
+  function choisirVue(vue) {
+    document.getElementById('accueil').hidden = true;
+    document.body.classList.remove('modal-ouvert');
+    switchTab(vue);
+  }
+
+  // Clé gardée dans ce téléphone : permet de modifier sa place sans code
+  function cleTelephone() {
+    try {
+      let c = localStorage.getItem('amphi-cle');
+      if (!c) {
+        c = Array.from(crypto.getRandomValues(new Uint8Array(16)), o => o.toString(16).padStart(2, '0')).join('');
+        localStorage.setItem('amphi-cle', c);
+      }
+      return c;
+    } catch (e) { return ''; }
   }
 
   function switchTab(tab) {
@@ -537,6 +608,12 @@
     currentPoste = p;
     document.getElementById('modal-title').textContent = `${p.dept} — ${p.unite}`;
     document.getElementById('modal-subtitle').textContent = `${p.region} • Place ${p.sexe === 'M' ? 'Homme' : 'Femme'}`;
+    document.getElementById('label-nom').textContent = p.nom
+      ? 'Nom inscrit (efface-le puis valide pour libérer la place)'
+      : 'Ton nom et ton prénom';
+    document.getElementById('label-pin').textContent = p.nom
+      ? "Code (inutile si tu as réservé avec ce téléphone)"
+      : 'Code (facultatif) : sert à modifier depuis un autre téléphone';
     document.getElementById('input-nom').value = p.nom || '';
     document.getElementById('input-pin').value = '';
     document.getElementById('modal-error').textContent = '';
@@ -556,8 +633,12 @@
     const pin = document.getElementById('input-pin').value.trim();
     const errEl = document.getElementById('modal-error');
 
-    if (pin.length < 4) {
-      errEl.textContent = 'Saisis un code PIN de 4 caractères minimum.';
+    if (!nom && !currentPoste.nom) {
+      errEl.textContent = 'Écris ton nom et ton prénom.';
+      return;
+    }
+    if (pin && pin.length < 4) {
+      errEl.textContent = 'Le code doit faire 4 caractères minimum (ou laisse-le vide).';
       return;
     }
 
@@ -565,7 +646,7 @@
       const res = await fetch(`/api/postes/${currentPoste.id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nom, pin })
+        body: JSON.stringify({ nom, pin, cle: cleTelephone() })
       });
       const data = await res.json();
       if (!res.ok) {

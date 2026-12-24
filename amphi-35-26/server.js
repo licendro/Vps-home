@@ -31,6 +31,11 @@ function saveData(data) {
   fs.renameSync(DATA_FILE + '.tmp', DATA_FILE);
 }
 
+// Jamais envoyés aux visiteurs : le code et la clé du téléphone qui a réservé
+function publicPoste({ pin, cle, ...rest }) {
+  return rest;
+}
+
 // Au démarrage : reprend la liste corrigée de data.json en gardant les noms et PIN déjà inscrits
 function syncSeed() {
   const inscrits = new Map(loadData().map(p => [p.id, p]));
@@ -38,7 +43,7 @@ function syncSeed() {
   const ids = new Set(seed.map(p => p.id));
   const data = seed.map(p => {
     const old = inscrits.get(p.id);
-    return old ? { ...p, nom: old.nom, pin: old.pin } : p;
+    return old ? { ...p, nom: old.nom, pin: old.pin, cle: old.cle } : p;
   });
   // Un poste retiré de la liste mais déjà réservé n'est pas effacé
   for (const p of inscrits.values()) if (!ids.has(p.id) && p.nom) data.push(p);
@@ -50,7 +55,7 @@ syncSeed();
 app.get('/api/postes', (req, res) => {
   try {
     const data = loadData();
-    const safe = data.map(({ pin, ...rest }) => rest);
+    const safe = data.map(publicPoste);
     res.json(safe);
   } catch (err) {
     res.status(500).json({ error: 'Erreur lecture données' });
@@ -61,11 +66,13 @@ app.get('/api/postes', (req, res) => {
 app.post('/api/postes/:id', (req, res) => {
   try {
     const id = req.params.id;
-    const nom = (req.body.nom || '').trim();
-    const pin = (req.body.pin || '').trim();
+    const texte = v => (typeof v === 'string' ? v.trim() : '');
+    const nom = texte(req.body.nom).slice(0, 80);
+    const pin = texte(req.body.pin).slice(0, 12); // facultatif
+    const cle = texte(req.body.cle).slice(0, 64); // identifie le téléphone qui réserve
 
-    if (!pin || pin.length < 4) {
-      return res.status(400).json({ error: 'Un code PIN (4 caractères min.) est requis.' });
+    if (pin && pin.length < 4) {
+      return res.status(400).json({ error: 'Le code doit faire 4 caractères minimum (ou laisse-le vide).' });
     }
 
     const data = loadData();
@@ -74,18 +81,29 @@ app.post('/api/postes/:id', (req, res) => {
       return res.status(404).json({ error: 'Poste introuvable.' });
     }
 
-    // Si la case est déjà occupée, vérifier le PIN ou le code admin
     if (poste.nom && poste.nom.trim() !== '') {
-      if (pin !== poste.pin && pin !== ADMIN_PIN) {
-        return res.status(403).json({ error: 'Case verrouillée : code PIN incorrect.' });
+      // Déjà pris : seul le même téléphone, le bon code ou le code admin peut modifier
+      const memeTelephone = !!cle && cle === poste.cle;
+      const bonCode = !!pin && (pin === poste.pin || pin === ADMIN_PIN);
+      if (!memeTelephone && !bonCode) {
+        return res.status(403).json({
+          error: poste.pin
+            ? 'Place déjà prise : il faut le code de la personne inscrite.'
+            : 'Place déjà prise : seul le téléphone qui a réservé peut la modifier.'
+        });
       }
+      poste.nom = nom;
+      if (!nom) { poste.pin = ''; poste.cle = ''; }
+      else if (memeTelephone && pin && pin !== ADMIN_PIN) poste.pin = pin;
+    } else {
+      if (!nom) return res.status(400).json({ error: 'Écris ton nom et ton prénom.' });
+      poste.nom = nom;
+      poste.pin = pin;
+      poste.cle = cle;
     }
-
-    poste.nom = nom;
-    poste.pin = nom ? pin : '';
     saveData(data);
 
-    const { pin: _, ...safePoste } = poste;
+    const safePoste = publicPoste(poste);
     io.emit('poste_updated', safePoste);
     res.json(safePoste);
   } catch (err) {

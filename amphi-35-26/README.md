@@ -11,5 +11,5 @@ Le script génère `.env` (port, code admin). Les inscriptions sont dans `data/p
 
 ## Variables
 - `PORT` (défaut : `3000`), `HOST` (défaut : `0.0.0.0`)
-- `ADMIN_PIN` : débloque n'importe quelle case en cas d'oubli de PIN. À définir : le défaut `3526` est public.
+- `ADMIN_PIN` : débloque n'importe quelle case en cas d’oubli. À définir : le défaut `3526` est public.
 - `DATA_FILE` (défaut : `data/postes.json`)
