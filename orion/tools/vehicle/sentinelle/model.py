@@ -284,7 +284,7 @@ def flange(pa, depth, closed_inner=None):
 # atlas « detail » 8x8 cases (512 px) — indices de case utilisés par les matériaux
 SW = {'trim': 0, 'plastic': 1, 'fabric': 2, 'carpet': 3, 'chrome': 4, 'grille': 5, 'rubber': 6, 'dash': 7,
       'headliner': 8, 'rim': 9, 'rimdark': 10, 'leather': 11, 'cluster': 12, 'disc': 13, 'cowl': 14, 'under': 15,
-      'tan': 20, 'wood': 21,
+      'tan': 20, 'wood': 21, 'speaker': 22, 'mat': 23, 'engine': 32,
       'mirror': 16, 'screen': 17, 'caliper': 18, 'badge': 19}
 # atlas « lights » 4x4 cases
 LT = {'head': 0, 'tail': 1, 'amber': 2, 'reverse': 3, 'red': 4, 'blue': 5, 'brake3': 6, 'housing': 7,
@@ -633,14 +633,11 @@ def interior(emit, sk, SEAT_F, SEAT_R, SEAT_Z, STEER, res):
     wall([[0.70, 0.93, BZ], [0.70, 2.30, BZ], [0.70, 2.30, 0.30], [0.70, 0.93, 0.30]], [(0, 2, 1), (0, 3, 2)], 'plastic')
     wall([[0, 2.30, BZ], [0.72, 2.30, BZ], [0.72, 2.30, 0.20], [0, 2.30, 0.20]], [(0, 1, 2), (0, 2, 3)], 'trim')
     wall([[0, 0.93, BZ], [0.72, 0.93, BZ], [0.72, 0.93, 0.34], [0, 0.93, 0.34]], [(0, 2, 1), (0, 3, 2)], 'under')
-    P, T = rbox((0.0, 1.70, 0.02), (0.30, 0.34, 0.16), seg)
-    emit(P, T, 'vehicle_mesh', 'rimdark', 'engine', both=False)
-    P, T = rbox((0.0, 1.70, 0.20), (0.22, 0.26, 0.03), seg)
-    emit(P, T, 'vehicle_mesh', 'trim', 'engine', both=False)
-    P, T = rbox((0.48, 1.25, 0.12), (0.12, 0.10, 0.10), seg)          # batterie
-    emit(P, T, 'vehicle_mesh', 'trim', 'bodyshell', both=False)
-    P, T = rbox((-0.48, 1.95, 0.10), (0.10, 0.12, 0.08), seg)          # boîte à air
-    emit(P, T, 'vehicle_mesh', 'plastic', 'bodyshell', both=False)
+    # moteur : un seul plan texturé (vue de dessus peinte), aucune géométrie inutile
+    P = np.array([[-0.69, 2.28, 0.17], [0.69, 2.28, 0.17], [0.69, 0.95, 0.17], [-0.69, 0.95, 0.17]])
+    emit(P, [(0, 2, 1), (0, 3, 2)], 'vehicle_mesh', 'engine', 'engine', both=False,
+         uv0=lambda Q: np.stack([(0.01 + 1.98 * (Q[:, 0] + 0.69) / 1.38) / 8,
+                                 (4.01 + 1.98 * (2.28 - Q[:, 1]) / 1.33) / 8], -1))
     # coffre : plancher moquetté et joues
     TZ = -0.12
     wall([[0, -2.36, TZ], [0, -1.50, TZ], [0.78, -1.50, TZ], [0.78, -2.36, TZ]], [(0, 2, 1), (0, 3, 2)], 'carpet')
@@ -652,6 +649,58 @@ def interior(emit, sk, SEAT_F, SEAT_R, SEAT_Z, STEER, res):
     emit(P, grid_tris(len(ys), 2), 'vehicle_mesh', 'headliner', 'bodyshell')
     P, T = rbox((0.0, -0.20, ROOF_Z - 0.045), (0.10, 0.06, 0.012), seg)   # plafonnier
     emit(P, T, 'vehicle_mesh', 'chrome', 'interiorlight', both=False)
+    # contre-portes : bandeau bois, accoudoir cuir, tirette chromée, grille de haut-parleur
+    for side, lr, sx in SIDES:
+        for pos, (y0, y1) in (('f', DOOR_F), ('r', DOOR_R)):
+            bone = f'door_{side}side_{pos}'; yc = (y0 + y1) / 2; L_ = (y1 - y0) / 2 - 0.08
+            for c, sz, mat in (((sx * 0.775, yc, 0.30), (0.012, L_, 0.022), 'wood'),
+                               ((sx * 0.755, yc - 0.04, 0.15), (0.035, L_ * 0.7, 0.025), 'leather'),
+                               ((sx * 0.775, yc + L_ * 0.55, 0.24), (0.01, 0.07, 0.012), 'chrome'),
+                               ((sx * 0.778, yc, 0.05), (0.008, L_ * 0.9, 0.09), 'tan'),
+                               ((sx * 0.772, yc + L_ * 0.45, -0.12), (0.01, 0.09, 0.07), 'speaker')):
+                P, T = rbox(c, sz, 1)
+                emit(P, T, 'vehicle_mesh', mat, bone, both=False)
+    # pédalier alu, sélecteur de boîte, commandes de console
+    for x in (-0.52, -0.40):
+        P, T = rbox((x, 0.66, -0.20), (0.035 if x < -0.45 else 0.06, 0.01, 0.045), 1, -0.5)
+        emit(P, T, 'vehicle_mesh', 'chrome', 'bodyshell', both=False)
+    P, T = rbox((0.0, 0.26, 0.085), (0.022, 0.035, 0.04), 1)
+    emit(P, T, 'vehicle_mesh', 'tan', 'bodyshell', both=False)
+    P, T = rbox((0.0, 0.26, 0.128), (0.024, 0.037, 0.006), 1)
+    emit(P, T, 'vehicle_mesh', 'chrome', 'bodyshell', both=False)
+    P, T = cyl((0.0, 0.14, 0.058), (0.0, 0.14, 0.075), 0.03, 16)        # molette multimédia
+    emit(P, T, 'vehicle_mesh', 'chrome', 'bodyshell', both=False)
+    # aérateurs latéraux et horloge analogique au centre
+    for x in (-0.68, 0.68):
+        P, T = rbox((x, 0.535, 0.21), (0.06, 0.01, 0.03), 1)
+        emit(P, T, 'vehicle_mesh', 'chrome', 'bodyshell', both=False)
+    P, T = cyl((0.0, 0.54, 0.255), (0.0, 0.53, 0.255), 0.035, 20)
+    emit(P, T, 'vehicle_mesh', 'chrome', 'bodyshell', both=False)
+    # pare-soleil, rétroviseur intérieur, poignées de maintien
+    for x in (-0.38, 0.38):
+        P, T = rbox((x, Y_RF + 0.02, ROOF_Z - 0.06), (0.17, 0.08, 0.008), 1, 0.3)
+        emit(P, T, 'vehicle_mesh', 'headliner', 'bodyshell', both=False)
+    P, T = rbox((0.0, Y_RF + 0.03, ROOF_Z - 0.10), (0.11, 0.012, 0.03), 1)
+    emit(P, T, 'vehicle_mesh', 'trim', 'bodyshell', both=False)
+    P = np.array([[-0.10, Y_RF + 0.017, ROOF_Z - 0.125], [0.10, Y_RF + 0.017, ROOF_Z - 0.125],
+                  [0.10, Y_RF + 0.017, ROOF_Z - 0.075], [-0.10, Y_RF + 0.017, ROOF_Z - 0.075]])
+    emit(P, [(0, 2, 1), (0, 3, 2)], 'vehicle_mesh', 'mirror', 'bodyshell', both=False)
+    P, T = cyl((0.0, Y_RF + 0.05, ROOF_Z - 0.04), (0.0, Y_RF + 0.03, ROOF_Z - 0.085), 0.008, 6)
+    emit(P, T, 'vehicle_mesh', 'chrome', 'bodyshell', both=False)
+    for sx in (1, -1):
+        for y in (0.30, -0.65):
+            P, T = rbox((sx * 0.62, y, ROOF_Z - 0.09), (0.012, 0.08, 0.012), 1)
+            emit(P, T, 'vehicle_mesh', 'tan', 'bodyshell', both=False)
+    # écrans arrière au dos des appuie-tête avant (passagers de direction)
+    for sx, bone in ((1, 'seat_pside_f'), (-1, 'seat_dside_f')):
+        x = 0.40 * sx; y = SEAT_F - 0.44; z = SEAT_Z + 0.66
+        P = np.array([[x + 0.09, y, z - 0.055], [x - 0.09, y, z - 0.055], [x - 0.09, y, z + 0.055], [x + 0.09, y, z + 0.055]])
+        emit(P, [(0, 2, 1), (0, 3, 2)], 'vehicle_mesh', 'screen', bone, both=False,
+             uv0=cell_uv(SW['screen'], 8, np.array([1, 0, 0, 1.]), np.array([1, 1, 0, 0.])))
+    # tapis de sol bordés
+    for x, y in ((-0.40, 0.40), (0.40, 0.40), (-0.40, -0.55), (0.40, -0.55)):
+        P, T = rbox((x, y, -0.272), (0.22, 0.20, 0.006), 1)
+        emit(P, T, 'vehicle_mesh', 'mat', 'chassis', both=False)
     # volant (jante en tore, 3 branches) dans le plan normal à la colonne
     ax = np.array([0, math.cos(math.radians(-22)), math.sin(math.radians(-22))])
     e1 = np.array([1.0, 0, 0]); e2 = np.cross(ax, e1)

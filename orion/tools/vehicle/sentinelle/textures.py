@@ -27,6 +27,42 @@ def noise(h, w, amp, blur=0.0):
     return n * amp
 
 
+# ============================================================================ moteur peint (vue de dessus)
+def engine_bay(S):
+    """Compartiment moteur vu de dessus : haut de l'image = avant de la voiture, gauche = côté conducteur."""
+    im = Image.new('RGB', (S, S), (20, 21, 24)); d = ImageDraw.Draw(im)
+    k = S / 512
+    def R(x0, y0, x1, y1, c, r=8, o=None):
+        d.rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k], r * k, fill=c, outline=o, width=max(1, int(2 * k)))
+    R(20, 6, 492, 40, (30, 31, 34), 4)                                   # traverse
+    for i in range(30): d.line([(30 + i * 15.5) * k, 10 * k, (30 + i * 15.5) * k, 36 * k], fill=(55, 57, 60), width=max(1, int(3 * k)))
+    R(140, 60, 372, 360, (38, 40, 44), 30, (12, 12, 14))                 # blocs V8 (vue d'ensemble)
+    for bx in (150, 290):
+        R(bx, 80, bx + 72, 340, (58, 60, 64), 14)
+        for j in range(4):
+            cy = 110 + j * 62
+            d.ellipse([(bx + 18) * k, cy * k, (bx + 54) * k, (cy + 36) * k], fill=(24, 24, 26))
+            d.ellipse([(bx + 26) * k, (cy + 8) * k, (bx + 46) * k, (cy + 28) * k], fill=(150, 30, 30))
+    R(212, 90, 300, 330, (16, 28, 52), 20, (190, 150, 60))                # couvre-moteur M.C.C.A
+    try:
+        f = ImageFont.truetype(FB, int(22 * k))
+        txt = Image.new('RGBA', (int(230 * k), int(40 * k))); ImageDraw.Draw(txt).text((0, 0), 'SENTINELLE  V8', font=f, fill=(214, 176, 82))
+        txt = txt.rotate(90, expand=True); im.paste(txt, (int(244 * k), int(110 * k)), txt)
+    except Exception: pass
+    R(40, 70, 120, 150, (20, 20, 22), 6); R(48, 78, 112, 100, (160, 30, 30), 4)    # batterie
+    R(392, 60, 480, 170, (32, 33, 36), 18)                                          # boîte à air
+    d.line([436 * k, 170 * k, 380 * k, 230 * k, 300 * k, 360 * k], fill=(26, 26, 28), width=int(26 * k))
+    d.ellipse([40 * k, 200 * k, 100 * k, 260 * k], fill=(230, 230, 230)); d.ellipse([58 * k, 218 * k, 82 * k, 242 * k], fill=(230, 190, 30))  # liquide refroidissement
+    d.ellipse([410 * k, 220 * k, 466 * k, 276 * k], fill=(210, 210, 214)); d.ellipse([426 * k, 236 * k, 450 * k, 260 * k], fill=(40, 90, 200))  # lave-glace
+    R(40, 300, 110, 360, (36, 36, 40), 6, (190, 150, 60))                           # boîte à fusibles
+    d.ellipse([410 * k, 320 * k, 450 * k, 360 * k], fill=(220, 200, 60))            # liquide de frein
+    R(20, 470, 492, 506, (26, 27, 30), 4)                                           # tablier
+    a = np.asarray(im, np.float32)
+    yy, xx = np.mgrid[0:S, 0:S] / S
+    a *= (0.75 + 0.25 * np.exp(-((xx - 0.5) ** 2 + (yy - 0.45) ** 2) * 4))[..., None]   # ombre de fond de baie
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
 # ============================================================================ atlas « detail » (1024, 8x8)
 def detail_atlas(cell=256):
     n = 8
@@ -77,6 +113,10 @@ def detail_atlas(cell=256):
         d.line([c, (c[0] + math.cos(a) * r * 0.85, c[1] - math.sin(a) * r * 0.85)], fill=(230, 120, 40), width=4)
     d.text((cell, cell * 1.8), 'SENTINELLE', font=ImageFont.truetype(FC, 18), fill=(120, 140, 170), anchor='mm')
     i = M.SW['cluster']; A[(i // n) * cell:(i // n + 1) * cell, (i % n) * cell:(i % n + 1) * cell, :3] = np.asarray(im.resize((cell, cell), Image.LANCZOS), np.float32)
+    put('speaker', flat((22, 22, 24)) + (((xx * 24) % 1 < 0.45) & ((yy * 24) % 1 < 0.45))[..., None] * 40)
+    edge = ((xx < 0.06) | (xx > 0.94) | (yy < 0.06) | (yy > 0.94))[..., None]
+    put('mat', flat((40, 32, 27), 6, 0.4) * (1 - edge) + edge * np.array([150, 96, 58.]))
+    A[4 * cell:6 * cell, 0:2 * cell, :3] = np.asarray(engine_bay(cell * 2), np.float32)
     # écran de la tablette M.C.C.A (paysage)
     im = Image.new('RGB', (cell * 4, cell * 4), (10, 18, 34)); d = ImageDraw.Draw(im); S4 = cell * 4
     d.rectangle([0, 0, S4, 60], fill=(18, 32, 58))
