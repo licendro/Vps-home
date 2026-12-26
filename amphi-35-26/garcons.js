@@ -7,11 +7,15 @@ const RANG_MAX = 200;
 
 module.exports = function garcons({ app, io, loadData, saveData, publicPoste, nouvelId, texte, dataFile, adminPin }) {
   const FICHIER = path.join(path.dirname(dataFile), 'garcons.json');
-  const lire = () => (fs.existsSync(FICHIER) ? JSON.parse(fs.readFileSync(FICHIER, 'utf8')) : []);
-  function ecrire(personnes) {
-    fs.writeFileSync(FICHIER + '.tmp', JSON.stringify(personnes, null, 2), { encoding: 'utf8', mode: 0o600 });
-    fs.renameSync(FICHIER + '.tmp', FICHIER);
+  const FICHIER_ADMINS = path.join(path.dirname(dataFile), 'admins.json'); // clés des téléphones organisateurs
+  const lireJson = f => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : []);
+  function ecrireJson(f, valeur) {
+    fs.writeFileSync(f + '.tmp', JSON.stringify(valeur, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(f + '.tmp', f);
   }
+  const lire = () => lireJson(FICHIER);
+  const ecrire = personnes => ecrireJson(FICHIER, personnes);
+  const estAdmin = cle => !!cle && lireJson(FICHIER_ADMINS).includes(cle);
 
   const nomPlace = p => `${p.dept} — ${p.unite}`;
   const memeNom = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -44,21 +48,32 @@ module.exports = function garcons({ app, io, loadData, saveData, publicPoste, no
     return { data, hommes, personnes, parInscrit, places };
   }
 
+  // Un classement donné par l'organisateur n'a pas de téléphone : il revient à celui qui a fait la réservation
+  function moiDe(c, cle) {
+    if (!cle) return null;
+    const moi = c.personnes.find(p => p.cle === cle);
+    if (moi) return moi;
+    const sans = c.personnes.filter(p => !p.cle && c.places.has(p.id) && c.places.get(p.id).inscrit.cle === cle);
+    return sans.length === 1 ? sans[0] : null;
+  }
+
   function etat(cle) {
     const c = contexte();
-    const moi = cle && c.personnes.find(p => p.cle === cle);
+    const moi = moiDe(c, cle);
+    const libre = i => { const p = c.parInscrit.get(i.id); return !p || !p.cle; }; // nom que son propriétaire peut encore choisir
     return {
       postes: c.hommes.map(p => ({
         id: p.id, region: p.region, dept: p.dept, unite: p.unite,
-        inscrits: p.inscrits.map(i => ({ id: i.id, nom: i.nom, rang: (c.parInscrit.get(i.id) || {}).rang || null, code: !!i.pin }))
+        inscrits: p.inscrits.map(i => ({ id: i.id, nom: i.nom, rang: (c.parInscrit.get(i.id) || {}).rang || null, code: !!i.pin, libre: libre(i) }))
       })),
       personnes: c.personnes.map(p => {
         const place = c.places.get(p.id);
         return { id: p.id, nom: place ? place.inscrit.nom : p.nom, rang: p.rang, poste: place ? place.poste.id : null, souhait: p.souhait || null };
       }).sort((a, b) => a.rang - b.rang),
-      moi: moi ? { id: moi.id, avis: moi.avis || null, corrige: !!moi.corrige, inscrit: c.places.has(moi.id) ? c.places.get(moi.id).inscrit.id : null } : null,
+      admin: estAdmin(cle),
+      moi: moi ? { id: moi.id, avis: moi.avis || null, corrige: !!moi.corrige, verrou: !!moi.verrou, inscrit: c.places.has(moi.id) ? c.places.get(moi.id).inscrit.id : null } : null,
       // Réservations déjà faites avec ce téléphone sur le site principal
-      mesInscrits: !cle || moi ? [] : c.hommes.flatMap(p => p.inscrits.filter(i => i.cle === cle && !c.parInscrit.has(i.id))
+      mesInscrits: !cle || moi ? [] : c.hommes.flatMap(p => p.inscrits.filter(i => i.cle === cle && libre(i))
         .map(i => ({ id: i.id, nom: i.nom, poste: p.id })))
     };
   }
@@ -86,7 +101,8 @@ module.exports = function garcons({ app, io, loadData, saveData, publicPoste, no
   }
 
   function trouverMoi(c, cle) {
-    const moi = cle && c.personnes.find(p => p.cle === cle);
+    const moi = moiDe(c, cle);
+    if (moi) moi.cle = cle;
     if (!moi) throw new Refus(403, 'Donne d’abord ta place dans le classement.');
     return moi;
   }
@@ -110,13 +126,19 @@ module.exports = function garcons({ app, io, loadData, saveData, publicPoste, no
     const poste = c.hommes.find(p => p.inscrits.some(i => i.id === id));
     if (!poste) throw new Refus(404, 'Cette réservation n’existe plus, choisis ta place dans la liste.');
     const autre = c.parInscrit.get(id);
-    if (autre && autre !== personne) throw new Refus(409, `Ce nom a déjà un classement (${autre.rang}ᵉ). Si ce n’est pas toi, préviens l’organisateur.`);
+    if (autre && autre !== personne && autre.cle) throw new Refus(409, `Ce nom a déjà un classement (${autre.rang}ᵉ). Si ce n’est pas toi, préviens l’organisateur.`);
     const inscrit = poste.inscrits.find(i => i.id === id);
     if (inscrit.pin && inscrit.cle !== cle) {
       if (code !== inscrit.pin && code !== adminPin) throw new Refus(403, code ? 'Code incorrect.' : 'Cette réservation a un code : écris-le pour prouver que c’est toi.');
       if (code === inscrit.pin) inscrit.cle = cle;
     }
     if (poste.inscrits.some(i => i !== inscrit && memeNom(i.nom, personne.nom))) throw new Refus(409, 'Ce nom est déjà inscrit sur cette place.');
+    if (autre && autre !== personne) {
+      // L'organisateur a déjà donné son classement : c'est celui-là qui compte
+      personne.rang = autre.rang;
+      personne.verrou = true;
+      c.personnes.splice(c.personnes.indexOf(autre), 1);
+    }
     inscrit.nom = personne.nom;
     personne.inscrit = inscrit.id;
     return poste;
@@ -131,7 +153,9 @@ module.exports = function garcons({ app, io, loadData, saveData, publicPoste, no
     const nom = texte(corps.nom).slice(0, 80);
     if (!nom) throw new Refus(400, 'Écris ton nom et ton prénom.');
     const rang = lireRang(corps.rang);
-    if (rang !== moi.rang) {
+    const donne = c.parInscrit.get(texte(corps.inscrit)); // classement déjà donné par l'organisateur pour ce nom
+    if (rang !== moi.rang && !(donne && donne !== moi && !donne.cle)) {
+      if (moi.verrou) throw new Refus(403, 'Ton classement a été fixé par l’organisateur : vois avec lui.');
       if (moi.corrige) throw new Refus(403, 'Tu as déjà corrigé ton classement une fois : demande à l’organisateur.');
       rangLibre(c, rang, moi);
       moi.rang = rang;
@@ -161,12 +185,10 @@ module.exports = function garcons({ app, io, loadData, saveData, publicPoste, no
   action('/api/garcons/profil', (corps, cle) => {
     if (cle.length < 16) throw new Refus(400, 'Ton navigateur bloque la mémoire du site : quitte la navigation privée.');
     const c = contexte();
-    if (c.personnes.some(p => p.cle === cle)) throw new Refus(409, 'Ce téléphone a déjà donné sa place dans le classement.');
+    if (moiDe(c, cle)) throw new Refus(409, 'Ce téléphone a déjà donné sa place dans le classement.');
     const rang = lireRang(corps.rang);
     let nom = texte(corps.nom).slice(0, 80);
     if (!nom) throw new Refus(400, 'Écris ton nom et ton prénom.');
-    rangLibre(c, rang);
-
     const personne = { id: nouvelId(), cle, nom, rang, souhait: null, inscrit: null };
     const modifies = [];
     const inscritId = texte(corps.inscrit);
@@ -183,6 +205,7 @@ module.exports = function garcons({ app, io, loadData, saveData, publicPoste, no
       personne.inscrit = inscrit.id;
       modifies.push(poste);
     }
+    rangLibre(c, personne.rang);
     c.personnes.push(personne);
     if (modifies.length) saveData(c.data);
     ecrire(c.personnes);
@@ -255,17 +278,41 @@ module.exports = function garcons({ app, io, loadData, saveData, publicPoste, no
     ecrire(c.personnes);
   });
 
-  // Organisateur : corriger un rang, ou effacer un profil pour que le téléphone puisse le ressaisir
-  action('/api/garcons/admin', corps => {
+  // Le code admin n'est demandé qu'une fois : ce téléphone devient organisateur
+  action('/api/garcons/organisateur', (corps, cle) => {
+    if (cle.length < 16) throw new Refus(400, 'Ton navigateur bloque la mémoire du site : quitte la navigation privée.');
     if (texte(corps.code) !== adminPin) throw new Refus(403, 'Code admin incorrect.');
+    if (!estAdmin(cle)) ecrireJson(FICHIER_ADMINS, [...lireJson(FICHIER_ADMINS), cle]);
+  });
+
+  // Organisateur : fixer le classement de plusieurs personnes d'un coup. Rang vide = effacer son classement
+  action('/api/garcons/classement', (corps, cle) => {
+    if (!estAdmin(cle)) throw new Refus(403, 'Réservé à l’organisateur.');
+    const lignes = Array.isArray(corps.lignes) ? corps.lignes.slice(0, 500) : [];
     const c = contexte();
-    const personne = c.personnes.find(p => p.id === texte(corps.id));
-    if (!personne) throw new Refus(404, 'Personne introuvable.');
-    if (corps.effacer === true) c.personnes.splice(c.personnes.indexOf(personne), 1);
-    else {
-      const rang = lireRang(corps.rang);
-      rangLibre(c, rang, personne);
+    for (const l of lignes) {
+      if (!l) continue;
+      const id = texte(l.id);
+      let personne = c.personnes.find(p => p.id === id) || c.parInscrit.get(id);
+      if (l.rang === null) {
+        if (personne) c.personnes.splice(c.personnes.indexOf(personne), 1);
+        continue;
+      }
+      const rang = lireRang(l.rang);
+      if (!personne) {
+        const inscrit = c.hommes.flatMap(p => p.inscrits).find(i => i.id === id);
+        if (!inscrit) throw new Refus(409, 'La liste a changé : ferme puis rouvre le classement.');
+        personne = { id: nouvelId(), cle: '', nom: inscrit.nom, rang, souhait: null, inscrit: inscrit.id };
+        c.personnes.push(personne);
+      }
       personne.rang = rang;
+      personne.verrou = true;
+    }
+    // On vérifie les doublons à la fin : on peut donc inverser deux personnes
+    const vus = new Map();
+    for (const p of c.personnes) {
+      if (vus.has(p.rang)) throw new Refus(409, `Le classement ${p.rang} est donné deux fois : ${vus.get(p.rang)} et ${p.nom}.`);
+      vus.set(p.rang, p.nom);
     }
     ecrire(c.personnes);
   });

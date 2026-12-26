@@ -41,6 +41,12 @@
   tr.moi td { background: rgba(59,130,246,.3); }
   .veut { color: #fcd34d; font-weight: 700; }
   .sans { color: #fca5a5; font-weight: 700; }
+  .rang-ligne { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.12); margin: 0; }
+  .rang-ligne input { width: 76px; flex-shrink: 0; text-align: center; font-weight: 700; }
+  .rang-ligne input.faux { border: 2px solid #f87171; }
+  .rang-ligne span { overflow-wrap: anywhere; min-width: 0; }
+  .rang-ligne small { display: block; color: var(--muted); }
+  .barre { position: sticky; bottom: 0; background: var(--surface); padding: 4px 0 8px; }
   details { color: var(--muted); font-size: .9rem; }
   summary { padding: 8px 0; cursor: pointer; }
 </style>
@@ -95,14 +101,26 @@
     </table>
   </section>
 
+  <form class="bloc" id="bloc-classement" hidden>
+    <h2>Faire le classement</h2>
+    <p class="aide">Écris le numéro de chacun, puis enregistre. Laisse vide si tu ne sais pas.</p>
+    <div id="liste-classement"></div>
+    <div class="barre">
+      <p class="erreur" id="erreur-classement" role="alert"></p>
+      <button type="submit">Enregistrer le classement</button>
+      <button type="button" class="gris" id="fermer-classement">Fermer</button>
+    </div>
+  </form>
+
+  <button type="button" id="ouvrir-classement" hidden>🏆 Faire le classement</button>
   <details id="bloc-admin" hidden>
-    <summary>Organisateur : corriger un classement</summary>
-    <label for="a-qui">Personne</label><select id="a-qui"></select>
-    <label for="a-rang">Bon classement</label><input id="a-rang" inputmode="numeric" maxlength="3" />
-    <label for="a-code">Code admin</label><input id="a-code" type="password" autocomplete="off" />
-    <button type="button" id="a-corriger">Corriger le classement</button>
-    <button type="button" class="gris" id="a-effacer">Effacer son classement (il devra le redonner)</button>
-    <p class="erreur" id="erreur-admin" role="alert"></p>
+    <summary>Je suis l'organisateur</summary>
+    <form id="form-admin">
+      <label for="a-code">Code admin (demandé une seule fois sur ce téléphone)</label>
+      <input id="a-code" type="password" autocomplete="off" />
+      <button type="submit">Valider</button>
+      <p class="erreur" id="erreur-admin" role="alert"></p>
+    </form>
   </details>
 </main>
 
@@ -111,7 +129,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const e = n => (n === 1 ? '1er' : n + 'e');
-  let etat = null, seulementVeut = false, confirmer = false, occupe = false, cibleMontree = null, correction = false;
+  let etat = null, seulementVeut = false, confirmer = false, occupe = false, cibleMontree = null, correction = false, classement = false;
 
   // Même clé que la page principale : le téléphone est reconnu sur les deux
   function cleTelephone() {
@@ -190,26 +208,32 @@
     if (!m) correction = false;
     $('bloc-profil').hidden = !!m && !correction;
     $('bloc-moi').hidden = !m || correction;
-    $('bloc-tableau').hidden = false;
-    $('bloc-admin').hidden = !etat.personnes.length;
+    // L'écran de classement n'est pas redessiné pendant la saisie
+    if (!etat.admin) classement = false;
+    $('bloc-classement').hidden = !classement;
+    $('bloc-tableau').hidden = classement;
+    $('ouvrir-classement').hidden = !etat.admin || classement;
+    $('bloc-admin').hidden = etat.admin;
+    if (classement) { $('bloc-profil').hidden = true; $('bloc-moi').hidden = true; }
     if (m && !correction) afficherMoi(m); else afficherProfil(m);
     afficherTableau(m);
-    remplir($('a-qui'), etat.personnes.map(p => `<option value="${p.id}">${esc(`${e(p.rang)} ${p.nom}`)}</option>`).join(''));
   }
 
   const simple = n => n.normalize('NFD').replace(/[^a-zA-Z]/g, '').toLowerCase();
-  // Noms déjà inscrits sur le site mais sans classement
+  // Noms inscrits sur le site et pas encore reliés à un téléphone sur cette page
+  const aRelier = () => etat.postes.flatMap(p => p.inscrits.filter(i => i.libre).map(i => ({ ...i, poste: p.id })));
+  // Noms inscrits sur le site mais sans classement
   const sansRang = () => etat.postes.flatMap(p => p.inscrits.filter(i => !i.rang).map(i => ({ ...i, poste: p.id })));
 
   function afficherProfil(m) {
     $('titre-profil').textContent = m ? 'Corriger mes infos' : "Bienvenue ! 3 questions et c'est parti";
     $('aide-profil').textContent = m
-      ? (etat.moi.corrige ? "Tu as déjà corrigé ton classement une fois : pour le changer encore, demande à l'organisateur." : 'Tu peux corriger ton classement une seule fois.')
+      ? (etat.moi.verrou ? "Ton classement a été fixé par l'organisateur : pour le changer, vois avec lui." : etat.moi.corrige ? "Tu as déjà corrigé ton classement une fois : pour le changer encore, demande à l'organisateur." : 'Tu peux corriger ton classement une seule fois.')
       : 'À remplir une seule fois. Vérifie bien ton classement : tu ne pourras le corriger qu\'une fois.';
     $('annuler-correction').hidden = !m;
     const miens = new Set(etat.mesInscrits.map(i => i.id));
     const option = i => `<option value="i:${i.id}">${esc(`${i.nom} : ${lieu(poste(i.poste))}`)}</option>`;
-    const liste = sansRang().sort((a, b) => miens.has(b.id) - miens.has(a.id) || a.nom.localeCompare(b.nom));
+    const liste = aRelier().filter(i => !m || i.id !== etat.moi.inscrit).sort((a, b) => miens.has(b.id) - miens.has(a.id) || a.nom.localeCompare(b.nom));
     const actuelle = m && m.poste ? option({ id: etat.moi.inscrit, nom: 'Ma place', poste: m.poste }) : '';
     remplir($('origine'),
       actuelle + (m || miens.size ? '' : '<option value="">Choisis…</option>') +
@@ -224,7 +248,7 @@
   // Le code n'est demandé que si la réservation choisie en a un et vient d'un autre appareil
   function afficherCode() {
     const id = $('origine').value.slice(2);
-    const i = sansRang().find(x => x.id === id);
+    const i = aRelier().find(x => x.id === id);
     $('bloc-code').hidden = !(i && i.code && !etat.mesInscrits.some(x => x.id === id));
   }
 
@@ -257,9 +281,9 @@
     $('mon-rang').textContent = `${m.nom}, tu es ${e(m.rang)} au classement.`;
     $('ma-place').textContent = m.poste ? `Ta place : ${lieu(poste(m.poste))}` : "Tu n'as pas de place pour l'instant";
 
-    const double = sansRang().find(i => simple(i.nom) === simple(m.nom));
+    const double = aRelier().find(i => i.id !== etat.moi.inscrit && simple(i.nom) === simple(m.nom));
     $('doublon').innerHTML = double
-      ? `<div class="message alerte">Ton nom est en double : <b>${esc(double.nom)}</b> est aussi inscrit en ${esc(lieu(poste(double.poste)))}, sans classement. C'est toi ?</div>
+      ? `<div class="message alerte">Ton nom est en double : <b>${esc(double.nom)}</b> est aussi inscrit en ${esc(lieu(poste(double.poste)))}. C'est toi ?</div>
         <button type="button" onclick="ouvrirCorrection('${double.id}')">Oui, c'est moi : réunir les deux</button>` : '';
 
     remplir($('cible'), '<option value="">Choisis une place…</option>' + options(p => {
@@ -325,7 +349,12 @@
       inscrit: o.startsWith('i:') ? o.slice(2) : '', origine: o.startsWith('i:') || o === 'aucune' ? '' : o
     }, err).then(ok => { if (ok && correction) { correction = false; afficher(); } });
   });
-  $('origine').addEventListener('change', afficherCode);
+  $('origine').addEventListener('change', () => {
+    afficherCode();
+    // Déjà classé par l'organisateur : on reprend son numéro
+    const i = aRelier().find(x => x.id === $('origine').value.slice(2));
+    if (i && i.rang) $('rang').value = i.rang;
+  });
   $('corriger').onclick = () => ouvrirCorrection();
   $('annuler-correction').onclick = () => { correction = false; afficher(); };
   function filtrer(v) {
@@ -336,10 +365,48 @@
   }
   $('f-tous').onclick = () => filtrer(false);
   $('f-veut').onclick = () => filtrer(true);
-  const admin = corps => envoyer('admin', { id: $('a-qui').value, code: $('a-code').value, ...corps }, $('erreur-admin'))
-    .then(ok => { if (ok) $('erreur-admin').textContent = '✅ C\'est fait.'; });
-  $('a-corriger').onclick = () => admin({ rang: Number($('a-rang').value) });
-  $('a-effacer').onclick = () => admin({ effacer: true });
+  $('form-admin').addEventListener('submit', ev => {
+    ev.preventDefault();
+    envoyer('organisateur', { code: $('a-code').value }, $('erreur-admin')).then(ok => { if (ok) { $('a-code').value = ''; ouvrirClassement(); } });
+  });
+
+  function ouvrirClassement() {
+    classement = true;
+    correction = false;
+    const gens = [...etat.personnes, ...sansRang()];
+    $('liste-classement').innerHTML = gens.map(p => `<label class="rang-ligne">
+      <input inputmode="numeric" maxlength="3" autocomplete="off" data-id="${p.id}" data-avant="${p.rang || ''}" value="${p.rang || ''}" placeholder="?" />
+      <span>${esc(p.nom)}<small>${p.poste ? esc(lieu(poste(p.poste))) : 'Sans place'}</small></span></label>`).join('') || '<p>Aucun garçon inscrit pour le moment.</p>';
+    $('erreur-classement').textContent = '';
+    afficher();
+    $('bloc-classement').scrollIntoView();
+  }
+  const champsRang = () => [...$('liste-classement').querySelectorAll('input')];
+  // Signale tout de suite les numéros en double ou faux
+  function verifierRangs() {
+    const n = new Map();
+    for (const c of champsRang()) if (c.value.trim()) n.set(Number(c.value), (n.get(Number(c.value)) || 0) + 1);
+    let faux = 0;
+    for (const c of champsRang()) {
+      const v = c.value.trim(), mauvais = !!v && (!/^\d+$/.test(v) || Number(v) < 1 || Number(v) > 200 || n.get(Number(v)) > 1);
+      c.classList.toggle('faux', mauvais);
+      if (mauvais) faux++;
+    }
+    $('erreur-classement').textContent = faux ? 'Numéro en double ou incorrect : regarde les cases rouges.' : '';
+    return !faux;
+  }
+  $('liste-classement').addEventListener('input', verifierRangs);
+  $('bloc-classement').addEventListener('submit', ev => {
+    ev.preventDefault();
+    if (!verifierRangs()) return;
+    const lignes = champsRang().filter(c => c.value.trim() !== c.dataset.avant)
+      .map(c => ({ id: c.dataset.id, rang: c.value.trim() ? Number(c.value) : null }));
+    const fini = () => { classement = false; afficher(); $('bloc-tableau').scrollIntoView(); };
+    if (!lignes.length) return fini();
+    envoyer('classement', { lignes }, $('erreur-classement')).then(ok => { if (ok) fini(); });
+  });
+  $('ouvrir-classement').onclick = ouvrirClassement;
+  $('fermer-classement').onclick = () => { classement = false; afficher(); };
 
   let minuteur;
   const recharger = () => { clearTimeout(minuteur); minuteur = setTimeout(() => envoyer('etat', {}), 150); };

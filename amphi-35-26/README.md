@@ -15,4 +15,4 @@ Le script génère `.env` (port, code admin). Les inscriptions sont dans `data/p
 - `DATA_FILE` (défaut : `data/postes.json`)
 
 ## Page `/garcons`
-Tableau des garçons trié par classement. Au premier accès, chaque appareil donne une seule fois son nom, son rang et sa place d'origine (celle du site principal). On peut afficher la place voulue, ou prendre une place libre ou occupée par quelqu'un classé derrière : il la perd et est prévenu (échange automatique s'il voulait la place quittée). L'organisateur corrige un rang avec `ADMIN_PIN`. Données : `data/garcons.json`.
+Tableau des garçons trié par classement. Au premier accès, chaque appareil donne une seule fois son nom, son rang et sa place d'origine (celle du site principal). On peut afficher la place voulue, ou prendre une place libre ou occupée par quelqu'un classé derrière : il la perd et est prévenu (échange automatique s'il voulait la place quittée). L'organisateur entre `ADMIN_PIN` une fois sur son téléphone (`data/admins.json`) puis remplit le classement de tout le monde. Données : `data/garcons.json`.
