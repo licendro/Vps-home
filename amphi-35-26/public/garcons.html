@@ -411,6 +411,7 @@
       const [nom, lieuTexte] = [ligne.querySelector('span').firstChild.textContent, ligne.querySelector('small').textContent];
       ligne.insertAdjacentHTML('beforeend', `<div class="message alerte confirmation">Supprimer <b>${esc(nom)}</b> (${esc(lieuTexte)}) ? Son classement et sa place seront effacés.
         <button type="button" class="gris" data-oui="${b.dataset.suppr}">Oui, supprimer</button><button type="button" class="gris" data-non="1">Non</button></div>`);
+      ligne.querySelector('.confirmation').scrollIntoView({ block: 'center' });
     } else if (b.dataset.non) ouverte.remove();
     else if (b.dataset.oui) envoyer('supprimer', { id: b.dataset.oui }, $('erreur-classement')).then(ok => { if (ok) { ligne.remove(); verifierRangs(); } });
   });
