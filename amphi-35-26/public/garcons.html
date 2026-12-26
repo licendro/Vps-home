@@ -46,6 +46,10 @@
   .rang-ligne input.faux { border: 2px solid #f87171; }
   .rang-ligne span { overflow-wrap: anywhere; min-width: 0; }
   .rang-ligne small { display: block; color: var(--muted); }
+  .ligne { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid rgba(255,255,255,.12); }
+  .ligne .rang-ligne { flex: 1; min-width: 0; border: none; }
+  .ligne > .poubelle { width: 48px; margin: 0; padding: 11px 0; flex-shrink: 0; }
+  .ligne > .confirmation { width: 100%; margin: 0 0 10px; }
   .barre { position: sticky; bottom: 0; background: var(--surface); padding: 4px 0 8px; }
   details { color: var(--muted); font-size: .9rem; }
   summary { padding: 8px 0; cursor: pointer; }
@@ -103,7 +107,7 @@
 
   <form class="bloc" id="bloc-classement" hidden>
     <h2>Faire le classement</h2>
-    <p class="aide">Écris le numéro de chacun, puis enregistre. Laisse vide si tu ne sais pas.</p>
+    <p class="aide">Écris le numéro de chacun, puis enregistre. Laisse vide si tu ne sais pas. 🗑️ supprime une ligne en trop (nom en double).</p>
     <div id="liste-classement"></div>
     <div class="barre">
       <p class="erreur" id="erreur-classement" role="alert"></p>
@@ -374,9 +378,10 @@
     classement = true;
     correction = false;
     const gens = [...etat.personnes, ...sansRang()];
-    $('liste-classement').innerHTML = gens.map(p => `<label class="rang-ligne">
+    $('liste-classement').innerHTML = gens.map(p => `<div class="ligne"><label class="rang-ligne">
       <input inputmode="numeric" maxlength="3" autocomplete="off" data-id="${p.id}" data-avant="${p.rang || ''}" value="${p.rang || ''}" placeholder="?" />
-      <span>${esc(p.nom)}<small>${p.poste ? esc(lieu(poste(p.poste))) : 'Sans place'}</small></span></label>`).join('') || '<p>Aucun garçon inscrit pour le moment.</p>';
+      <span>${esc(p.nom)}<small>${p.poste ? esc(lieu(poste(p.poste))) : 'Sans place'}</small></span></label>
+      <button type="button" class="gris poubelle" data-suppr="${p.id}" aria-label="Supprimer ${esc(p.nom)}">🗑️</button></div>`).join('') || '<p>Aucun garçon inscrit pour le moment.</p>';
     $('erreur-classement').textContent = '';
     afficher();
     $('bloc-classement').scrollIntoView();
@@ -396,6 +401,19 @@
     return !faux;
   }
   $('liste-classement').addEventListener('input', verifierRangs);
+  // Suppression en deux temps ; les numéros déjà écrits pour les autres restent en place
+  $('liste-classement').addEventListener('click', ev => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    const ligne = b.closest('.ligne'), ouverte = ligne.querySelector('.confirmation');
+    if (b.dataset.suppr) {
+      if (ouverte) return ouverte.remove();
+      const [nom, lieuTexte] = [ligne.querySelector('span').firstChild.textContent, ligne.querySelector('small').textContent];
+      ligne.insertAdjacentHTML('beforeend', `<div class="message alerte confirmation">Supprimer <b>${esc(nom)}</b> (${esc(lieuTexte)}) ? Son classement et sa place seront effacés.
+        <button type="button" class="gris" data-oui="${b.dataset.suppr}">Oui, supprimer</button><button type="button" class="gris" data-non="1">Non</button></div>`);
+    } else if (b.dataset.non) ouverte.remove();
+    else if (b.dataset.oui) envoyer('supprimer', { id: b.dataset.oui }, $('erreur-classement')).then(ok => { if (ok) { ligne.remove(); verifierRangs(); } });
+  });
   $('bloc-classement').addEventListener('submit', ev => {
     ev.preventDefault();
     if (!verifierRangs()) return;

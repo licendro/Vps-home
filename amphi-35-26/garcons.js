@@ -317,5 +317,23 @@ module.exports = function garcons({ app, io, loadData, saveData, publicPoste, no
     ecrire(c.personnes);
   });
 
+  // Organisateur : supprimer une ligne en trop (son classement et sa place)
+  action('/api/garcons/supprimer', (corps, cle) => {
+    if (!estAdmin(cle)) throw new Refus(403, 'Réservé à l’organisateur.');
+    const c = contexte();
+    const id = texte(corps.id);
+    const personne = c.personnes.find(p => p.id === id) || c.parInscrit.get(id);
+    const inscritId = personne ? (c.places.has(personne.id) ? c.places.get(personne.id).inscrit.id : null) : id;
+    const poste = inscritId && c.hommes.find(p => p.inscrits.some(i => i.id === inscritId));
+    if (!personne && !poste) throw new Refus(404, 'Cette ligne est déjà supprimée.');
+    if (personne) c.personnes.splice(c.personnes.indexOf(personne), 1);
+    if (poste) {
+      poste.inscrits = poste.inscrits.filter(i => i.id !== inscritId);
+      saveData(c.data);
+    }
+    ecrire(c.personnes);
+    return poste ? [poste] : [];
+  });
+
   app.get('/garcons', (req, res) => res.sendFile(path.join(__dirname, 'public', 'garcons.html')));
 };
