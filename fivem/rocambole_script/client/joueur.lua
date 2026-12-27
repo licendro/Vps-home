@@ -307,7 +307,7 @@ local function image(a, dt)
     end
 
     local actif = not menuOuvert and not IsPedInAnyVehicle(ped, false) and not IsEntityDead(ped) and not IsPedRagdoll(ped) and not IsPauseMenuActive()
-        and not RW.traction and not LocalPlayer.state.invOpen
+        and not RW.traction and not IsNuiFocused()       -- inventaire ou menu ouvert
     local alt = LocalPlayer.state.rwm == true
     local appui = IsDisabledControlPressed(0, 24)
     local neuf = IsDisabledControlJustPressed(0, 24)

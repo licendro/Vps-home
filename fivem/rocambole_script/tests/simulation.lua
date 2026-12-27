@@ -257,6 +257,7 @@ local function nouveauClient(sid, ped)
     I.IsDisabledControlJustPressed = function(_, c) local j = cl.touches[c] and not cl.avant[c] or false return j end
     I.IsControlPressed = function(_, c) return cl.touches[c] == true end
     I.IsControlJustPressed = function() return false end
+    I.IsNuiFocused = function() return false end
     I.IsPauseMenuActive = function() return false end
     I.AddOwnedExplosion = function(p, x, y, z, g, s) note('explosion') if p ~= ped then probleme('explosion au nom d\'un autre') end end
     I.ShootSingleBulletBetweenCoords = function() note('balle') end
