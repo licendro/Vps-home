@@ -4,6 +4,22 @@ local etat = { id = nil, mun = {}, jauge = 0.0, prochain = 0, recharge = 0, bloq
 local donneeParNous = {}    -- armes de base ajoutées par le script : seules celles-là sont reprises
 local menuOuvert = false
 
+-- ox_inventory : l'arme en main, les munitions et l'usure sont les siennes ; le script ne fait que tirer
+local oxArme                -- arme tenue selon ox_inventory
+function RW.ox() return Config.Ox and GetResourceState('ox_inventory') == 'started' end
+local parNom = {}
+for id, a in pairs(Armes) do parNom[a.arme] = id end
+
+local function avertir(txt)
+    SendNUIMessage({ a = 'message', txt = txt })
+end
+
+-- Munitions restantes de l'arme en main
+local function restant(a)
+    if RW.ox() then return GetAmmoInPedWeapon(PlayerPedId(), GetHashKey(a.arme)) end
+    return etat.mun[a.id] or a.mun
+end
+
 local function hud(force)
     local a = etat.id and Armes[etat.id]
     if not a then SendNUIMessage({ a = 'hud', off = true }) return end
@@ -12,20 +28,22 @@ local function hud(force)
     etat.vu = t
     local alt = LocalPlayer.state.rwm == true
     SendNUIMessage({ a = 'hud', id = a.id, nom = a.nom, cat = a.cat, aide = a.aide, special = a.special, img = a.modele,
-        mun = a.mun and (etat.mun[a.id] or a.mun) or nil, max = a.mun, infini = Config.MunitionsInfinies,
+        mun = a.mun and restant(a) or nil, max = a.mun, infini = Config.MunitionsInfinies,
         jauge = a.jauge, valeur = etat.jauge, bloque = t < etat.bloque,
         charge = etat.charge and math.min(1.0, (t - etat.charge) / a.charge) or 0,
         recharge = etat.recharge > t and 1.0 - (etat.recharge - t) / a.recharge or 0,
         alt = alt, touches = Config.Touches })
 end
 
-local function avertir(txt)
-    SendNUIMessage({ a = 'message', txt = txt })
-end
-
 -- Équipement ------------------------------------------------------------------------------------
 local function baseVoulue(a)
-    return GetHashKey((LocalPlayer.state.rwm == true and a.base2) or a.base)
+    local h = GetHashKey(a.arme)
+    if IsWeaponValid(h) then return h end
+    if not etat.signale then
+        etat.signale = true
+        print('[rocambole_script] ' .. a.arme .. ' inconnue du jeu : rocambole_armes est-il démarré ? Redémarre aussi ton client.')
+    end
+    return GetHashKey(a.base)
 end
 
 local UNARMED = GetHashKey('WEAPON_UNARMED')
@@ -61,8 +79,9 @@ local function changer(id)
     if id then
         local a = Armes[id]
         etat.prochain = GetGameTimer() + 500
-        prendreBase(a)
-    else
+        etat.vuMun = a.mun and restant(a)
+        if not RW.ox() then prendreBase(a) end
+    elseif not RW.ox() then
         retirerBases(nil)
         SetCurrentPedWeapon(PlayerPedId(), UNARMED, true)
     end
@@ -130,7 +149,16 @@ local COUPS = {
 
 -- Munitions ------------------------------------------------------------------------------------------
 local function recharger(a)
-    if not a.mun or etat.recharge > GetGameTimer() or (etat.mun[a.id] or a.mun) >= a.mun then return end
+    if not a.mun or etat.recharge > GetGameTimer() or restant(a) >= a.mun then return end
+    if RW.ox() then         -- ox_inventory prend les munitions dans le sac et recharge lui-même
+        local t = GetGameTimer()
+        if t - (etat.demande or -5000) < 1500 then return end
+        etat.demande = t
+        local ox = exports.ox_inventory
+        local case = ox:GetSlotIdWithItem(a.munition, nil, false)
+        if case then ox:useSlot(case) else avertir('Il te faut : ' .. Munitions[a.munition].nom) end
+        return
+    end
     etat.recharge = GetGameTimer() + a.recharge
     etat.charge = nil
     RW.son('recharge', nil)
@@ -144,6 +172,11 @@ end
 
 local function consommer(a, n)
     if not a.mun or Config.MunitionsInfinies then return end
+    if RW.ox() then
+        etat.vuMun = math.max(0, restant(a) - (n or 1))
+        SetPedAmmo(PlayerPedId(), GetHashKey(a.arme), etat.vuMun)      -- le serveur, lui, décompte sur l'objet
+        return
+    end
     etat.mun[a.id] = math.max(0, (etat.mun[a.id] or a.mun) - (n or 1))
 end
 
@@ -154,7 +187,14 @@ local function possible(a)
         if t - (etat.averti or 0) > 3000 then etat.averti = t avertir('Zone sans armes') end
         return false
     end
-    if a.mun and (etat.mun[a.id] or a.mun) <= 0 then recharger(a) return false end
+    if RW.ox() then
+        if not oxArme or parNom[oxArme.name] ~= a.id or IsPedReloading(PlayerPedId()) then return false end
+        if (oxArme.metadata and oxArme.metadata.durability or 100) <= 0 then
+            if t - (etat.averti or 0) > 3000 then etat.averti = t avertir('Cette arme est cassée') end
+            return false
+        end
+    end
+    if a.mun and not Config.MunitionsInfinies and restant(a) <= 0 then recharger(a) return false end
     return true
 end
 
@@ -194,10 +234,13 @@ end
 -- Touche spéciale ---------------------------------------------------------------------------------------
 local function special(a)
     if a.id == 5 and possible(a) then
-        local n = etat.mun[5] or a.mun
+        local n = math.max(1, math.min(8, Config.MunitionsInfinies and 8 or restant(a)))
         etat.prochain = GetGameTimer() + 1500
         consommer(a, n)
         tirer(a, 'salve' .. n)
+    elseif a.id == 45 and possible(a) then
+        etat.prochain = GetGameTimer() + a.cadence
+        tirer(a, 'soi')
     elseif a.id == 43 then
         TriggerServerEvent('rocambole:mode', LocalPlayer.state.rwm ~= true)
         RW.son('parapluie', nil)
@@ -234,13 +277,23 @@ local function image(a, dt)
     for _, c in ipairs(BLOQUES) do DisableControlAction(0, c, true) end
 
     -- un autre script (inventaire…) a imposé une arme : on lui laisse la main
-    if GetSelectedPedWeapon(ped) & 0xFFFFFFFF ~= baseVoulue(a) & 0xFFFFFFFF then
+    if RW.ox() then etat.ecart = nil
+    elseif GetSelectedPedWeapon(ped) & 0xFFFFFFFF ~= baseVoulue(a) & 0xFFFFFFFF then
         etat.ecart = etat.ecart or t
         if t - etat.ecart > 1500 then
             etat.ecart = nil
             if t - etat.equipeA < 6000 then prendreBase(a) else TriggerServerEvent('rocambole:ranger') end
         end
     else etat.ecart = nil end
+
+    if RW.ox() and a.mun then       -- munitions ajoutées par ox_inventory : temps de rechargement de l'arme
+        local n = restant(a)
+        if n > (etat.vuMun or n) then
+            etat.recharge, etat.charge = t + a.recharge, nil
+            RW.son('recharge', nil)
+        end
+        etat.vuMun = n
+    end
 
     -- jauges
     if a.jauge == 'chaleur' then
@@ -254,6 +307,7 @@ local function image(a, dt)
     end
 
     local actif = not menuOuvert and not IsPedInAnyVehicle(ped, false) and not IsEntityDead(ped) and not IsPedRagdoll(ped) and not IsPauseMenuActive()
+        and not RW.traction and not LocalPlayer.state.invOpen
     local alt = LocalPlayer.state.rwm == true
     local appui = IsDisabledControlPressed(0, 24)
     local neuf = IsDisabledControlJustPressed(0, 24)
@@ -331,7 +385,7 @@ CreateThread(function()
             changer(voulu)
         elseif etat.id and alt ~= etat.alt then
             etat.alt = alt
-            prendreBase(Armes[etat.id])
+            if not RW.ox() then prendreBase(Armes[etat.id]) end
             etat.equipeA = GetGameTimer()
             RW.actualiserPorteurs()
         end
@@ -357,7 +411,24 @@ end)
 CreateThread(function()     -- mort : l'arme retourne dans son étui
     while true do
         Wait(1000)
-        if etat.id and IsEntityDead(PlayerPedId()) then TriggerServerEvent('rocambole:ranger') end
+        if etat.id and not RW.ox() and IsEntityDead(PlayerPedId()) then TriggerServerEvent('rocambole:ranger') end
+    end
+end)
+
+-- ox_inventory annonce l'arme prise ou rangée ; le serveur vérifie auprès d'ox_inventory
+local function suivreOx(w)
+    local avant = oxArme and parNom[oxArme.name]
+    oxArme = w
+    local id = w and parNom[w.name]
+    if id ~= avant then TriggerServerEvent('rocambole:ox') end
+end
+AddEventHandler('ox_inventory:currentWeapon', function(w) if Config.Ox then suivreOx(w) end end)
+
+CreateThread(function()
+    for _, a in pairs(Armes) do AddTextEntry('WT_' .. a.arme:sub(8), a.nom) end
+    if RW.ox() then
+        local ok, w = pcall(function() return exports.ox_inventory:getCurrentWeapon() end)
+        if ok and w then suivreOx(w) end
     end
 end)
 
@@ -370,8 +441,11 @@ RegisterCommand('+rwspecial', function()
     end
 end, false)
 RegisterCommand('-rwspecial', function() etat.special = false end, false)
-RegisterCommand('rwrecharger', function() if etat.id then recharger(Armes[etat.id]) end end, false)
-RegisterCommand('rwranger', function() if etat.id then TriggerServerEvent('rocambole:ranger') end end, false)
+RegisterCommand('rwrecharger', function() if etat.id and not RW.ox() then recharger(Armes[etat.id]) end end, false)
+RegisterCommand('rwranger', function()
+    if not etat.id then return end
+    if RW.ox() then TriggerEvent('ox_inventory:disarm') else TriggerServerEvent('rocambole:ranger') end
+end, false)
 RegisterCommand('rwmenu', function() TriggerServerEvent('rocambole:menu') end, false)
 RegisterKeyMapping('+rwspecial', 'Rocambole : action spéciale', 'keyboard', Config.Touches.special)
 RegisterKeyMapping('rwrecharger', 'Rocambole : recharger', 'keyboard', Config.Touches.recharger)

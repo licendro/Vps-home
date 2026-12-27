@@ -13,6 +13,10 @@ end
 
 local function peut(src, id) return Armes[id] and (autorise(src, 'menu') or J(src).permis[id]) or false end
 
+local function ox() return Config.Ox and GetResourceState('ox_inventory') == 'started' end
+local parNom = {}
+for id, a in pairs(Armes) do parNom[a.arme] = id end
+
 local function dire(src, txt)
     if src == 0 then print('[rocambole] ' .. txt) else TriggerClientEvent('rocambole:avis', src, txt) end
 end
@@ -25,9 +29,23 @@ local function equiper(src, id)
     J(src).arme = id
 end
 
+-- Avec ox_inventory : l'arme est un objet, livrée avec de quoi tirer
+local function donnerObjet(src, id)
+    local a, inv = Armes[id], exports.ox_inventory
+    if not inv:Items(a.arme) then
+        print(('[rocambole_script] %s absente d\'ox_inventory/data/weapons.lua : colle ox_inventory/armes.lua et munitions.lua (voir README)'):format(a.arme))
+        return false
+    end
+    if not inv:CanCarryItem(src, a.arme, 1) then return false, 'Pas assez de place dans l\'inventaire' end
+    inv:AddItem(src, a.arme, 1)
+    if a.munition and inv:CanCarryItem(src, a.munition, a.mun) then inv:AddItem(src, a.munition, a.mun) end
+    return true
+end
+
 local function donner(src, id)
     src, id = tonumber(src), tonumber(id)
     if not src or not Armes[id] or not GetPlayerName(src) then return false end
+    if ox() then return donnerObjet(src, id) end
     J(src).permis[id] = true
     equiper(src, id)
     return true
@@ -36,6 +54,13 @@ end
 local function retirer(src, id)     -- sans id : tout
     src, id = tonumber(src), tonumber(id)
     if not src or not joueurs[src] then return false end
+    if ox() then
+        for i, a in pairs(Armes) do
+            local n = (not id or i == id) and exports.ox_inventory:GetItemCount(src, a.arme) or 0
+            if n > 0 then exports.ox_inventory:RemoveItem(src, a.arme, n) end
+        end
+        return true
+    end
     if id then J(src).permis[id] = nil else J(src).permis = {} end
     if J(src).arme and (not id or J(src).arme == id) then equiper(src, nil) end
     return true
@@ -45,13 +70,61 @@ exports('Donner', donner)
 exports('Retirer', retirer)
 exports('Arme', function(src) return joueurs[src] and joueurs[src].arme end)
 
+local function prendre(src, id)
+    if not ox() then return equiper(src, id) end
+    local ok, raison = donnerObjet(src, id)
+    dire(src, ok and Armes[id].nom .. ' : dans ton inventaire' or raison or 'Arme absente d\'ox_inventory')
+end
+
+RegisterNetEvent('rocambole:ox', function()       -- on ne croit que l'inventaire
+    local src = source
+    if not ox() then return end
+    local w = exports.ox_inventory:GetCurrentWeapon(src)
+    local id = w and parNom[w.name] or nil
+    if J(src).arme ~= id then equiper(src, id) end
+end)
+
+-- Munitions et usure sont retirées de l'objet par paquets : une mitrailleuse tire 14 fois par seconde
+local function vider(src)
+    local j = joueurs[src]
+    local d = j and j.du
+    if not d then return end
+    j.du = nil
+    local inv = exports.ox_inventory
+    local w = inv:GetSlot(src, d.case)
+    if not w or w.name ~= d.nom then return end
+    local m = w.metadata
+    if d.mun > 0 and m.ammo then m.ammo = math.max(0, m.ammo - d.mun) end
+    if m.durability then m.durability = math.max(0, m.durability - d.usure) end
+    inv:SetMetadata(src, d.case, m)
+end
+
+local function payer(src, j, a, n)      -- faux : pas l'arme en main, plus de munitions, ou arme cassée
+    if not ox() then return true end
+    local w = exports.ox_inventory:GetCurrentWeapon(src)
+    if not w or w.name ~= a.arme then return false end
+    if j.du and j.du.case ~= w.slot then vider(src) end
+    local d = j.du or { case = w.slot, nom = w.name, mun = 0, usure = 0 }
+    if (w.metadata.durability or 100) - d.usure <= 0 then return false end
+    if a.munition and not Config.MunitionsInfinies then
+        if (w.metadata.ammo or 0) - d.mun < n then return false end
+        d.mun = d.mun + n
+    end
+    d.usure = d.usure + a.usure * n
+    if not j.du then
+        j.du = d
+        SetTimeout(300, function() vider(src) end)
+    end
+    return true
+end
+
 RegisterNetEvent('rocambole:prendre', function(id)
     local src = source
-    if type(id) == 'number' and peut(src, id) then equiper(src, id) end
+    if type(id) == 'number' and peut(src, id) then prendre(src, id) end
 end)
 
 RegisterNetEvent('rocambole:ranger', function()
-    if joueurs[source] and joueurs[source].arme then equiper(source, nil) end
+    if joueurs[source] and joueurs[source].arme and not ox() then equiper(source, nil) end
 end)
 
 RegisterNetEvent('rocambole:mode', function(alt)
@@ -83,7 +156,7 @@ local function relayer(src, evenement, ...)
     end
 end
 
-local MODES = { meche = 300, charge = 300, soupape = 500, pose = 400, feu = 110, rappel = 300, rate = false }
+local MODES = { meche = 300, charge = 300, soupape = 500, pose = 400, feu = 110, rappel = 300, rate = false, soi = false }
 
 RegisterNetEvent('rocambole:tir', function(id, t)
     local src = source
@@ -100,6 +173,7 @@ RegisterNetEvent('rocambole:tir', function(id, t)
     -- marge de 40 % : le réseau regroupe parfois deux tirs
     if maintenant - (j.tirs[cle] or -100000) < (special or a.cadence) * 0.6 then return end
     j.tirs[cle] = maintenant
+    if (not special or t.m == 'pose') and not payer(src, j, a, tonumber(tostring(t.m):match('^salve([1-8])$')) or 1) then return end
     if t.m ~= 'charge' and t.m ~= 'meche' then j.dernier, j.derniereArme = maintenant, id end
     relayer(src, 'rocambole:tir', id, { o = t.o, d = t.d, p = t.p, n = t.n, m = t.m, s = t.s })
 end)
@@ -150,7 +224,7 @@ RegisterCommand('rw', function(src, args)
     if src == 0 then return end
     local id = tonumber(args[1])
     if not id then return menu(src) end
-    if peut(src, id) then equiper(src, id) else dire(src, 'Arme inconnue ou non autorisée') end
+    if peut(src, id) then prendre(src, id) else dire(src, 'Arme inconnue ou non autorisée') end
 end, false)
 
 RegisterCommand('rwdonner', function(src, args)

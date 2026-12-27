@@ -243,6 +243,7 @@ E.tire = function(e)            -- fouet et grappin : la cible file vers le tire
         local d = GetEntityCoords(tireur) - GetEntityCoords(ent)
         if #d < (IsEntityAVehicle(ent) and 5.0 or 2.0) then return false end
         local v = RW.unite(d) * p.vitesse
+        if IsEntityAVehicle(ent) then ActivatePhysics(ent) end        -- un véhicule garé dort
         SetEntityVelocity(ent, v.x, v.y, math.max(v.z, 0.0) + 1.2)
     end)
 end

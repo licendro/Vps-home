@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<CWeaponModelInfo__InitDataList>
+ <InitDatas>
+  <Item>
+   <modelName>wa_rw_batteuse_d</modelName>
+   <txdName>wa_rw_batteuse_d</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_canon_poche</modelName>
+   <txdName>wa_rw_canon_poche</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_canon_navire</modelName>
+   <txdName>wa_rw_canon_navire</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_orgue</modelName>
+   <txdName>wa_rw_orgue</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_huit_canons</modelName>
+   <txdName>wa_rw_huit_canons</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_gatling_vapeur</modelName>
+   <txdName>wa_rw_gatling_vapeur</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_mortier</modelName>
+   <txdName>wa_rw_mortier</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_rail</modelName>
+   <txdName>wa_rw_rail</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_lance_enclumes</modelName>
+   <txdName>wa_rw_lance_enclumes</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_valise</modelName>
+   <txdName>wa_rw_valise</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_glace</modelName>
+   <txdName>wa_rw_glace</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_lave</modelName>
+   <txdName>wa_rw_lave</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_tornade</modelName>
+   <txdName>wa_rw_tornade</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_canon_eau</modelName>
+   <txdName>wa_rw_canon_eau</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_acide</modelName>
+   <txdName>wa_rw_acide</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_marteau_sismique</modelName>
+   <txdName>wa_rw_marteau_sismique</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_arc_foudre</modelName>
+   <txdName>wa_rw_arc_foudre</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_sable</modelName>
+   <txdName>wa_rw_sable</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_lance_poulets</modelName>
+   <txdName>wa_rw_lance_poulets</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_canon_pasteques</modelName>
+   <txdName>wa_rw_canon_pasteques</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_lance_tronco</modelName>
+   <txdName>wa_rw_lance_tronco</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_bazooka</modelName>
+   <txdName>wa_rw_bazooka</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_canon_vaches</modelName>
+   <txdName>wa_rw_canon_vaches</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_fusil_abeilles</modelName>
+   <txdName>wa_rw_fusil_abeilles</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_lance_pianos</modelName>
+   <txdName>wa_rw_lance_pianos</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_pistolet_bulles</modelName>
+   <txdName>wa_rw_pistolet_bulles</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_mitrailleuse_baguettes</modelName>
+   <txdName>wa_rw_mitrailleuse_baguettes</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_canon_clowns</modelName>
+   <txdName>wa_rw_canon_clowns</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_gant_fusee</modelName>
+   <txdName>wa_rw_gant_fusee</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_tronco_double</modelName>
+   <txdName>wa_rw_tronco_double</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_marteau_reaction</modelName>
+   <txdName>wa_rw_marteau_reaction</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_fouet</modelName>
+   <txdName>wa_rw_fouet</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_parapluie</modelName>
+   <txdName>wa_rw_parapluie</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_guitare</modelName>
+   <txdName>wa_rw_guitare</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_lance_grappin</modelName>
+   <txdName>wa_rw_lance_grappin</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_lance_colle</modelName>
+   <txdName>wa_rw_lance_colle</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_fusil_disques</modelName>
+   <txdName>wa_rw_fusil_disques</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_lance_drones</modelName>
+   <txdName>wa_rw_lance_drones</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_canon_ballons</modelName>
+   <txdName>wa_rw_canon_ballons</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+  <Item>
+   <modelName>wa_rw_pistolet_echange</modelName>
+   <txdName>wa_rw_pistolet_echange</txdName>
+   <ptfxAssetName>NULL</ptfxAssetName>
+   <lodDist value="200" />
+  </Item>
+ </InitDatas>
+</CWeaponModelInfo__InitDataList>

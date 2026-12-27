@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rocambole_script'
 description 'Armes rocambolesques : tir, effets, menu et synchronisation'
-version '1.0.0'
+version '1.1.0'
 
 dependencies { '/onesync', 'rocambole_armes' }
 
@@ -19,4 +19,4 @@ client_scripts {
 }
 
 ui_page 'html/index.html'
-files { 'html/index.html', 'html/style.css', 'html/app.js', 'html/sons.js', 'html/img/*.jpg' }
+files { 'html/index.html', 'html/style.css', 'html/app.js', 'html/sons.js', 'html/img/*.jpg', 'html/items/*.png' }

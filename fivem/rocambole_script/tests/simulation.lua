@@ -3,7 +3,9 @@
 -- Un serveur, deux joueurs (1 tire, 2 subit et observe), des véhicules et des PNJ.
 -- Vérifie : noms et nombre d'arguments des natives, absence d'erreur, relais accepté par le
 -- serveur, effets attendus, et aucun objet ni particule oublié à la fin.
+-- OX=1 : même chose avec un ox_inventory simulé (objets, munitions, usure).
 local DTS, DTSS, SEULE = arg[1], arg[2], tonumber(arg[3])
+local OX = os.getenv('OX') == '1'
 local problemes, avert = {}, {}
 local function probleme(s) if not problemes[s] then problemes[s] = true io.stderr:write('  ÉCHEC ' .. s .. '\n') end end
 
@@ -89,6 +91,17 @@ local function commun(env, SIGNATURES, impl, cote)
     env.ev = {}
     env.AddEventHandler = function(n, f) env.ev[n] = env.ev[n] or {} table.insert(env.ev[n], f) end
     env.RegisterNetEvent = function(n, f) if f then env.AddEventHandler(n, f) end end
+    env.GetResourceState = function(r) return r == 'ox_inventory' and OX and 'started' or 'missing' end
+    env.TriggerEvent = function(n, ...) if n == 'ox_inventory:disarm' then ranger(env.sid) else declencher(env, n, nil, ...) end end
+    env.publies = {}
+    env.exports = setmetatable({}, { __call = function(_, n, f) env.publies[n] = f end, __index = function(_, r)
+        if not OX or r ~= 'ox_inventory' then error('export vers ' .. r) end
+        return setmetatable({}, { __index = function(_, m)
+            local f = env.oxapi[m]
+            if not f then probleme(cote .. ' export ox_inventory inconnu : ' .. m) return function() end end
+            return function(_, ...) return f(...) end
+        end })
+    end })
     env.cmds = {}
     env.RegisterCommand = function(n, f) env.cmds[n] = f end
     env.Player = function(s) return { state = setmetatable({}, { __index = function(_, k)
@@ -111,7 +124,7 @@ local function commun(env, SIGNATURES, impl, cote)
     return env
 end
 
-local function declencher(env, n, src, ...)
+function declencher(env, n, src, ...)
     if not env.ev[n] then return end
     local a = table.pack(...)
     for _, f in ipairs(env.ev[n]) do
@@ -126,7 +139,9 @@ local function lancer(a, b, ignore, masque)
     local function garder(t, n, e) if t >= 0 and t < mieux then mieux, res = t, { a + d * t, n, e } end end
     if masque & 1 ~= 0 then
         if d.z < 0 and a.z >= 0 then garder(a.z / -d.z, vec(0, 0, 1), 0) end
-        if d.x > 0 and a.x < 60 then local t = (60 - a.x) / d.x if t <= 1 then garder(t, vec(-1, 0, 0), 0) end end
+        -- immeuble : façade en x = 60, toit à 15 m
+        if d.x > 0 and a.x < 60 then local t = (60 - a.x) / d.x if t <= 1 and a.z + d.z * t < 15 then garder(t, vec(-1, 0, 0), 0) end end
+        if d.z < 0 and a.z >= 15 then local t = (a.z - 15) / -d.z if t <= 1 and a.x + d.x * t >= 60 then garder(t, vec(0, 0, 1), 0) end end
     end
     for id, e in pairs(ents) do
         if id ~= ignore and e.net and ((e.genre == 'veh' and masque & 2 ~= 0) or (e.genre == 'ped' and masque & 12 ~= 0)) then
@@ -174,6 +189,7 @@ local function nouveauClient(sid, ped)
     I.IsPedAPlayer = function(id) return E(id).joueur ~= nil end
     I.IsEntityDead = function(id) return E(id).hp <= 0 end
     I.IsPedInAnyVehicle = function() return false end
+    I.IsPedReloading = function() return false end
     I.IsPedRagdoll = function(id) return (E(id).rag or 0) > T end
     I.SetPedToRagdoll = function(id, ms) if E(id).proprio ~= sid then probleme('ragdoll sur un perso d\'un autre') end E(id).rag = T + ms note('ragdoll') return true end
     I.IsEntityInAir = function(id) return E(id).pos.z > 1.3 end
@@ -219,7 +235,10 @@ local function nouveauClient(sid, ped)
     I.GetGameplayCamRot = function() local d = cl.cam return vec(math.deg(math.asin(d.z)), 0, math.deg(math.atan(-d.x, d.y))) end
     I.StartExpensiveSynchronousShapeTestLosProbe = function(x1, y1, z1, x2, y2, z2, m, ig) cl.r = lancer(vec(x1, y1, z1), vec(x2, y2, z2), ig, m) return 1 end
     I.GetShapeTestResult = function() if cl.r then return 2, 1, cl.r[1], cl.r[2], cl.r[3] end return 2, 0, vec(0, 0, 0), vec(0, 0, 0), 0 end
-    I.GetGroundZFor_3dCoord = function(x, y, z) return z >= 0, 0.0 end
+    I.GetGroundZFor_3dCoord = function(x, y, z) if x >= 60 and z >= 15 then return true, 15.0 end return z >= 0, 0.0 end
+    I.IsWeaponValid = function(h) for _, a in pairs(cl.env.Armes) do if hash(a.arme) == h then return true end end return false end
+    I.GetAmmoInPedWeapon = function(id, h) return E(id).mun and E(id).mun[h] or 0 end
+    I.SetPedAmmo = function(id, h, n) E(id).mun = E(id).mun or {} E(id).mun[h] = n end
     I.HasEntityClearLosToEntity = function() return true end
     I.GetGamePool = function(n) local g, l = ({ CPed = 'ped', CVehicle = 'veh', CObject = 'obj' })[n], {} for id, e in pairs(ents) do if e.genre == g and (e.net or e.a == sid) then l[#l + 1] = id end end return l end
     I.DoesAnimDictExist = function(d) return ANIM[d] == true end
@@ -256,10 +275,54 @@ local function nouveauClient(sid, ped)
     env.LocalPlayer = env.Player(sid)
     env.RegisterNUICallback = function(n, f) cl.nuicb = cl.nuicb or {} cl.nuicb[n] = f end
     env.RegisterKeyMapping = function() end
-    env.exports = {}
+    env.sid = sid
+    env.oxapi = oxClient(sid)
     clients[sid] = cl
     return cl
 end
+
+-- ox_inventory simulé : mêmes noms d'exports et d'évènements que le vrai ------------------------------------------
+local sacs = {}
+local function copie(t) if type(t) ~= 'table' or estV(t) then return t end local r = {} for k, v in pairs(t) do r[k] = copie(v) end return r end
+local function sacDe(s) s = tonumber(s) sacs[s] = sacs[s] or { cases = {} } return sacs[s] end
+local function parNomArme(n) for _, a in pairs(serveur.Armes) do if a.arme == n then return a end end end
+local function annoncer(s) local b = sacDe(s) for _, f in ipairs(clients[s].env.ev['ox_inventory:currentWeapon'] or {}) do fil(f, 'currentWeapon', copie(b.arme and b.cases[b.arme])) end end
+function ranger(s) local b = sacDe(s) if b.arme then b.arme = nil annoncer(s) local e = ents[clients[s].ped] e.armes = {} e.sel = hash('WEAPON_UNARMED') if e.armeEnt then ents[e.armeEnt] = nil e.armeEnt = nil end end end
+local function objet(s, nom) for i, c in pairs(sacDe(s).cases) do if c.name == nom then return i, c end end end
+local function sortir(s, nom)
+    local i, c = objet(s, nom)
+    if not i then probleme('objet absent : ' .. nom) return end
+    ranger(s) sacDe(s).arme = i
+    local env, h = clients[s].env, hash(nom)
+    env.GiveWeaponToPed(clients[s].ped, h, 0, false, true) env.SetCurrentPedWeapon(clients[s].ped, h, true) env.SetPedAmmo(clients[s].ped, h, c.metadata.ammo or 0)
+    annoncer(s)
+end
+function oxClient(s) return {
+    getCurrentWeapon = function() local b = sacDe(s) return copie(b.arme and b.cases[b.arme]) end,
+    GetSlotIdWithItem = function(nom) return (objet(s, nom)) end,
+    useSlot = function(i)
+        local b = sacDe(s) local m, w = b.cases[i], b.cases[b.arme]
+        local a = parNomArme(w.name) assert(a.munition == m.name, 'mauvaise munition')
+        local h, e = hash(w.name), ents[clients[s].ped]
+        local n = math.min(m.count, a.mun - (e.mun[h] or 0))
+        e.mun[h] = (e.mun[h] or 0) + n w.metadata.ammo = e.mun[h] m.count = m.count - n
+        if m.count == 0 then b.cases[i] = nil end
+        note('oxrecharge')
+        annoncer(s)
+    end } end
+local suivantCase = 0
+local oxServeur = {
+    Items = function(n) if n == nil then error('Items(nil)') end return parNomArme(n) or serveur.Munitions[n] end,
+    CanCarryItem = function() return true end,
+    AddItem = function(s, n, c) local i, x = objet(s, n) if i and not n:match('^WEAPON') then x.count = x.count + c return true end
+        suivantCase = suivantCase + 1 local a = parNomArme(n)
+        sacDe(s).cases[suivantCase] = { name = n, count = c, slot = suivantCase, metadata = a and { durability = 100, ammo = a.munition and 0 or nil } or {} } return true end,
+    GetItemCount = function(s, n) local _, x = objet(s, n) return x and x.count or 0 end,
+    RemoveItem = function(s, n) local i = objet(s, n) if i then if sacDe(s).arme == i then ranger(tonumber(s)) end sacDe(s).cases[i] = nil return true end end,
+    GetCurrentWeapon = function(s) local b = sacDe(s) return copie(b.arme and b.cases[b.arme]) end,
+    GetSlot = function(s, i) return copie(sacDe(s).cases[i]) end,
+    SetMetadata = function(s, i, m) note('oxmeta') sacDe(s).cases[i].metadata = copie(m) if sacDe(s).arme == i then annoncer(tonumber(s)) end end,
+}
 
 -- Données réelles : particules, dictionnaires d'animation, sons ------------------------------------------------
 SONS = {}
@@ -299,7 +362,7 @@ local IS = {
     CancelEvent = function() note('annule') end,
 }
 commun(serveur, SIGS, IS, 'serveur')
-serveur.exports = setmetatable({}, { __call = function(_, n, f) serveur.exports[n] = f end })
+serveur.oxapi = oxServeur
 serveur.TriggerClientEvent = function(n, dest, ...)
     note('versClient:' .. n)
     for s, c in pairs(clients) do if dest == -1 or dest == s then declencher(c.env, n, 65535, ...) end end
@@ -320,7 +383,8 @@ local function physique()
         if e.net and not e.fige then
             e.pos = e.pos + e.vel * 0.016
             local z = e.vel.z - 9.8 * 0.016
-            if e.pos.z <= 1.0 then e.pos = vec(e.pos.x, e.pos.y, 1.0) z = math.max(0, z) end
+            local bas = (e.pos.x >= 60 and e.pos.z > 14) and 16.0 or 1.0
+            if e.pos.z <= bas then e.pos = vec(e.pos.x, e.pos.y, bas) z = math.max(0, z) end
             e.vel = vec(e.vel.x * 0.97, e.vel.y * 0.97, z)
             e.haut = math.max(e.haut or 0, e.pos.z)
         end
@@ -355,6 +419,18 @@ for _, id in ipairs(ids) do
         if id == 10 then ents[p2].pos = vec(12, 6, 1) end
         c1.cam = c1.env.RW.unite(ents[p2].pos + vec(0, 0, 0.2) - (ents[p1].pos + vec(0, 0, 0.9)))
         serveur.cmds.rw(1, { tostring(id) })
+        if OX then
+            avancer(100, physique)
+            sortir(1, a.arme)
+            avancer(900, physique)
+            if a.munition then      -- vide : le premier appui doit recharger depuis le sac, sans tirer
+                if a.jauge == 'pression' then c1.env.cmds['+rwspecial']() avancer(500, physique) c1.env.cmds['-rwspecial']() end
+                c1.touches[24] = true avancer(60, physique) c1.touches[24] = nil
+                avancer(a.recharge + 300, physique)
+                if (compte.oxrecharge or 0) ~= 1 then probleme(id .. ' : pas rechargée depuis l\'inventaire') end
+                if (compte['versClient:rocambole:tir'] or 0) > 0 and a.jauge ~= 'pression' then probleme(id .. ' : tir sans munition') end
+            end
+        end
         avancer(900, physique)
         if a.modele and not (vivants(c1) >= 1 and vivants(c2) >= 1) then probleme(id .. ' : arme non affichée chez les deux joueurs') end
         if a.jauge == 'pression' then c1.env.cmds['+rwspecial']() avancer(2000, physique) c1.env.cmds['-rwspecial']() end
@@ -368,6 +444,13 @@ for _, id in ipairs(ids) do
         }
         local w = ATTENDU[id]
         if not (r[w] or (compte[w] or 0) > 0) then probleme(('%d %s : effet attendu absent (%s)'):format(id, a.nom, w)) end
+        if OX then
+            local _, w = objet(1, a.arme)
+            avancer(600, physique)
+            if a.munition and w.metadata.ammo ~= ents[p1].mun[hash(a.arme)] then probleme(('%d : %s munitions sur l\'objet, %s dans l\'arme'):format(id, w.metadata.ammo, ents[p1].mun[hash(a.arme)])) end
+            if a.munition and w.metadata.ammo >= a.mun then probleme(id .. ' : aucune munition consommée') end
+            if w.metadata.durability >= 100 then probleme(id .. ' : aucune usure') end
+        end
         -- second geste : spécial / reprise de la tourelle
         if id == 5 or id == 43 or id == 10 then c1.env.cmds['+rwspecial']() c1.env.cmds['-rwspecial']() avancer(1200, physique) end
         if id == 43 then
@@ -388,6 +471,7 @@ for _, id in ipairs(ids) do
         local envoyes, recus = compte['versServeur:rocambole:effet'] or 0, compte['versClient:rocambole:effet'] or 0
         if recus < envoyes * 0.9 then probleme(('%d : le serveur a refusé %d effets sur %d'):format(id, envoyes - recus, envoyes)) end
         c1.env.cmds.rwranger()
+        if OX then avancer(300, physique) if etats[1].rw then probleme(id .. ' : encore en main après rangement') end sacs[1] = nil end
         avancer(38000, physique)
         for s, c in ipairs(clients) do
             local n, noms = vivants(c)
@@ -401,7 +485,7 @@ for _, id in ipairs(ids) do
 end
 
 -- Triche : effets et tirs invalides ----------------------------------------------------------------------------------------
-if not SEULE then
+if not SEULE and not OX then
     raz()
     serveur.cmds.rw(1, { '2' }) avancer(300, physique)
     local t = { o = vec(0, 0, 1), d = vec(1, 0, 0), p = vec(9, 0, 1), s = 5 }
@@ -421,9 +505,48 @@ if not SEULE then
     essai('mauvais types', 'rocambole:effet', false, 2, 'boulet', { p = 'x' })
     declencher(serveur, 'rocambole:prendre', 2, 3) avancer(300, physique)
     if etats[2] and etats[2].rw then probleme('un joueur sans droit a pris une arme') end
-    if not serveur.exports.Donner(2, 36) then probleme('export Donner') end
+    if not serveur.publies.Donner(2, 36) then probleme('export Donner') end
     if etats[2].rw ~= 36 then probleme('Donner n\'équipe pas') end
-    serveur.exports.Retirer(2) if etats[2].rw then probleme('Retirer sans effet') end
+    serveur.publies.Retirer(2) if etats[2].rw then probleme('Retirer sans effet') end
+end
+
+-- Grappin : hisser sur un toit, contre un mur, lâcher en vol, et refus sans munition --------------------------------------
+if not SEULE or SEULE == 45 then
+    local function grappin(nom, x, z, verif, saut)
+        raz()
+        for e in pairs(place) do if e ~= p1 then ents[e].pos = vec(-40, 30 + e, 1) end end
+        ents[p1].pos = vec(x, 0, 1)
+        serveur.cmds.rw(1, { '45' }) avancer(200, physique)
+        if OX then sortir(1, serveur.Armes[45].arme) end
+        avancer(900, physique)
+        local cam = ents[p1].pos + vec(0, 0, 0.9)
+        c1.cam = c1.env.RW.unite(vec(60, 0, z) - cam) c1.cam = c1.env.RW.unite(vec(60, 0, z) - (cam - c1.cam * 2.5))
+        c1.touches[24] = true avancer(60, physique) c1.touches[24] = nil
+        if saut then avancer(900, physique) c1.touches[22] = true avancer(40, physique) c1.touches[22] = nil end
+        local t0, haut = T, 0
+        while T - t0 < 6000 do avancer(16, physique) haut = math.max(haut, ents[p1].pos.z) end
+        local p = ents[p1].pos
+        if not verif(p, haut) then probleme(('grappin %s : fini en %.1f %.1f %.1f (haut %.1f)'):format(nom, p.x, p.y, p.z, haut)) end
+        if c1.env.RW.traction then probleme('grappin ' .. nom .. ' : traction jamais finie') end
+        print(('grappin %-22s arrivée %.1f %.1f %.1f, point haut %.1f'):format(nom, p.x, p.y, p.z, haut))
+        c1.env.cmds.rwranger() avancer(500, physique) if OX then sacs[1] = nil end
+    end
+    grappin('rebord de toit', 20, 13.5, function(p) return p.x > 60 and p.z > 15.5 end)
+    grappin('au pied du mur', 57, 13, function(p) return p.x > 60 and p.z > 15.5 end)
+    grappin('milieu de façade', 25, 7, function(p, h) return p.x > 57 and p.x < 60 and h > 6 end)
+    grappin('lâché en vol', 5, 13.5, function(p, h) return p.x < 60 and p.z < 1.5 and h > 2 end, true)
+end
+if OX and not SEULE then
+    raz() sacs[1] = nil
+    oxServeur.AddItem(1, 'WEAPON_RW_CANON_POCHE', 1) sortir(1, 'WEAPON_RW_CANON_POCHE') avancer(500, physique)
+    local t = { o = vec(0, 0, 1), d = vec(1, 0, 0), p = vec(9, 0, 1), s = 5 }
+    declencher(serveur, 'rocambole:tir', 1, 2, t) avancer(100, physique)
+    if compte['versClient:rocambole:tir'] then probleme('triche : tir accepté sans munition') end
+    declencher(serveur, 'rocambole:prendre', 2, 3) avancer(300, physique)
+    if objet(2, serveur.Armes[3].arme) then probleme('un joueur sans droit a reçu une arme') end
+    local ok = serveur.publies.Donner(2, 36)
+    if not ok or not objet(2, serveur.Armes[36].arme) or not objet(2, 'ammo-rw-savon') then probleme('export Donner (ox)') end
+    serveur.publies.Retirer(2) if objet(2, serveur.Armes[36].arme) then probleme('export Retirer (ox)') end
 end
 
 local n = 0 for _ in pairs(problemes) do n = n + 1 end

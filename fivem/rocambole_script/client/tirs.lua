@@ -768,55 +768,153 @@ T[44] = function(c)
 end
 
 -- 45. Lance-grappin
+-- Corde épaisse, visible des deux côtés (DrawLine ne fait qu'un pixel de large)
+local function corde(a, b, r)
+    local d, cam = RW.unite(b - a), GetFinalRenderedCamCoord() - a
+    local l = RW.unite(vector3(d.y * cam.z - d.z * cam.y, d.z * cam.x - d.x * cam.z, d.x * cam.y - d.y * cam.x)) * r
+    local p, q, u, v = a - l, a + l, b - l, b + l
+    DrawPoly(p.x, p.y, p.z, q.x, q.y, q.z, u.x, u.y, u.z, 38, 34, 30, 255)
+    DrawPoly(u.x, u.y, u.z, q.x, q.y, q.z, p.x, p.y, p.z, 38, 34, 30, 255)
+    DrawPoly(u.x, u.y, u.z, q.x, q.y, q.z, v.x, v.y, v.z, 38, 34, 30, 255)
+    DrawPoly(v.x, v.y, v.z, q.x, q.y, q.z, u.x, u.y, u.z, 38, 34, 30, 255)
+end
+
+-- Où finir : debout sur le rebord s'il y en a un juste au-dessus du crochet, sinon contre la paroi.
+-- Renvoie la liste des points à suivre et vrai si on arrive debout.
+local MONDE = 1 + 16            -- décor et objets
+local function trajet(pos, n, ped)
+    if n.z > 0.6 then return { pos + HAUT * 1.0 }, true end
+    if n.z < -0.5 then return { pos - HAUT * 1.4 }, false end
+    local mur = RW.unite(vector3(n.x, n.y, 0.0))
+    for _, recul in ipairs({ 0.6, 1.0 }) do
+        local haut = pos - mur * recul + HAUT * 3.2
+        local t, toit, nt = RW.rayon(haut, haut - HAUT * 3.6, ped, MONDE)
+        if t and nt.z > 0.6 and not RW.rayon(toit + HAUT * 0.2, toit + HAUT * 1.9, ped, MONDE) then
+            return { vector3(pos.x, pos.y, toit.z + 1.25) + mur * 0.7, toit + HAUT * 1.0 }, true
+        end
+    end
+    return { pos + mur * 0.75 }, false
+end
+
+-- Traction : la position est imposée à chaque image, la physique du personnage ne peut donc pas
+-- bloquer la montée ; les murs restent infranchissables grâce au rayon devant soi.
+local function tracter(c, suivre, points, debout)
+    local ped = c.ped
+    local v, i, coince, t0 = 6.0, 1, 0.0, GetGameTimer()
+    local pos = GetEntityCoords(ped)
+    SetPedCanRagdoll(ped, false)
+    ClearPedTasks(ped)
+    CreateThread(function() RW.animPed(ped, 'missrappel', 'rope_idle', -1, 1) end)
+    RW.traction = true
+    local function finir(vel)
+        RW.traction = false
+        RW.sansChute = GetGameTimer() + 5000
+        if DoesEntityExist(ped) then
+            ClearPedTasks(ped)
+            SetEntityVelocity(ped, vel.x, vel.y, vel.z)
+        end
+        SetTimeout(1200, function() if not RW.traction then SetPedCanRagdoll(ped, true) end end)
+        return false
+    end
+    return function(dt, age)
+        if not DoesEntityExist(ped) or IsEntityDead(ped) then return finir(V0) end
+        RW.sansChute = GetGameTimer() + 5000
+        DisableControlAction(0, 22, true)
+        local but = suivre and suivre() or points[i]
+        if not but then return finir(V0) end
+        local ici = GetEntityCoords(ped)
+        if #(ici - pos) > 6.0 then return finir(V0) end      -- téléporté par un autre script
+        local reste = but - pos
+        local d = RW.unite(reste)
+        if IsDisabledControlJustPressed(0, 22) and GetGameTimer() - t0 > 250 then     -- Saut : lâcher avec l'élan
+            return finir(d * math.min(v, 13.0) + HAUT * 4.0)
+        end
+        v = math.min(24.0, v + 26.0 * dt)
+        local pas = math.min(#reste, v * dt)
+        if suivre and #reste < 2.4 then return finir(HAUT * 1.5) end
+        if #reste <= pas + 0.05 then
+            pos = but
+            i = i + 1
+            SetEntityCoordsNoOffset(ped, pos.x, pos.y, pos.z, true, true, false)
+            if suivre or i > #points then return finir(debout and V0 or HAUT * 3.0) end
+            return
+        end
+        local suiv = pos + d * pas
+        local touche, _, n = RW.rayon(pos, suiv + d * 0.45, ped, MONDE)
+        if touche then          -- obstacle : on glisse le long, en montant
+            local k = d.x * n.x + d.y * n.y + d.z * n.z
+            suiv = pos + (d - n * k) * pas + n * 0.02 + HAUT * (pas * 0.7)
+            coince = coince + dt
+            local bloque = RW.rayon(pos, suiv + RW.unite(suiv - pos) * 0.3, ped, MONDE)
+            if bloque then suiv = pos end
+            if coince > 1.2 then return finir(HAUT * 2.0) end
+        else coince = math.max(0.0, coince - dt) end
+        pos = suiv
+        SetEntityCoordsNoOffset(ped, pos.x, pos.y, pos.z, true, true, false)
+        SetEntityVelocity(ped, d.x * v, d.y * v, d.z * v)       -- pour l'interpolation chez les autres
+        SetEntityHeading(ped, math.deg(math.atan(-d.x, d.y)))
+        if age > 9000 then return finir(V0) end
+    end
+end
+
 T[45] = function(c)
     anim(c)
     RW.son('grappin', c.o, 80.0)
     CreateThread(function()
+        local ent, vide, n, decal = c.cible, c.mode == 'rate', HAUT, V0
+        local fin = c.p
+        if ent == 0 and not vide then       -- le point exact et l'orientation de la surface
+            local d = RW.unite(c.p - c.o)
+            local t, q, m = RW.rayon(c.o, c.p + d * 0.6, c.ped, MONDE)
+            if t then fin, n = q, m else n = d * -1.0 end
+        elseif ent ~= 0 then decal = GetOffsetFromEntityGivenWorldCoords(ent, fin.x, fin.y, fin.z) end
+        if ent ~= 0 and #decal > 6.0 then decal = V0 end
         local crochet = RW.prop('w_rw_crochet', c.o)
-        local accroche, pos, ent = false, c.o, c.cible
-        local vide = c.mode == 'rate'
+        local pos, accroche, tire, proche, t1 = c.o, false, nil, 1e9, 0
         RW.vivre(function(dt, age)
-            if not DoesEntityExist(c.ped) or IsEntityDead(c.ped) or age > 5000 then return false end
-            local but = (ent ~= 0 and DoesEntityExist(ent)) and GetEntityCoords(ent) or c.p
+            if not DoesEntityExist(c.ped) or IsEntityDead(c.ped) or age > 12000 then return false end
+            if ent ~= 0 then
+                if not DoesEntityExist(ent) then return false end
+                fin = GetOffsetFromEntityInWorldCoords(ent, decal.x, decal.y, decal.z)
+            end
+            local main = GetPedBoneCoords(c.ped, 57005, 0.0, 0.0, 0.0)
             if not accroche then
-                local v = but - pos
-                local pas = 95.0 * dt
-                if #v <= pas then
-                    pos, accroche = but, true
+                local v = fin - pos
+                local pas = 110.0 * dt
+                if #v > pas then pos = pos + RW.unite(v) * pas
+                else
+                    pos, accroche, t1 = fin, true, age
                     if vide then return false end
                     RW.son('clic', pos, 60.0) RW.fx('etincelles', pos, 0.6)
-                    if c.moi and ent ~= 0 then c.effet('tire', pos, nil, ent) end
-                else pos = pos + RW.unite(v) * pas end
-            else
-                pos = but
-                local moi = GetEntityCoords(c.ped)
-                if ent ~= 0 then
-                    if age > 3200 or #(moi - pos) < 3.0 then return false end
-                else
-                    if #(moi - pos) < 2.2 then
-                        if c.moi then SetEntityVelocity(c.ped, 0.0, 0.0, 4.5) end   -- petit rebond pour se hisser
-                        return false
-                    end
                     if c.moi then
-                        if age > 400 and IsControlJustPressed(0, 22) then return false end      -- Saut : lâcher
-                        SetPedCanRagdoll(c.ped, false)
-                        local v = RW.unite(pos - moi) * 19.0
-                        SetEntityVelocity(c.ped, v.x, v.y, v.z + 0.8)
+                        if ent ~= 0 and c.mode ~= 'soi' then c.effet('tire', pos, nil, ent)
+                        else
+                            local points, debout
+                            if ent == 0 then points, debout = trajet(fin, n, c.ped) end
+                            tire = tracter(c, ent ~= 0 and function() return DoesEntityExist(ent) and GetEntityCoords(ent) + HAUT * 0.8 or nil end or nil, points, debout)
+                        end
                     end
                 end
+            else
+                pos = fin
+                local l = #(main - pos)
+                if tire then
+                    if tire(dt, age - t1) == false then return false end
+                elseif ent ~= 0 and c.mode ~= 'soi' then
+                    if age - t1 > c.arme.effets.tire.duree or l < 3.0 then return false end
+                else        -- vu par les autres : fini quand il arrive, ou qu'il a lâché
+                    proche = math.min(proche, l)
+                    if l < 2.2 or l > proche + 3.0 then return false end
+                end
             end
-            local m = GetPedBoneCoords(c.ped, 57005, 0.0, 0.0, 0.0)
-            for i = 0, 2 do DrawLine(m.x, m.y, m.z + i * 0.008, pos.x, pos.y, pos.z + i * 0.008, 30, 30, 34, 255) end
+            corde(main, pos, 0.018)
             if crochet ~= 0 then
                 SetEntityCoordsNoOffset(crochet, pos.x, pos.y, pos.z, false, false, false)
-                rot(crochet, RW.unite(pos - m))
+                rot(crochet, RW.unite(pos - main))
             end
         end, function()
             RW.suppr(crochet)
-            if c.moi then
-                RW.plusTard(1500, function() SetPedCanRagdoll(c.ped, true) end)
-                RW.sansChute = GetGameTimer() + 4000
-            end
+            if c.moi then RW.traction = false end
         end)
     end)
 end

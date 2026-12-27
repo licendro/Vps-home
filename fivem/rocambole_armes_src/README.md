@@ -38,3 +38,13 @@ Ce sont des **objets (props)** à attacher à la main du joueur, pas des entrée
 ## Poids
 
 `blend/` (scènes texturées, squelette et action `tir`) et `rendus/` sont produits par `fabrique.py`.
+
+## Vraies armes GTA et ox_inventory
+
+```
+python armes_natives.py DOSSIER_SORTIE CONVERTISSEUR.dll chemin/Cruz-FiveM-Addon-Weapon-Toolkit/templates/weapons
+python icones.py            # images d'inventaire
+```
+
+Le premier écrit `rocambole_armes/meta`, les modèles `wa_rw_*` et les blocs à coller dans ox_inventory,
+à partir de `rocambole_script/shared/armes.lua`.

@@ -6,6 +6,10 @@ Config = {}
 -- true  : tout le monde a le menu (serveur fun / test).
 Config.AccesLibre = false
 
+-- Utiliser ox_inventory s'il est démarré : les armes sont des objets, avec munitions et usure.
+-- false : le script fonctionne seul.
+Config.Ox = true
+
 -- Touches par défaut, modifiables par chaque joueur dans Paramètres > Touches > FiveM.
 Config.Touches = { menu = 'F9', special = 'G', recharger = 'R', ranger = 'X' }
 
@@ -13,7 +17,7 @@ Config.Touches = { menu = 'F9', special = 'G', recharger = 'R', ranger = 'X' }
 Config.PvP = true                    -- false : les effets ne touchent jamais les autres joueurs
 Config.Degats = 1.0                  -- multiplicateur général sur les joueurs et les PNJ
 Config.DegatsVehicules = 1.0
-Config.MunitionsInfinies = false     -- true : plus de rechargement
+Config.MunitionsInfinies = false     -- true : plus de rechargement ni de munitions à acheter
 Config.TourelleAttaqueJoueurs = true -- La Valise tire aussi sur les joueurs désignés par son propriétaire
 Config.ConfettisPieges = 6           -- le bazooka à confettis explose vraiment 1 fois sur N (0 = jamais)
 

@@ -23,19 +23,5 @@ cat = {}
 for a, i in zip(LISTE, infos):
     cat.setdefault(str(a['num']), []).append(dict(modele=i['nom'], titre=i['titre'], os=i['os'], clips=i['clips'], triangles=i['tris'], dimensions=i['dim']))
 json.dump(cat, open(dst + '/armes.json', 'w'), ensure_ascii=False, indent=1)
-open(dst + '/fxmanifest.lua', 'w').write("""fx_version 'cerulean'
-game 'gta5'
-
-name 'rocambole_armes'
-description 'Armes rocambolesques : modèles, textures, squelettes et animations de tir'
-version '1.0.0'
-
--- Les .ydr et .ycd du dossier stream sont diffusés automatiquement.
-files {
-    'stream/rocambole_armes.ytyp',
-    'armes.json',
-}
-
-data_file 'DLC_ITYP_REQUEST' 'stream/rocambole_armes.ytyp'
-""")
+# le manifeste est tenu à la main ; les vraies armes viennent de armes_natives.py
 sys.exit(r.returncode)
