@@ -192,8 +192,8 @@ def lance_drones():
                 box((.186, 0, sy * h / 2), (.01, w + .008, .01), 'peint_orange', .002)
                 box((.09, sy * .03, -h / 2 + .006), (.18, .005, .006), 'acier', .001)
             sph((.194, w / 2, h / 2), .005, 'lueur_verte', 10)
-            with os_(f'drone_{i + 1}', c + V((.12, 0, 0)) - c if False else (.14, 0, 0)):
-                with at(T(.14, 0, .004), S(.42)):
+            with os_(f'drone_{i + 1}', (.182, 0, 0)):  # le nez et les hélices avant dépassent
+                with at(T(.182, 0, .004), S(.42)):
                     fo.drone(1., f'd{i + 1}_')
             t0 = i * .13
             glisse(f'drone_{i + 1}', (3, y * 6, .8 + z * 4), duree=2., t=(0, t0 + .001, t0 + .25, t0 + .251, .97, 1), forme=(0, 0, 1, -.03, -.03, 0))

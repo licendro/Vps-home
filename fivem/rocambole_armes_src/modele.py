@@ -679,6 +679,8 @@ def construit(angle=38):
     bm.from_mesh(me)
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-6)
+    # la fusion peut recréer des faces à 5 côtés
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     bm.to_mesh(me)
     bm.free()
     me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
