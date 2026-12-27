@@ -24,7 +24,17 @@ class P {
           float amp = 0;
           foreach (var m in y.AnimMapEntries) { var an = m.Animation; for (int b = 0; b < an.BoneIds.data_items.Length; b++) { var q = an.Sequences.data_items[0].Sequences[b];
             for (int k = 0; k < an.Frames; k++) amp = Math.Max(amp, (q.EvaluateVector(k) - q.EvaluateVector(0)).Length()); } }
-          Console.WriteLine($"{nom} clips={string.Join(",", y.ClipMapEntries.Select(c => c.Clip.Name))} anims={y.AnimMapEntries.Length} amplitude={amp:0.00}");
+          // chaque valeur relue doit être celle du XML
+          var x = new System.Xml.XmlDocument(); x.Load(p); float ecart = 0; int lues = 0;
+          uint H(string h) => h.StartsWith("hash_") ? Convert.ToUInt32(h.Substring(5), 16) : JenkHash.GenHash(h.ToLowerInvariant());
+          foreach (System.Xml.XmlNode it in x.SelectNodes("/ClipDictionary/Animations/Item")) {
+            var an = y.AnimMapEntries.First(m => (uint)m.Hash == H(it.SelectSingleNode("Hash").InnerText)).Animation;
+            var pistes = it.SelectNodes("Sequences/Item/SequenceData/Item");
+            for (int b = 0; b < pistes.Count; b++) { var cx = pistes[b].SelectNodes("Channels/Item"); var ch = an.Sequences.data_items[0].Sequences[b].Channels;
+              for (int c = 0; c < cx.Count; c++) { var v = cx[c].SelectSingleNode("Values"); if (v == null) continue; int k = 0;
+                foreach (var w in v.InnerText.Split(' ')) { ecart = Math.Max(ecart, Math.Abs(ch[c].EvaluateFloat(k++) - float.Parse(w, System.Globalization.CultureInfo.InvariantCulture))); lues++; } } } }
+          if (lues == 0 || ecart > 1e-3) throw new Exception($"animation infidèle : écart {ecart} sur {lues} valeurs");
+          Console.WriteLine($"{nom} clips={string.Join(",", y.ClipMapEntries.Select(c => c.Clip.Name))} anims={y.AnimMapEntries.Length} amplitude={amp:0.000} écart={ecart:0.00000}");
           if (y.ClipMapEntries.Any(c => (c.Clip as ClipAnimation)?.Animation == null)) throw new Exception("clip sans animation");
         } else {
           var y = new YtypFile(); RpfFile.LoadResourceFile(y, d, 2);

@@ -41,10 +41,13 @@ def echantillons(clip):
 
 def _canal(vals):
     lo, hi = min(vals), max(vals)
-    if hi - lo < 1e-7:
+    if hi - lo < 1e-5:
         return f'<Item><Type value="StaticFloat"/><Value value="{f(lo)}"/></Item>'
-    q = (hi - lo) / 65535
-    return f'<Item><Type value="QuantizeFloat"/><Quantum value="{q:.9g}"/><Offset value="{lo:.9g}"/><Values>' + ' '.join(f'{v:.7g}' for v in vals) + '</Values></Item>'
+    # Pas plancher et décalage sous le minimum : sinon l'arrondi float32 peut donner un quantum
+    # négatif, qui devient un entier énorme (la pièce saute à des dizaines de mètres).
+    q = max((hi - lo) / 65000, 1e-5)
+    lo -= 2 * q
+    return f'<Item><Type value="QuantizeFloat"/><Quantum value="{q:.9g}"/><Offset value="{lo:.9g}"/><Values>' + ' '.join(f'{v:.9g}' for v in vals) + '</Values></Item>'
 
 
 def joaat(s):

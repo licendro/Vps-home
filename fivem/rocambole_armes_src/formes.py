@@ -324,7 +324,9 @@ def lame_chaine(x0, x1, y, z, h, os_nom='chaine', mat='acier'):
     for a, b in zip(P, P[1:]):
         s.append(s[-1] + (b - a).length)
     n = int(s[-1] / .0125) // 2 * 2
-    vibre(os_nom, .0012, 'tir', .3)
+    # la chaîne avance d'une gouge toutes les 3 images puis se recale : défilement continu à l'œil
+    pas = 2 * s[-1] / n
+    glisse(os_nom, (pas, 0, 0), 'tir', .3, [i / 9 for i in range(10)], [(i % 3 - 1) / 3 if 0 < i < 9 else 0 for i in range(10)])
     with os_(os_nom, (x0, y, z)):
         for i in range(n):
             d = s[-1] * (i + .5) / n

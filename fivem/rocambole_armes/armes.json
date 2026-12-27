@@ -1,0 +1,1333 @@
+{
+ "1": [
+  {
+   "modele": "w_rw_batteuse_d",
+   "titre": "Double batteuse (bras droit)",
+   "os": [
+    "gun_root",
+    "gun_trigger",
+    "gun_barrels",
+    "gun_muzzle",
+    "gun_vfxeject",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.5
+   },
+   "triangles": 47652,
+   "dimensions": [
+    1.24,
+    0.28,
+    0.45
+   ]
+  },
+  {
+   "modele": "w_rw_batteuse_g",
+   "titre": "Double batteuse (bras gauche)",
+   "os": [
+    "gun_root",
+    "gun_trigger",
+    "gun_barrels",
+    "gun_muzzle",
+    "gun_vfxeject",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.5
+   },
+   "triangles": 47652,
+   "dimensions": [
+    1.24,
+    0.28,
+    0.45
+   ]
+  }
+ ],
+ "2": [
+  {
+   "modele": "w_rw_canon_poche",
+   "titre": "Canon de poche",
+   "os": [
+    "gun_root",
+    "gun_trigger",
+    "gun_hammer",
+    "gun_magazine",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.5
+   },
+   "triangles": 17502,
+   "dimensions": [
+    0.24,
+    0.11,
+    0.23
+   ]
+  }
+ ],
+ "3": [
+  {
+   "modele": "w_rw_canon_navire",
+   "titre": "Canon de navire portatif",
+   "os": [
+    "gun_root",
+    "gun_barrels",
+    "gun_wheel_r",
+    "gun_wheel_f",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_fuse",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.8
+   },
+   "triangles": 32010,
+   "dimensions": [
+    1.03,
+    0.3,
+    0.37
+   ]
+  }
+ ],
+ "4": [
+  {
+   "modele": "w_rw_orgue",
+   "titre": "Orgue de Staline dorsal",
+   "os": [
+    "gun_root",
+    "rampe",
+    "roquette_01",
+    "roquette_02",
+    "roquette_03",
+    "roquette_04",
+    "roquette_05",
+    "roquette_06",
+    "roquette_07",
+    "roquette_08",
+    "roquette_09",
+    "roquette_10",
+    "roquette_11",
+    "roquette_12",
+    "gun_muzzle"
+   ],
+   "clips": {
+    "tir": 2.4
+   },
+   "triangles": 53092,
+   "dimensions": [
+    0.72,
+    0.43,
+    1.02
+   ]
+  },
+  {
+   "modele": "w_rw_roquette",
+   "titre": "Mini-roquette",
+   "os": [
+    "gun_root"
+   ],
+   "clips": {},
+   "triangles": 1396,
+   "dimensions": [
+    0.32,
+    0.07,
+    0.07
+   ]
+  }
+ ],
+ "5": [
+  {
+   "modele": "w_rw_huit_canons",
+   "titre": "Fusil à 8 canons",
+   "os": [
+    "gun_root",
+    "gun_barrels",
+    "chien_1",
+    "chien_2",
+    "chien_3",
+    "chien_4",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.6
+   },
+   "triangles": 33276,
+   "dimensions": [
+    1.18,
+    0.11,
+    0.23
+   ]
+  }
+ ],
+ "6": [
+  {
+   "modele": "w_rw_gatling_vapeur",
+   "titre": "Gatling à vapeur",
+   "os": [
+    "gun_root",
+    "soupape",
+    "roue_a",
+    "roue_b",
+    "gun_barrels",
+    "gun_magazine",
+    "gun_trigger",
+    "gun_muzzle",
+    "vapeur_1",
+    "vapeur_2",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.8
+   },
+   "triangles": 37152,
+   "dimensions": [
+    1.06,
+    0.25,
+    0.43
+   ]
+  }
+ ],
+ "7": [
+  {
+   "modele": "w_rw_mortier",
+   "titre": "Mortier d'épaule",
+   "os": [
+    "gun_root",
+    "tube",
+    "obus",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 1.6
+   },
+   "triangles": 23020,
+   "dimensions": [
+    0.74,
+    0.38,
+    0.58
+   ]
+  }
+ ],
+ "8": [
+  {
+   "modele": "w_rw_rail",
+   "titre": "Canon à rails",
+   "os": [
+    "gun_root",
+    "bobine_1",
+    "bobine_2",
+    "bobine_3",
+    "bobine_4",
+    "bobine_5",
+    "bobine_6",
+    "turbine",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 1.0
+   },
+   "triangles": 55042,
+   "dimensions": [
+    1.55,
+    0.16,
+    0.33
+   ]
+  }
+ ],
+ "9": [
+  {
+   "modele": "w_rw_lance_enclumes",
+   "titre": "Lance-enclumes",
+   "os": [
+    "gun_root",
+    "chariot",
+    "enclume",
+    "treuil",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 1.5
+   },
+   "triangles": 27274,
+   "dimensions": [
+    0.9,
+    0.31,
+    0.4
+   ]
+  },
+  {
+   "modele": "w_rw_enclume",
+   "titre": "Enclume 100 T",
+   "os": [
+    "gun_root"
+   ],
+   "clips": {},
+   "triangles": 3764,
+   "dimensions": [
+    0.62,
+    0.16,
+    0.32
+   ]
+  }
+ ],
+ "10": [
+  {
+   "modele": "w_rw_valise",
+   "titre": "La Valise (fermée)",
+   "os": [
+    "gun_root",
+    "gun_gripr"
+   ],
+   "clips": {},
+   "triangles": 10576,
+   "dimensions": [
+    0.48,
+    0.13,
+    0.38
+   ]
+  },
+  {
+   "modele": "w_rw_valise_tourelle",
+   "titre": "La Valise (tourelle)",
+   "os": [
+    "gun_root",
+    "couvercle",
+    "pied_1",
+    "pied_2",
+    "pied_3",
+    "pied_4",
+    "tourelle",
+    "berceau",
+    "canon_d",
+    "canon_g",
+    "gun_muzzle"
+   ],
+   "clips": {
+    "deploie": 1.2,
+    "tir": 0.3,
+    "veille": 6
+   },
+   "triangles": 34044,
+   "dimensions": [
+    0.8,
+    0.57,
+    0.58
+   ]
+  }
+ ],
+ "21": [
+  {
+   "modele": "w_rw_glace",
+   "titre": "Lance-glace",
+   "os": [
+    "gun_root",
+    "serpentin",
+    "couronne",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.5
+   },
+   "triangles": 22124,
+   "dimensions": [
+    0.92,
+    0.19,
+    0.34
+   ]
+  }
+ ],
+ "22": [
+  {
+   "modele": "w_rw_lave",
+   "titre": "Canon à lave",
+   "os": [
+    "gun_root",
+    "magma",
+    "piston",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.9
+   },
+   "triangles": 38448,
+   "dimensions": [
+    0.8,
+    0.24,
+    0.38
+   ]
+  }
+ ],
+ "23": [
+  {
+   "modele": "w_rw_tornade",
+   "titre": "Lance-tornade",
+   "os": [
+    "gun_root",
+    "gun_barrels",
+    "anemometre",
+    "manche",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.6
+   },
+   "triangles": 22066,
+   "dimensions": [
+    0.64,
+    0.28,
+    0.44
+   ]
+  }
+ ],
+ "24": [
+  {
+   "modele": "w_rw_canon_eau",
+   "titre": "Canon à eau",
+   "os": [
+    "gun_root",
+    "vanne",
+    "gun_barrels",
+    "jet",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 1
+   },
+   "triangles": 40286,
+   "dimensions": [
+    0.95,
+    0.26,
+    0.37
+   ]
+  }
+ ],
+ "25": [
+  {
+   "modele": "w_rw_acide",
+   "titre": "Lance-acide",
+   "os": [
+    "gun_root",
+    "acide_1",
+    "acide_2",
+    "machoire",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.6
+   },
+   "triangles": 27928,
+   "dimensions": [
+    0.87,
+    0.13,
+    0.41
+   ]
+  }
+ ],
+ "26": [
+  {
+   "modele": "w_rw_marteau_sismique",
+   "titre": "Marteau sismique",
+   "os": [
+    "gun_root",
+    "percuteur_av",
+    "percuteur_ar",
+    "aiguille",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.7
+   },
+   "triangles": 20420,
+   "dimensions": [
+    0.59,
+    0.23,
+    1.33
+   ]
+  }
+ ],
+ "27": [
+  {
+   "modele": "w_rw_arc_foudre",
+   "titre": "Arc de foudre",
+   "os": [
+    "gun_root",
+    "branche_haut",
+    "branche_bas",
+    "corde",
+    "fleche",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.8
+   },
+   "triangles": 24152,
+   "dimensions": [
+    0.79,
+    0.07,
+    1.34
+   ]
+  },
+  {
+   "modele": "w_rw_fleche",
+   "titre": "Flèche-foudre",
+   "os": [
+    "gun_root"
+   ],
+   "clips": {},
+   "triangles": 476,
+   "dimensions": [
+    0.84,
+    0.04,
+    0.05
+   ]
+  }
+ ],
+ "28": [
+  {
+   "modele": "w_rw_sable",
+   "titre": "Canon à sable",
+   "os": [
+    "gun_root",
+    "sablier",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 1.2
+   },
+   "triangles": 31212,
+   "dimensions": [
+    0.86,
+    0.16,
+    0.43
+   ]
+  }
+ ],
+ "29": [
+  {
+   "modele": "w_rw_lance_poulets",
+   "titre": "Lance-poulets",
+   "os": [
+    "gun_root",
+    "poulet",
+    "girouette",
+    "gun_magazine",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 1.2
+   },
+   "triangles": 35888,
+   "dimensions": [
+    0.73,
+    0.27,
+    0.47
+   ]
+  },
+  {
+   "modele": "w_rw_poulet",
+   "titre": "Poulet explosif",
+   "os": [
+    "gun_root"
+   ],
+   "clips": {},
+   "triangles": 13844,
+   "dimensions": [
+    0.36,
+    0.22,
+    0.35
+   ]
+  }
+ ],
+ "30": [
+  {
+   "modele": "w_rw_canon_pasteques",
+   "titre": "Canon à pastèques",
+   "os": [
+    "gun_root",
+    "pasteque_1",
+    "pasteque_2",
+    "pasteque_3",
+    "pasteque_4",
+    "gun_magazine",
+    "piston",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.8
+   },
+   "triangles": 26380,
+   "dimensions": [
+    0.77,
+    0.24,
+    0.5
+   ]
+  },
+  {
+   "modele": "w_rw_pasteque",
+   "titre": "Pastèque",
+   "os": [
+    "gun_root"
+   ],
+   "clips": {},
+   "triangles": 1744,
+   "dimensions": [
+    0.34,
+    0.25,
+    0.25
+   ]
+  }
+ ],
+ "31": [
+  {
+   "modele": "w_rw_lance_tronco",
+   "titre": "Lance-tronçonneuses",
+   "os": [
+    "gun_root",
+    "bras_d",
+    "bras_g",
+    "chariot",
+    "tronco",
+    "chaine",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 1.3
+   },
+   "triangles": 28360,
+   "dimensions": [
+    0.94,
+    0.6,
+    0.42
+   ]
+  },
+  {
+   "modele": "w_rw_tronco",
+   "titre": "Tronçonneuse volante",
+   "os": [
+    "gun_root",
+    "chaine"
+   ],
+   "clips": {
+    "tir": 0.3
+   },
+   "triangles": 9528,
+   "dimensions": [
+    0.73,
+    0.2,
+    0.22
+   ]
+  }
+ ],
+ "32": [
+  {
+   "modele": "w_rw_bazooka",
+   "titre": "Bazooka à confettis",
+   "os": [
+    "gun_root",
+    "confettis",
+    "gun_magazine",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 1.0
+   },
+   "triangles": 25500,
+   "dimensions": [
+    1.08,
+    0.27,
+    0.41
+   ]
+  }
+ ],
+ "33": [
+  {
+   "modele": "w_rw_canon_vaches",
+   "titre": "Canon à vaches",
+   "os": [
+    "gun_root",
+    "vache",
+    "cloche",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 1.6
+   },
+   "triangles": 37440,
+   "dimensions": [
+    1.13,
+    0.6,
+    0.59
+   ]
+  },
+  {
+   "modele": "w_rw_vache",
+   "titre": "Vache",
+   "os": [
+    "gun_root"
+   ],
+   "clips": {},
+   "triangles": 21272,
+   "dimensions": [
+    2.37,
+    0.72,
+    1.81
+   ]
+  }
+ ],
+ "34": [
+  {
+   "modele": "w_rw_fusil_abeilles",
+   "titre": "Fusil à abeilles",
+   "os": [
+    "gun_root",
+    "gun_barrels",
+    "gun_magazine",
+    "abeille_1",
+    "abeille_2",
+    "abeille_3",
+    "abeille_4",
+    "abeille_5",
+    "abeille_6",
+    "abeille_7",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.6
+   },
+   "triangles": 66302,
+   "dimensions": [
+    0.94,
+    0.22,
+    0.43
+   ]
+  },
+  {
+   "modele": "w_rw_abeille",
+   "titre": "Abeille",
+   "os": [
+    "gun_root",
+    "aile_d",
+    "aile_g"
+   ],
+   "clips": {
+    "vol": 0.12
+   },
+   "triangles": 7070,
+   "dimensions": [
+    0.14,
+    0.13,
+    0.07
+   ]
+  }
+ ],
+ "35": [
+  {
+   "modele": "w_rw_lance_pianos",
+   "titre": "Lance-pianos",
+   "os": [
+    "gun_root",
+    "touche_1",
+    "touche_2",
+    "touche_3",
+    "touche_4",
+    "chariot",
+    "piano",
+    "couvercle",
+    "metronome",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 1.4
+   },
+   "triangles": 40070,
+   "dimensions": [
+    1.09,
+    0.4,
+    0.78
+   ]
+  },
+  {
+   "modele": "w_rw_piano",
+   "titre": "Piano à queue",
+   "os": [
+    "gun_root",
+    "couvercle"
+   ],
+   "clips": {},
+   "triangles": 20432,
+   "dimensions": [
+    1.48,
+    1.45,
+    1.8
+   ]
+  }
+ ],
+ "36": [
+  {
+   "modele": "w_rw_pistolet_bulles",
+   "titre": "Pistolet à bulles",
+   "os": [
+    "gun_root",
+    "gun_barrels",
+    "gun_magazine",
+    "bulle_1",
+    "bulle_2",
+    "bulle_3",
+    "bulle_4",
+    "bulle_5",
+    "bulle_6",
+    "gun_trigger",
+    "cle",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.9
+   },
+   "triangles": 26440,
+   "dimensions": [
+    0.55,
+    0.15,
+    0.27
+   ]
+  },
+  {
+   "modele": "w_rw_bulle",
+   "titre": "Bulle géante",
+   "os": [
+    "gun_root"
+   ],
+   "clips": {},
+   "triangles": 2936,
+   "dimensions": [
+    0.9,
+    0.9,
+    0.9
+   ]
+  }
+ ],
+ "37": [
+  {
+   "modele": "w_rw_mitrailleuse_baguettes",
+   "titre": "Mitrailleuse à baguettes",
+   "os": [
+    "gun_root",
+    "gun_barrels",
+    "gun_magazine",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.5
+   },
+   "triangles": 63978,
+   "dimensions": [
+    1.01,
+    0.24,
+    0.55
+   ]
+  },
+  {
+   "modele": "w_rw_baguette",
+   "titre": "Baguette tradition",
+   "os": [
+    "gun_root"
+   ],
+   "clips": {},
+   "triangles": 6120,
+   "dimensions": [
+    0.6,
+    0.07,
+    0.06
+   ]
+  }
+ ],
+ "38": [
+  {
+   "modele": "w_rw_canon_clowns",
+   "titre": "Canon à clowns",
+   "os": [
+    "gun_root",
+    "clown",
+    "klaxon_d",
+    "klaxon_g",
+    "roue",
+    "gun_trigger",
+    "gun_muzzle",
+    "fumee",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 1.4
+   },
+   "triangles": 42914,
+   "dimensions": [
+    0.91,
+    0.34,
+    0.42
+   ]
+  },
+  {
+   "modele": "w_rw_clown",
+   "titre": "Tête de clown",
+   "os": [
+    "gun_root"
+   ],
+   "clips": {},
+   "triangles": 20600,
+   "dimensions": [
+    0.29,
+    0.34,
+    0.33
+   ]
+  }
+ ],
+ "39": [
+  {
+   "modele": "w_rw_gant_fusee",
+   "titre": "Gant-fusée",
+   "os": [
+    "gun_root",
+    "flamme_1",
+    "flamme_2",
+    "flamme_3",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.6
+   },
+   "triangles": 18610,
+   "dimensions": [
+    0.53,
+    0.28,
+    0.24
+   ]
+  }
+ ],
+ "40": [
+  {
+   "modele": "w_rw_tronco_double",
+   "titre": "Tronçonneuse double lame",
+   "os": [
+    "gun_root",
+    "chaine_1",
+    "lanceur_1",
+    "chaine_2",
+    "lanceur_2",
+    "gun_muzzle",
+    "gun_muzzle_2",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.3
+   },
+   "triangles": 30408,
+   "dimensions": [
+    1.67,
+    0.19,
+    0.21
+   ]
+  }
+ ],
+ "41": [
+  {
+   "modele": "w_rw_marteau_reaction",
+   "titre": "Marteau à réaction",
+   "os": [
+    "gun_root",
+    "gun_trigger",
+    "turbine",
+    "flamme",
+    "gun_muzzle",
+    "reacteur",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.8
+   },
+   "triangles": 15816,
+   "dimensions": [
+    0.76,
+    0.4,
+    1.1
+   ]
+  }
+ ],
+ "42": [
+  {
+   "modele": "w_rw_fouet",
+   "titre": "Fouet électrique",
+   "os": [
+    "gun_root",
+    "gun_trigger",
+    "laniere_01",
+    "laniere_02",
+    "laniere_03",
+    "laniere_04",
+    "laniere_05",
+    "laniere_06",
+    "laniere_07",
+    "laniere_08",
+    "laniere_09",
+    "laniere_10",
+    "laniere_11",
+    "laniere_12",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.8
+   },
+   "triangles": 33818,
+   "dimensions": [
+    1.31,
+    0.18,
+    0.27
+   ]
+  }
+ ],
+ "43": [
+  {
+   "modele": "w_rw_parapluie",
+   "titre": "Parapluie blindé (fusil)",
+   "os": [
+    "gun_root",
+    "gun_bolt",
+    "gun_trigger",
+    "gun_barrels",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.8
+   },
+   "triangles": 11404,
+   "dimensions": [
+    1.0,
+    0.1,
+    0.2
+   ]
+  },
+  {
+   "modele": "w_rw_parapluie_ouvert",
+   "titre": "Parapluie blindé (bouclier)",
+   "os": [
+    "gun_root",
+    "gun_bolt",
+    "gun_trigger",
+    "toile",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 1.0,
+    "impact": 0.35
+   },
+   "triangles": 21056,
+   "dimensions": [
+    0.86,
+    1.02,
+    1.02
+   ]
+  }
+ ],
+ "44": [
+  {
+   "modele": "w_rw_guitare",
+   "titre": "Guitare lance-flammes",
+   "os": [
+    "gun_root",
+    "vibrato",
+    "cordes",
+    "flamme",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.6
+   },
+   "triangles": 26204,
+   "dimensions": [
+    1.31,
+    0.25,
+    0.53
+   ]
+  }
+ ],
+ "45": [
+  {
+   "modele": "w_rw_lance_grappin",
+   "titre": "Lance-grappin",
+   "os": [
+    "gun_root",
+    "treuil",
+    "grappin",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 1.4
+   },
+   "triangles": 31202,
+   "dimensions": [
+    0.9,
+    0.16,
+    0.26
+   ]
+  },
+  {
+   "modele": "w_rw_crochet",
+   "titre": "Grappin",
+   "os": [
+    "gun_root"
+   ],
+   "clips": {},
+   "triangles": 4600,
+   "dimensions": [
+    0.16,
+    0.14,
+    0.14
+   ]
+  }
+ ],
+ "46": [
+  {
+   "modele": "w_rw_lance_colle",
+   "titre": "Lance-colle",
+   "os": [
+    "gun_root",
+    "goutte",
+    "presse",
+    "crochet",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.7
+   },
+   "triangles": 22752,
+   "dimensions": [
+    0.75,
+    0.2,
+    0.34
+   ]
+  }
+ ],
+ "47": [
+  {
+   "modele": "w_rw_fusil_disques",
+   "titre": "Fusil à disques",
+   "os": [
+    "gun_root",
+    "disque",
+    "gun_magazine",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.6
+   },
+   "triangles": 42386,
+   "dimensions": [
+    0.78,
+    0.3,
+    0.26
+   ]
+  },
+  {
+   "modele": "w_rw_disque",
+   "titre": "Lame-disque",
+   "os": [
+    "gun_root"
+   ],
+   "clips": {},
+   "triangles": 3860,
+   "dimensions": [
+    0.22,
+    0.22,
+    0.01
+   ]
+  }
+ ],
+ "48": [
+  {
+   "modele": "w_rw_lance_drones",
+   "titre": "Lance-drones",
+   "os": [
+    "gun_root",
+    "drone_1",
+    "d1_helice_dr",
+    "d1_helice_dv",
+    "d1_helice_gr",
+    "d1_helice_gv",
+    "drone_2",
+    "d2_helice_dr",
+    "d2_helice_dv",
+    "d2_helice_gr",
+    "d2_helice_gv",
+    "drone_3",
+    "d3_helice_dr",
+    "d3_helice_dv",
+    "d3_helice_gr",
+    "d3_helice_gv",
+    "drone_4",
+    "d4_helice_dr",
+    "d4_helice_dv",
+    "d4_helice_gr",
+    "d4_helice_gv",
+    "drone_5",
+    "d5_helice_dr",
+    "d5_helice_dv",
+    "d5_helice_gr",
+    "d5_helice_gv",
+    "radar",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "vol": 0.2,
+    "tir": 2.0
+   },
+   "triangles": 52584,
+   "dimensions": [
+    0.7,
+    0.33,
+    0.4
+   ]
+  },
+  {
+   "modele": "w_rw_drone",
+   "titre": "Drone kamikaze",
+   "os": [
+    "gun_root",
+    "helice_dr",
+    "helice_dv",
+    "helice_gr",
+    "helice_gv"
+   ],
+   "clips": {
+    "vol": 0.2
+   },
+   "triangles": 7260,
+   "dimensions": [
+    0.23,
+    0.23,
+    0.07
+   ]
+  }
+ ],
+ "49": [
+  {
+   "modele": "w_rw_canon_ballons",
+   "titre": "Canon à ballons",
+   "os": [
+    "gun_root",
+    "robinet",
+    "ballon_bouche",
+    "ballon_1",
+    "ballon_2",
+    "ballon_3",
+    "ballon_4",
+    "ballon_5",
+    "ballon_6",
+    "ballon_7",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 1.0
+   },
+   "triangles": 19462,
+   "dimensions": [
+    0.9,
+    0.35,
+    0.69
+   ]
+  },
+  {
+   "modele": "w_rw_ballon",
+   "titre": "Ballon",
+   "os": [
+    "gun_root"
+   ],
+   "clips": {},
+   "triangles": 900,
+   "dimensions": [
+    0.26,
+    0.26,
+    0.57
+   ]
+  }
+ ],
+ "50": [
+  {
+   "modele": "w_rw_pistolet_echange",
+   "titre": "Pistolet à échange",
+   "os": [
+    "gun_root",
+    "gun_barrels",
+    "fleches_d",
+    "fleches_g",
+    "bulles",
+    "gun_trigger",
+    "gun_muzzle",
+    "gun_gripr"
+   ],
+   "clips": {
+    "tir": 0.7
+   },
+   "triangles": 17228,
+   "dimensions": [
+    0.41,
+    0.08,
+    0.28
+   ]
+  }
+ ]
+}

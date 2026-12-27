@@ -34,3 +34,7 @@ PlayEntityAnim(objet, 'tir', 'w_rw_arc', 8.0, false, true, false, 0.0, 0)
 ```
 
 Ce sont des **objets (props)** à attacher à la main du joueur, pas des entrées `weapons.meta`.
+
+## Poids
+
+`blend/` (scènes texturées, squelette et action `tir`) et `rendus/` sont produits par `fabrique.py`.

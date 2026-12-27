@@ -77,7 +77,7 @@ def tronco_double():
             texte(('AÏE', 'OUILLE')[k], .036, T(.7, .0028, 0) @ R('Z', 180), ('peint_rouge', 'peint_orange')[k], .0012)
             with os_(f'lanceur_{k + 1}', (.21, -.06, .06)):
                 box((.23, 0, .075), (.03, .03, .012), 'peint_rouge', .004)
-            vibre(f'lanceur_{k + 1}', .001, duree=.3)
+            vibre(f'lanceur_{k + 1}', .003, duree=.3, n=9)
     # disque-garde
     for x in (-.115, .115):
         cyl((x - .004, 0, 0), (x + .004, 0, 0), .045, 'danger', seg=36, b=.002)
