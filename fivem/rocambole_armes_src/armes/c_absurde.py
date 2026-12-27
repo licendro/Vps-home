@@ -87,9 +87,14 @@ def canon_pasteques():
             with os_(f'pasteque_{i + 1}', (x, y, z + .175)):
                 with at(T(x, y, z), R('Z', i * 70), R('Y', i * 25 - 20)):
                     fo.pasteque(r * .92)
-            vibre(f'pasteque_{i + 1}', .006, duree=.8)
+            vibre(f'pasteque_{i + 1}', .014, duree=.8, n=10)
         for i in radial(4, (0, 0, 0), 'Z', 45):
             cyl((.05, 0, -.02), (.085, 0, .06), .004, 'chrome', seg=10)
+    # pastèque engagée dans la gueule : elle part, la suivante monte du fond
+    with os_('gun_magazine', (.35, 0, .1)):
+        with at(T(.35, 0, .1)):
+            fo.pasteque(.05)
+    glisse('gun_magazine', (3, 0, 0), duree=.8, t=(0, .03, .3, .301, .6, .85, 1), forme=(0, -.003, 1, -.09, -.09, .004, 0))
     # couteau-guillotine, tranche en hausse, cuillère
     with at(T(.33, 0, .245)):
         fo.tranche(.05, .013)
@@ -561,9 +566,9 @@ def canon_clowns():
     with os_('clown', (.27, 0, .16)):
         with at(T(.32, 0, .165), S(.82)):
             fo.clown_tete(6500)
-        with at(T(.255, 0, .1)):
-            loft([(0, 0, 0), (.02, 0, .03)], [(.05, .05), (.06, .06)], 'peau', 2, 20, 2) if False else None
-    glisse('clown', (4, 0, 0), duree=1.4, t=(0, .05, .3, .301, .65, .8, .9, 1), forme=(0, -.01, 1, -.06, -.06, .02, -.005, 0))
+        ressort((.004, 0, .16), (.275, 0, .16), .055, .0055, 9, 'chrome')
+    # diable en boîte : la tête jaillit sur son ressort puis rentre en rebondissant
+    glisse('clown', (.25, 0, 0), duree=1.4, t=(0, .03, .09, .18, .27, .36, .45, .6, .8, .9, 1), forme=(0, -.04, 1, .55, .95, .7, .88, .75, .06, .12, 0))
     # klaxons
     for s in mir():
         n = 'klaxon_' + ('d' if s > 0 else 'g')

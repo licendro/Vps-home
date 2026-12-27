@@ -292,8 +292,10 @@ def _toile_parapluie(ouvert, x0, x1):
 def parapluie():
     _manche_parapluie()
     tube((.12, 0, 0), (.78, 0, 0), .0115, .0075, 'acier_bleui', seg=24)
-    _toile_parapluie(False, .19, .7)
-    lathe([(0, .012), (.0, .018), (.012, .019), (.02, .015), (.1, .0135), (.105, .0165), (.118, .0165), (.118, .0078), (.05, .0078)], (.69, 0, 0), (1, 0, 0), 'or_', 28)
+    with os_('gun_barrels', (.12, 0, 0)):  # la toile et l'embout coulissent au recul
+        _toile_parapluie(False, .19, .7)
+        lathe([(0, .012), (.0, .018), (.012, .019), (.02, .015), (.1, .0135), (.105, .0165), (.118, .0165), (.118, .0078), (.05, .0078)], (.69, 0, 0), (1, 0, 0), 'or_', 28)
+    glisse('gun_barrels', (-.05, 0, 0), t=(0, .08, .25, .7, .85, 1), forme=(0, 1, .8, 0, -.08, 0))
     point('gun_muzzle', (.81, 0, 0))
     point('gun_gripr', (-.0, 0, -.02))
 
@@ -340,7 +342,7 @@ def guitare():
     with os_('vibrato', (-.215, -.03, .04)):
         tuyau([(-.21, -.03, .035), (-.2, -.045, .05), (-.13, -.055, .062), (-.08, -.052, .055)], .003, 'chrome', 7, 10)
         cyl((-.095, -.0525, .058), (-.075, -.0518, .054), .0052, 'peint_blanc', seg=16)
-    pivote('vibrato', 'X', 14, duree=.6, t=(0, .15, .3, .45, .6, 1), forme=(0, 1, -.6, .8, -.3, 0))
+    pivote('vibrato', 'X', 24, duree=.6, t=(0, .15, .3, .45, .6, 1), forme=(0, 1, -.6, .8, -.3, 0))
     # manche-canon
     loft([(.03, .004, 0), (.3, .003, 0), (.62, .003, 0)], [(.029, .015), (.027, .013), (.024, .012)], 'acajou', 2.6, 22, 5, up=(0, -1, 0))
     box((.33, -.0135, 0), (.62, .007, .054), 'laque_noire', .0015, None, .86 if False else 1, 1)
@@ -354,7 +356,7 @@ def guitare():
         for i in range(6):
             z = -.022 + i * .0088
             cyl((-.215, -.0305, z * 1.25), (.655, -.0215, z * .92), .0007 + i * .00016, 'laiton' if i > 2 else 'acier', seg=6, b=0)
-    vibre('cordes', .0016, duree=.6)
+    vibre('cordes', .003, duree=.6)
     # tête = gueule de dragon en flammes
     with at(T(.7, -.0, 0)):
         extr([(-.06, -.026), (-.06, .026), (-.02, .045), (.06, .05), (.1, .035), (.07, .02), (.13, .008), (.13, -.008), (.07, -.02), (.1, -.035), (.06, -.05), (-.02, -.045)], .028, 'peint_noir', 0, .005, .006, seg=2)
@@ -372,7 +374,7 @@ def guitare():
     with os_('flamme', (.87, 0, 0)):
         for s in mir():
             lathe([(0, 0), (0, .009), (.02, .012), (.045, .006), (.07, 0)], (.865, .028, 0), (1, 0, 0), 'lueur_orange', 18)
-    glisse('flamme', (.03, 0, 0), duree=.6, t=(0, .1, .3, .5, .7, 1), forme=(0, 1, .4, 1, .5, 0))
+    glisse('flamme', (.06, 0, 0), duree=.6, t=(0, .1, .3, .5, .7, 1), forme=(0, 1, .4, 1, .5, 0))
     # bonbonnes de carburant derrière la caisse
     for z in (-.055, .055):
         with at(T(-.15, .052, z)):
