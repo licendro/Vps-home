@@ -89,6 +89,20 @@
     0.3,
     0.37
    ]
+  },
+  {
+   "modele": "w_rw_boulet",
+   "titre": "Boulet de canon",
+   "os": [
+    "gun_root"
+   ],
+   "clips": {},
+   "triangles": 1712,
+   "dimensions": [
+    0.24,
+    0.25,
+    0.25
+   ]
   }
  ],
  "4": [
@@ -841,6 +855,20 @@
     0.9,
     0.9,
     0.9
+   ]
+  },
+  {
+   "modele": "w_rw_bulle_xl",
+   "titre": "Bulle prison",
+   "os": [
+    "gun_root"
+   ],
+   "clips": {},
+   "triangles": 2936,
+   "dimensions": [
+    2.5,
+    2.5,
+    2.5
    ]
   }
  ],

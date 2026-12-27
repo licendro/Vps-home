@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rocambole</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="ecran" aria-hidden="true"></div>
+
+<section id="hud" hidden>
+  <div class="nom"><b id="h-nom"></b><span id="h-mun"></span></div>
+  <div class="barre" id="h-barre"><i></i></div>
+  <p id="h-aide"></p>
+  <p id="h-touches"></p>
+</section>
+
+<p id="message" role="status"></p>
+
+<main id="menu" hidden>
+  <header>
+    <h1>Armurerie rocambolesque</h1>
+    <input id="cherche" type="search" placeholder="Chercher une arme" aria-label="Chercher une arme" autocomplete="off">
+    <nav id="cats" aria-label="Catégories"></nav>
+    <button id="fermer" type="button">Fermer</button>
+  </header>
+  <ul id="liste"></ul>
+  <p id="vide" hidden>Aucune arme ne correspond.</p>
+</main>
+
+<form id="ajuste" hidden>
+  <h2>Position : <span id="a-nom"></span></h2>
+  <div id="a-champs"></div>
+  <button type="submit">Enregistrer pour tous</button>
+</form>
+
+<script src="sons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

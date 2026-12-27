@@ -1,0 +1,57 @@
+:root { --encre: #14110f; --fond: #1d1916; --carte: #29231e; --trait: #463b31; --texte: #f3e9da; --doux: #b8a78f; --laiton: #e0a63a; --alerte: #ff5a36; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; background: transparent; overflow: hidden; color: var(--texte); font: 16px/1.4 "Trebuchet MS", "Segoe UI", sans-serif; }
+
+/* HUD */
+#hud { position: absolute; right: 2.2vw; bottom: 4vh; width: 300px; text-align: right; text-shadow: 0 1px 3px #000, 0 0 8px #0008; }
+#hud .nom { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+#hud b { font-size: 19px; }
+#h-mun { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#h-mun small { font-size: 15px; font-weight: 400; color: var(--doux); }
+.barre { height: 7px; margin: 6px 0; background: #000a; border-radius: 4px; overflow: hidden; }
+.barre i { display: block; height: 100%; width: 0; background: var(--laiton); }
+.barre.chaud i { background: var(--alerte); }
+#hud p { font-size: 13px; color: var(--texte); }
+#hud p + p { color: var(--doux); }
+#message { position: absolute; left: 50%; bottom: 17vh; transform: translateX(-50%); padding: 9px 18px; background: #14110fe0; border-radius: 6px; font-weight: 600; opacity: 0; transition: opacity .2s; }
+#message.on { opacity: 1; }
+
+/* Menu */
+#menu { position: absolute; inset: 6vh 7vw; display: flex; flex-direction: column; background: var(--fond); border: 1px solid var(--trait); border-radius: 10px; overflow: hidden; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 18px 22px; background: var(--encre); border-bottom: 3px solid var(--laiton); }
+h1 { font: 700 27px/1.1 Rockwell, "Roboto Slab", Georgia, serif; margin-right: auto; }
+button, input { font: inherit; color: inherit; border: 1px solid var(--trait); background: var(--carte); border-radius: 6px; padding: 8px 14px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--laiton); }
+:focus-visible { outline: 2px solid var(--laiton); outline-offset: 2px; }
+input::placeholder { color: var(--doux); }
+#cats { display: flex; gap: 6px; flex-wrap: wrap; }
+#cats button[aria-pressed=true] { background: var(--laiton); color: var(--encre); border-color: var(--laiton); font-weight: 700; }
+#liste { list-style: none; padding: 20px 22px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 16px; }
+#liste button { width: 100%; height: 100%; padding: 0; text-align: left; overflow: hidden; display: flex; flex-direction: column; }
+#liste img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #10131c; }
+#liste .t { padding: 10px 13px 13px; }
+#liste .t b { display: block; font-size: 17px; }
+#liste .t span { font-size: 14px; color: var(--doux); }
+#liste .prise { border-color: var(--laiton); box-shadow: 0 0 0 1px var(--laiton); }
+#vide { padding: 40px; text-align: center; color: var(--doux); }
+::-webkit-scrollbar { width: 10px; } ::-webkit-scrollbar-thumb { background: var(--trait); border-radius: 5px; }
+
+/* Réglage */
+#ajuste { position: absolute; left: 3vw; top: 14vh; width: 330px; padding: 18px; background: var(--fond); border: 1px solid var(--trait); border-radius: 10px; }
+#ajuste h2 { font-size: 18px; margin-bottom: 10px; }
+#ajuste label { display: grid; grid-template-columns: 92px 1fr 58px; gap: 8px; align-items: center; font-size: 14px; margin: 8px 0; }
+#ajuste input { padding: 0; accent-color: var(--laiton); width: 100%; }
+#ajuste output { text-align: right; font-variant-numeric: tabular-nums; }
+#ajuste button { width: 100%; margin-top: 10px; background: var(--laiton); color: var(--encre); font-weight: 700; }
+
+/* Écran de la victime */
+#ecran { position: absolute; inset: 0; pointer-events: none; }
+#ecran div { position: absolute; inset: 0; animation: sort var(--ms) linear forwards; }
+@keyframes sort { 0%, 65% { opacity: 1; } 100% { opacity: 0; } }
+#ecran .sable { background: radial-gradient(circle, #c9a067d9, #a77c46fa); }
+#ecran .givre { background: radial-gradient(ellipse, transparent 35%, #cdeaff99 75%, #f2fbff 100%); }
+#ecran .bulle { background: radial-gradient(ellipse, transparent 55%, #8fd3ff44 80%, #ffb3f055 100%); }
+#ecran .pasteque { animation-timing-function: ease-in; }
+#ecran .pasteque i { position: absolute; background: #e0243bd9; border-radius: 47% 53% 60% 40% / 52% 44% 56% 48%; box-shadow: inset -6px -8px 14px #7d0a1a88; }
