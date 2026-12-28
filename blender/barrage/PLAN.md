@@ -20,7 +20,7 @@ Résultat : `D:/crue/crue_barrage.blend`, à ouvrir ou à rendre directement. Co
 | Vidéos | `python encoder.py D:/crue/png --son ambiance.wav` |
 | Export moteur de jeu | `blender -b D:/crue/crue_barrage.blend -P exporter_jeu.py -- --sortie D:/crue/jeu` |
 
-Prévoir environ 1,2 Go pour les cartes d'eau, plus les images rendues.
+Prévoir environ 3 Go pour les cartes d'eau, plus les images rendues.
 
 ## 2. Les réglages qui comptent
 
