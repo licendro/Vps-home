@@ -10,6 +10,10 @@ Config.AccesLibre = false
 -- false : le script fonctionne seul.
 Config.Ox = true
 
+-- Écrit dans journal.txt (dossier de la ressource) ce que le jeu affiche à chaque arme sortie.
+-- Utile pour la mise au point ; à passer à false ensuite.
+Config.Journal = true
+
 -- Touches par défaut, modifiables par chaque joueur dans Paramètres > Touches > FiveM.
 Config.Touches = { menu = 'F9', special = 'G', recharger = 'R', ranger = 'X' }
 

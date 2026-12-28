@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rocambole_script'
 description 'Armes rocambolesques : tir, effets, menu et synchronisation'
-version '1.1.0'
+version '1.1.1'
 
 dependencies { '/onesync', 'rocambole_armes' }
 

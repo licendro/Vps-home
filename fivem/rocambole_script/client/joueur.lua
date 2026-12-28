@@ -71,12 +71,27 @@ local function prendreBase(a)
     SetCurrentPedWeapon(ped, h, true)
 end
 
+-- Journal côté serveur (Config.Journal) : ce que le jeu affiche vraiment
+local function constat()
+    local a, po, ped = etat.id and Armes[etat.id], RW.porteurs[moi], PlayerPedId()
+    if not a then return end
+    local w, h = GetCurrentPedWeaponEntityIndex(ped), GetHashKey(a.arme)
+    local p = po and po.props[1] or 0
+    local la = p ~= 0 and DoesEntityExist(p)
+    TriggerServerEvent('rocambole:journal', ('%s ox=%s natif=%s arme_valide=%s en_main=%s objet_arme=%s arme_visible=%s modele_connu=%s modele_charge=%s porteur=%s prop=%s attache=%s visible=%s alpha=%s ecran=%s distance=%s mun=%s'):format(
+        a.arme, tostring(RW.ox()), tostring(RW.natif), tostring(IsWeaponValid(h)), tostring(GetSelectedPedWeapon(ped) == h), w, w ~= 0 and tostring(IsEntityVisible(w)) or '-',
+        tostring(IsModelInCdimage(GetHashKey(a.modele))), tostring(HasModelLoaded(GetHashKey(a.modele))), tostring(po ~= nil), tostring(la),
+        la and tostring(IsEntityAttached(p)) or '-', la and tostring(IsEntityVisible(p)) or '-', la and GetEntityAlpha(p) or '-', la and tostring(IsEntityOnScreen(p)) or '-',
+        la and ('%.2f'):format(#(GetEntityCoords(p) - GetEntityCoords(ped))) or '-', a.mun and restant(a) or '-'))
+end
+
 local function changer(id)
     etat.id, etat.charge, etat.recharge, etat.bloque, etat.special = id, nil, 0, 0, false
     etat.jauge = 0.0
     etat.equipeA = GetGameTimer()
     RW.arme = id
     if id then
+        if Config.Journal then SetTimeout(2500, constat) end
         local a = Armes[id]
         etat.prochain = GetGameTimer() + 500
         etat.vuMun = a.mun and restant(a)
@@ -120,7 +135,7 @@ end
 local function depart(a, p, dCam)
     local ped = PlayerPedId()
     local po = RW.porteurs[moi]
-    local prop = po and po.props[1] or 0
+    local prop = po and po.props[1] or GetCurrentPedWeaponEntityIndex(ped)
     local o = a.tenue ~= 'dos' and RW.os(prop, 'gun_muzzle', 0.8) or nil
     if not o or #(o - GetEntityCoords(ped)) > 3.5 then o = GetPedBoneCoords(ped, 57005, 0.0, 0.0, 0.0) end
     local d = p - o
@@ -412,6 +427,7 @@ CreateThread(function()     -- mort : l'arme retourne dans son étui
     while true do
         Wait(1000)
         if etat.id and not RW.ox() and IsEntityDead(PlayerPedId()) then TriggerServerEvent('rocambole:ranger') end
+        if RW.ox() then RW.verifierOx() end
     end
 end)
 
@@ -422,6 +438,26 @@ local function suivreOx(w)
     local id = w and parNom[w.name]
     if id ~= avant then TriggerServerEvent('rocambole:ox') end
 end
+-- filet de sécurité : si une annonce s'est perdue, on se recale sur l'inventaire
+function RW.verifierOx()
+    local ok, w = pcall(function() return exports.ox_inventory:getCurrentWeapon() end)
+    if not ok then return end
+    oxArme = w
+    if (w and parNom[w.name]) ~= etat.id then TriggerServerEvent('rocambole:ox') end
+end
+
+-- Arme prise au menu : l'objet vient d'arriver dans l'inventaire, on le sort
+RegisterNetEvent('rocambole:sortir', function(nom, case)
+    local inv = exports.ox_inventory
+    local fin = GetGameTimer() + 3000
+    while not inv:GetSlotIdWithItem(nom, nil, false) and GetGameTimer() < fin do Wait(100) end
+    Wait(200)
+    local w = inv:getCurrentWeapon()
+    if w and w.name == nom then return end      -- déjà en main : useSlot la rangerait
+    case = case or inv:GetSlotIdWithItem(nom, nil, false)
+    if case then inv:useSlot(case) end
+end)
+
 AddEventHandler('ox_inventory:currentWeapon', function(w) if Config.Ox then suivreOx(w) end end)
 
 CreateThread(function()
@@ -445,6 +481,13 @@ RegisterCommand('rwrecharger', function() if etat.id and not RW.ox() then rechar
 RegisterCommand('rwranger', function()
     if not etat.id then return end
     if RW.ox() then TriggerEvent('ox_inventory:disarm') else TriggerServerEvent('rocambole:ranger') end
+end, false)
+RegisterCommand('rwaffichage', function()
+    RW.natif = not RW.natif
+    SetResourceKvpInt('rw_natif', RW.natif and 1 or 0)
+    RW.actualiserPorteurs()
+    if Config.Journal then SetTimeout(1500, constat) end
+    avertir(RW.natif and 'Affichage : arme GTA simple' or 'Affichage : modèle animé')
 end, false)
 RegisterCommand('rwmenu', function() TriggerServerEvent('rocambole:menu') end, false)
 RegisterKeyMapping('+rwspecial', 'Rocambole : action spéciale', 'keyboard', Config.Touches.special)
@@ -513,6 +556,18 @@ end)
 CreateThread(function()     -- particules chargées d'avance : pas d'à-coup au premier tir
     for _, f in pairs(RW.FX) do RequestNamedPtfxAsset(f[1]) end
     TriggerServerEvent('rocambole:pret')
+    if Config.Journal then
+        Wait(5000)
+        local v, m, n, faux = 0, 0, 0, {}
+        for _, a in pairs(Armes) do
+            n = n + 1
+            local x, y = IsWeaponValid(GetHashKey(a.arme)), IsModelInCdimage(GetHashKey(a.modele))
+            if x then v = v + 1 end
+            if y then m = m + 1 end
+            if not (x and y) and #faux < 5 then faux[#faux + 1] = a.arme end
+        end
+        TriggerServerEvent('rocambole:journal', ('connexion : %d/%d armes et %d/%d modèles connus du jeu, ox=%s %s'):format(v, n, m, n, tostring(RW.ox()), table.concat(faux, ' ')))
+    end
 end)
 
 AddEventHandler('onResourceStop', function(r)

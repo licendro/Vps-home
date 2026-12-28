@@ -29,7 +29,23 @@ local function equiper(src, id)
     J(src).arme = id
 end
 
--- Avec ox_inventory : l'arme est un objet, livrée avec de quoi tirer
+-- Journal de mise au point
+local lignes = {}
+local function journal(txt)
+    if not Config.Journal then return end
+    lignes[#lignes + 1] = os.date('%d/%m %H:%M:%S ') .. txt
+    if #lignes > 300 then table.remove(lignes, 1) end
+    SaveResourceFile(ressource, 'journal.txt', table.concat(lignes, '\n') .. '\n', -1)
+end
+
+RegisterNetEvent('rocambole:journal', function(txt)
+    local j, t = J(source), GetGameTimer()
+    if type(txt) ~= 'string' or t - (j.journal or -5000) < 1000 then return end
+    j.journal = t
+    journal(('joueur %s : %s'):format(source, txt:sub(1, 600):gsub('%c', ' ')))
+end)
+
+-- Avec ox_inventory : l'arme est un objet, livrée chargée avec un chargeur de réserve
 local function donnerObjet(src, id)
     local a, inv = Armes[id], exports.ox_inventory
     if not inv:Items(a.arme) then
@@ -37,9 +53,11 @@ local function donnerObjet(src, id)
         return false
     end
     if not inv:CanCarryItem(src, a.arme, 1) then return false, 'Pas assez de place dans l\'inventaire' end
-    inv:AddItem(src, a.arme, 1)
+    local ok, res = inv:AddItem(src, a.arme, 1, a.munition and { ammo = a.mun } or nil)
+    journal(('don de %s au joueur %s : %s'):format(a.arme, src, ok and 'ok' or tostring(res)))
+    if not ok then return false, 'ox_inventory a refusé l\'arme : ' .. tostring(res) end
     if a.munition and inv:CanCarryItem(src, a.munition, a.mun) then inv:AddItem(src, a.munition, a.mun) end
-    return true
+    return true, nil, type(res) == 'table' and (res.slot or res[1] and res[1].slot) or nil
 end
 
 local function donner(src, id)
@@ -72,8 +90,14 @@ exports('Arme', function(src) return joueurs[src] and joueurs[src].arme end)
 
 local function prendre(src, id)
     if not ox() then return equiper(src, id) end
-    local ok, raison = donnerObjet(src, id)
-    dire(src, ok and Armes[id].nom .. ' : dans ton inventaire' or raison or 'Arme absente d\'ox_inventory')
+    local a = Armes[id]
+    if exports.ox_inventory:GetItemCount(src, a.arme) > 0 then
+        dire(src, a.nom .. ' : déjà dans ton inventaire')
+        return TriggerClientEvent('rocambole:sortir', src, a.arme)
+    end
+    local ok, raison, case = donnerObjet(src, id)
+    dire(src, ok and a.nom .. ' : dans ton inventaire' or raison or 'Arme absente d\'ox_inventory')
+    if ok then TriggerClientEvent('rocambole:sortir', src, a.arme, case) end
 end
 
 RegisterNetEvent('rocambole:ox', function()       -- on ne croit que l'inventaire
@@ -272,4 +296,11 @@ AddEventHandler('onResourceStop', function(r)
             Player(src).state:set('rwm', false, true)
         end
     end
+end)
+
+CreateThread(function()
+    Wait(5000)
+    local n = 0
+    if ox() then for _, a in pairs(Armes) do if exports.ox_inventory:Items(a.arme) then n = n + 1 end end end
+    journal(('démarrage : ox_inventory %s, %d armes déclarées'):format(GetResourceState('ox_inventory'), n))
 end)

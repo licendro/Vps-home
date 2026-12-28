@@ -6,6 +6,7 @@
 -- OX=1 : même chose avec un ox_inventory simulé (objets, munitions, usure).
 local DTS, DTSS, SEULE = arg[1], arg[2], tonumber(arg[3])
 local OX = os.getenv('OX') == '1'
+NATIF = os.getenv('NATIF') == '1'        -- affichage de secours
 local problemes, avert = {}, {}
 local function probleme(s) if not problemes[s] then problemes[s] = true io.stderr:write('  ÉCHEC ' .. s .. '\n') end end
 
@@ -78,6 +79,7 @@ for l in io.popen('ls ../rocambole_armes/stream'):lines() do local n = l:match('
 modeles[hash('prop_rock_4_c')] = 'prop_rock_4_c'
 
 local function commun(env, SIGNATURES, impl, cote)
+    env.os = { date = os.date }
     env._G = env
     for _, k in ipairs({ 'math', 'string', 'table', 'pairs', 'ipairs', 'next', 'pcall', 'error', 'select', 'tostring', 'tonumber', 'assert', 'coroutine', 'setmetatable', 'getmetatable' }) do env[k] = _G[k] end
     env.type, env.vector3 = typ, vec
@@ -174,6 +176,7 @@ local function nouveauClient(sid, ped)
     I.DoesEntityExist = function(id) return ents[id] ~= nil end
     I.DeleteEntity = function(id) if ents[id] and ents[id].net then probleme('supprime une entité réseau') end ents[id] = nil cl.props[id] = nil end
     I.GetEntityCoords = function(id) local e = E(id) if e.sur and ents[e.sur] then return ents[e.sur].pos end return e.pos end
+    I.SetEntityVisible = function(id, v) E(id).cache = not v end
     I.SetEntityCoordsNoOffset = function(id, x, y, z) E(id).pos = vec(x, y, z) end
     I.GetEntityVelocity = function(id) return E(id).vel end
     I.SetEntityVelocity = function(id, a, b, c)
@@ -212,7 +215,7 @@ local function nouveauClient(sid, ped)
     I.SetVehicleEngineHealth = function(id, v) E(id).moteur = v note('moteur') end
     I.GetVehicleBodyHealth = function(id) return E(id).caisse end
     I.SetVehicleBodyHealth = function(id, v) E(id).caisse = v end
-    I.AttachEntityToEntity = function(a, b) E(a).sur = b E(b) end
+    I.AttachEntityToEntity = function(a, b) if ents[b].genre == 'obj' and not ents[b].modele then probleme('accroché à l\'arme GTA cachée') end E(a).sur = b E(b) end
     I.IsEntityAttached = function(id) return E(id).sur ~= nil end
     I.GetCurrentPedWeaponEntityIndex = function(id) return E(id).armeEnt or 0 end
     I.HasPedGotWeapon = function(id, h) return E(id).armes and E(id).armes[h] or false end
@@ -237,6 +240,7 @@ local function nouveauClient(sid, ped)
     I.GetShapeTestResult = function() if cl.r then return 2, 1, cl.r[1], cl.r[2], cl.r[3] end return 2, 0, vec(0, 0, 0), vec(0, 0, 0), 0 end
     I.GetGroundZFor_3dCoord = function(x, y, z) if x >= 60 and z >= 15 then return true, 15.0 end return z >= 0, 0.0 end
     I.IsWeaponValid = function(h) for _, a in pairs(cl.env.Armes) do if hash(a.arme) == h then return true end end return false end
+    I.GetResourceKvpInt = function() return NATIF and 1 or 0 end
     I.GetAmmoInPedWeapon = function(id, h) return E(id).mun and E(id).mun[h] or 0 end
     I.SetPedAmmo = function(id, h, n) E(id).mun = E(id).mun or {} E(id).mun[h] = n end
     I.HasEntityClearLosToEntity = function() return true end
@@ -290,7 +294,7 @@ local function parNomArme(n) for _, a in pairs(serveur.Armes) do if a.arme == n 
 local function annoncer(s) local b = sacDe(s) for _, f in ipairs(clients[s].env.ev['ox_inventory:currentWeapon'] or {}) do fil(f, 'currentWeapon', copie(b.arme and b.cases[b.arme])) end end
 function ranger(s) local b = sacDe(s) if b.arme then b.arme = nil annoncer(s) local e = ents[clients[s].ped] e.armes = {} e.sel = hash('WEAPON_UNARMED') if e.armeEnt then ents[e.armeEnt] = nil e.armeEnt = nil end end end
 local function objet(s, nom) for i, c in pairs(sacDe(s).cases) do if c.name == nom then return i, c end end end
-local function sortir(s, nom)
+function sortir(s, nom)
     local i, c = objet(s, nom)
     if not i then probleme('objet absent : ' .. nom) return end
     ranger(s) sacDe(s).arme = i
@@ -303,6 +307,7 @@ function oxClient(s) return {
     GetSlotIdWithItem = function(nom) return (objet(s, nom)) end,
     useSlot = function(i)
         local b = sacDe(s) local m, w = b.cases[i], b.cases[b.arme]
+        if parNomArme(m.name) then return sortir(s, m.name) end
         local a = parNomArme(w.name) assert(a.munition == m.name, 'mauvaise munition')
         local h, e = hash(w.name), ents[clients[s].ped]
         local n = math.min(m.count, a.mun - (e.mun[h] or 0))
@@ -315,9 +320,9 @@ local suivantCase = 0
 local oxServeur = {
     Items = function(n) if n == nil then error('Items(nil)') end return parNomArme(n) or serveur.Munitions[n] end,
     CanCarryItem = function() return true end,
-    AddItem = function(s, n, c) local i, x = objet(s, n) if i and not n:match('^WEAPON') then x.count = x.count + c return true end
+    AddItem = function(s, n, c, md) local i, x = objet(s, n) if i and not n:match('^WEAPON') then x.count = x.count + c return true end
         suivantCase = suivantCase + 1 local a = parNomArme(n)
-        sacDe(s).cases[suivantCase] = { name = n, count = c, slot = suivantCase, metadata = a and { durability = 100, ammo = a.munition and 0 or nil } or {} } return true end,
+        sacDe(s).cases[suivantCase] = { name = n, count = c, slot = suivantCase, metadata = a and { durability = 100, ammo = a.munition and (md and md.ammo or 0) or nil } or {} } return true, { copie(sacDe(s).cases[suivantCase]) } end,
     GetItemCount = function(s, n) local _, x = objet(s, n) return x and x.count or 0 end,
     RemoveItem = function(s, n) local i = objet(s, n) if i then if sacDe(s).arme == i then ranger(tonumber(s)) end sacDe(s).cases[i] = nil return true end end,
     GetCurrentWeapon = function(s) local b = sacDe(s) return copie(b.arme and b.cases[b.arme]) end,
@@ -421,9 +426,13 @@ for _, id in ipairs(ids) do
         c1.cam = c1.env.RW.unite(ents[p2].pos + vec(0, 0, 0.2) - (ents[p1].pos + vec(0, 0, 0.9)))
         serveur.cmds.rw(1, { tostring(id) })
         if OX then
-            avancer(100, physique)
-            sortir(1, a.arme)
-            avancer(900, physique)
+            avancer(1000, physique)
+            local i, w = objet(1, a.arme)
+            if not i or sacDe(1).arme ~= i or etats[1].rw ~= id then probleme(id .. ' : prise au menu mais pas dans l\'inventaire et en main') end
+            if a.munition then
+                if w.metadata.ammo ~= a.mun then probleme(id .. ' : livrée non chargée') end
+                w.metadata.ammo = 0 c1.env.SetPedAmmo(p1, hash(a.arme), 0) avancer(50, physique)
+            end
             if a.munition then      -- vide : le premier appui doit recharger depuis le sac, sans tirer
                 if a.jauge == 'pression' then c1.env.cmds['+rwspecial']() avancer(500, physique) c1.env.cmds['-rwspecial']() end
                 c1.touches[24] = true avancer(60, physique) c1.touches[24] = nil
@@ -433,7 +442,8 @@ for _, id in ipairs(ids) do
             end
         end
         avancer(900, physique)
-        if a.modele and not (vivants(c1) >= 1 and vivants(c2) >= 1) then probleme(id .. ' : arme non affichée chez les deux joueurs') end
+        if NATIF then if vivants(c1) > 0 then probleme(id .. ' : modèle créé en affichage simple') end
+        elseif a.modele and not (vivants(c1) >= 1 and vivants(c2) >= 1) then probleme(id .. ' : arme non affichée chez les deux joueurs') end
         if a.jauge == 'pression' then c1.env.cmds['+rwspecial']() avancer(2000, physique) c1.env.cmds['-rwspecial']() end
         c1.touches[24] = true c1.touches[25] = true
         avancer(100 + (a.charge or 0) + (a.mode == 'auto' and 2500 or 0), physique)

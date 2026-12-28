@@ -36,7 +36,8 @@ raccourcis 1 à 5, coffres, sol, boutiques, numéro de série, usure.
 ```
 
 - La touche de rechargement d'ox_inventory prend les munitions dans le sac. Un tir consomme une munition.
-- Le menu F9 et `/rwdonner` ajoutent l'arme à l'inventaire, avec un chargeur.
+- Le menu F9 et `/rw` ajoutent l'arme chargée à l'inventaire, avec un chargeur de réserve, et la sortent.
+  Si tu l'as déjà, elle est juste sortie. `/rwdonner` l'ajoute sans la sortir.
 - Le serveur refuse un tir si l'arme n'est pas en main dans ox_inventory, vide ou cassée.
 - Sans munitions : grappin, valise, marteaux, tronçonneuse, gant et fouet. Ils s'usent seulement.
 - Pour s'en passer : `Config.Ox = false`, le script gère alors tout seul.
@@ -102,3 +103,8 @@ lua5.4 tests/simulation.lua natives_universal.d.ts natives_server.d.ts
 ```
 
 Ajouter `OX=1` devant la commande pour tester avec un ox_inventory simulé.
+
+## Une arme ne s'affiche pas
+
+- `/rwaffichage` montre l'arme GTA simple au lieu du modèle animé (et inversement). Le choix est gardé.
+- `journal.txt`, dans ce dossier, note ce que le jeu affiche à chaque arme sortie. `Config.Journal = false` l'arrête.
