@@ -1,0 +1,13 @@
+{
+  "duree": 44,
+  "crue": {
+    "hauteur_lac": 26,
+    "niveau_max_aval": 8.0,
+    "vitesse": [[0, 0.8], [21, 0.8], [30, 1.8], [44, 3.6]],
+    "courbe": [[0, 1.0], [8, 0.95], [18, 0.75], [28, 0.60], [40, 0.50]],
+    "duree_rupture": 3.0,
+    "largeur_breche": 60
+  },
+  "vfx": { "embruns": 90000, "brume": 3500, "debris": 220, "force_embruns": 1.2 },
+  "flip": { "actif": false }
+}

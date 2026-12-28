@@ -1,0 +1,4 @@
+sortie/
+__pycache__/
+*.blend
+*.blend1
