@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>jdev_vague</title>
+<style>html, body { background: transparent; margin: 0; overflow: hidden } canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: none }</style></head>
+<body><canvas id="e"></canvas>
+<script>
+// Son fabriqué sur place : un grondement continu dont le volume suit la distance de la vague
+let M = null
+function sortie() {
+    if (M) return M
+    const c = new AudioContext(), L = c.sampleRate * 4, b = c.createBuffer(2, L, c.sampleRate), out = c.createDynamicsCompressor(), general = c.createGain()
+    for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let r = 0; for (let i = 0; i < L; i++) { r = r * .985 + (Math.random() * 2 - 1) * .12; d[i] = r + (Math.random() * 2 - 1) * .16 } for (let i = 0; i < 4000; i++) { const u = i / 4000; d[i] = d[i] * u + d[L - 4000 + i] * (1 - u) } }
+    out.threshold.value = -9; out.ratio.value = 8; general.gain.value = 0; general.connect(out); const fin = c.createGain(); fin.gain.value = .5; out.connect(fin); fin.connect(c.destination)
+    const couche = (type, f, q, v, vitesse) => {
+        const n = c.createBufferSource(), fi = c.createBiquadFilter(), g = c.createGain()
+        n.buffer = b; n.loop = true; n.loopEnd = (L - 4000) / c.sampleRate; n.playbackRate.value = vitesse; fi.type = type; fi.frequency.value = f; fi.Q.value = q; g.gain.value = v
+        n.connect(fi); fi.connect(g); g.connect(general); n.start(0, Math.random() * 3); return { fi, g }
+    }
+    const grave = couche('lowpass', 130, .8, 2.6, .55), corps = couche('lowpass', 620, .4, 1.0, .9), ecume = couche('highpass', 2200, .3, 0, 1.15)
+    // houle lente sur le grave
+    const o = c.createOscillator(), og = c.createGain(); o.frequency.value = .37; og.gain.value = .7; o.connect(og); og.connect(grave.g.gain); o.start()
+    return M = { c, b, out, general, corps, ecume }
+}
+function choc(v) {
+    const { c, b, out } = sortie(), t = c.currentTime + .01
+    for (const [type, f0, f1, l, g] of [['lowpass', 900, 60, 2.8, 2.4], ['bandpass', 3800, 500, 1.8, .8]]) {
+        const n = c.createBufferSource(), f = c.createBiquadFilter(), a = c.createGain()
+        n.buffer = b; f.type = type; n.connect(f); f.connect(a); a.connect(out)
+        f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + l)
+        a.gain.setValueAtTime(g * v, t); a.gain.exponentialRampToValueAtTime(.0005, t + l); n.start(t); n.stop(t + l)
+    }
+}
+// écran mouillé : nappe d'écume puis gouttes qui coulent
+const E = document.getElementById('e'); let anim = 0
+function mouiller() {
+    const W = E.width = innerWidth, H = E.height = innerHeight, x = E.getContext('2d'), t0 = performance.now(), h = Math.random, mien = ++anim
+    const taches = Array.from({ length: 90 }, () => ({ x: h() * W, y: h() * H * 1.1, r: (.05 + h() * .16) * W, v: .15 + h() * .5, c: h() }))
+    const gouttes = Array.from({ length: 150 }, () => ({ x: h() * W, y: h() * H, r: (.002 + h() ** 3 * .009) * W, v: h() ** 2 * .3, d: h() * .6 }))
+    E.style.display = 'block'
+    const image = () => {
+        if (mien !== anim) return
+        const t = (performance.now() - t0) / 1000
+        x.clearRect(0, 0, W, H)
+        if (t > 4) { E.style.display = 'none'; return }
+        const a = t < .09 ? t / .09 : Math.max(0, 1 - (t - .22) / .9)
+        if (a > 0) {
+            x.fillStyle = `rgba(205,202,190,${.93 * a})`; x.fillRect(0, 0, W, H)
+            for (const p of taches) {
+                const y = p.y + p.v * t * H, g = x.createRadialGradient(p.x, y, 0, p.x, y, p.r), n = p.c < .35 ? '120,112,90' : '246,245,240'
+                g.addColorStop(0, `rgba(${n},${.55 * a})`); g.addColorStop(1, `rgba(${n},0)`); x.fillStyle = g; x.fillRect(p.x - p.r, y - p.r, 2 * p.r, 2 * p.r)
+            }
+        }
+        const k = Math.min(1, t / .25) * Math.max(0, 1 - Math.max(0, t - 1.6) / 2.4)
+        for (const p of gouttes) {
+            const y = p.y + p.v * Math.max(0, t - p.d) * H, g = x.createRadialGradient(p.x - p.r * .3, y - p.r * .4, p.r * .1, p.x, y, p.r)
+            g.addColorStop(0, `rgba(255,255,255,${.55 * k})`); g.addColorStop(.6, `rgba(210,215,215,${.16 * k})`); g.addColorStop(.92, `rgba(40,45,45,${.28 * k})`); g.addColorStop(1, 'rgba(0,0,0,0)')
+            x.fillStyle = g; x.beginPath(); x.ellipse(p.x, y, p.r, p.r * (1 + p.v * 1.6), 0, 0, 7); x.fill()
+        }
+        requestAnimationFrame(image)
+    }
+    image()
+}
+addEventListener('message', ({ data: d }) => {
+    if (d.t === 'grondement') {
+        if (!M && d.v < .003) return
+        const { c, general, corps, ecume } = sortie(), t = c.currentTime
+        general.gain.setTargetAtTime(d.v * .3, t, .15); corps.fi.frequency.setTargetAtTime(420 + 1500 * d.p, t, .2); ecume.g.gain.setTargetAtTime(.9 * d.p, t, .2)
+    } else if (d.t === 'ecran') { choc(d.v); mouiller() }
+    else if (d.t === 'silence') { anim++; E.style.display = 'none'; if (M) { const m = M; M = null; m.general.gain.setTargetAtTime(0, m.c.currentTime, .3); setTimeout(() => m.c.close(), 1500) } }
+})
+</script>
+</body>
+</html>

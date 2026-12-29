@@ -1,0 +1,5 @@
+journal.txt
+chemins.json
+_dev/**/bin/
+_dev/**/obj/
+__pycache__/
