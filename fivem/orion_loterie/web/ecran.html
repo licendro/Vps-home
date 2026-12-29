@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><style>
+@font-face{font-family:Anybody;src:url(fonts/anybody.woff2);font-weight:100 900;font-stretch:50% 150%}@font-face{font-family:Figtree;src:url(fonts/figtree.woff2);font-weight:300 900}
+*{box-sizing:border-box;margin:0}body{width:1280px;height:720px;overflow:hidden;background:#2a1247;color:#fff;font:600 38px/1.25 Figtree}
+#a{height:720px;padding:56px 64px;display:grid;align-content:space-between}
+.t{font:800 74px/1.05 Anybody;font-stretch:112%;color:#ffcb1f}.g{font:800 150px/1 Anybody;font-stretch:112%;white-space:nowrap}
+.l{display:flex;justify-content:space-between;align-items:end;gap:40px}img{width:430px;display:block}
+.b{height:44px;background:#4a2a75}.b i{display:block;height:100%;background:#ffcb1f}
+.c{place-content:center!important;text-align:center;justify-items:center;gap:26px}
+.gagnant{background:#ffcb1f;color:#2a1247}.gagnant .t{color:#2a1247}.perdant{background:#4a2a75}.bloque,.faux,.paye{background:#e3223f}.bloque .t,.faux .t,.paye .t{color:#fff}
+</style></head><body><div id="a"></div><script>
+const a = document.getElementById('a'), scan = location.search.includes('scanner'), nb = n => Math.round(n).toLocaleString('fr-FR').replace(/\u202f/g, ' ')
+const ech = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`)
+let S = {}, t0 = 0, boucle
+const V = { perdant: 'Perdant', couvert: 'Pas encore gratté', attente: 'Tirage à venir', paye: 'Déjà payé', bloque: 'Lot bloqué', faux: 'Faux ticket' }
+function rendre() {
+  clearInterval(boucle); a.className = ''
+  if (scan) {
+    const s = S.scan
+    if (!s) { a.className = 'c'; a.innerHTML = '<div class="t">Contrôle des tickets</div><div>Prêt</div>'; return }
+    a.className = 'c ' + (s.verdict || '')
+    a.innerHTML = s.verdict ? (s.verdict === 'gagnant' ? `<div class="t">Gagnant</div><div class="g">${nb(s.gain)} $</div>` : `<div class="g" style="font-size:112px">${V[s.verdict]}</div>`) + `<div>N° ${ech(s.numero)}</div>` : `<img src="img/ticket_${ech(s.jeu)}.png"><div class="t">Lecture en cours</div><div>N° ${ech(s.numero)}</div>`
+    return
+  }
+  const b = S.boule
+  if (b) {
+    a.className = 'c' + (b.numero ? ' gagnant' : '')
+    a.innerHTML = `<div class="t">${b.rang === 1 ? 'Gros lot' : 'Gain'} : ${nb(b.gain)} $</div><div class="g" id="n">${ech(b.numero)}</div><div>${ech(b.nom)}</div>`
+    if (!b.numero) { const f = () => { document.getElementById('n').textContent = [4, 3, 3].map(k => String(Math.random()).slice(2, 2 + k)).join('-') }; f(); boucle = setInterval(f, 70) }
+    return
+  }
+  if (S.marche) {
+    a.innerHTML = `<div class="l"><div><div class="t">${ech(S.nom)}</div><div>Impression en cours</div></div><img src="img/ticket_${ech(S.jeu)}.png"></div><div class="l"><div class="g">${S.rouleau} / ${S.rouleaux}</div><div style="text-align:right">rouleau de ${S.par} tickets<br>${S.dernier ? 'Dernier numéro : ' + ech(S.dernier) : ''}</div></div><div class="b"><i id="p"></i></div>`
+    const f = () => { document.getElementById('p').style.width = Math.min(100, (performance.now() - t0) / S.duree * 100) + '%' }; f(); boucle = setInterval(f, 250)
+  } else { a.className = 'c'; a.innerHTML = `<div class="t">Imprimerie d'État</div><div>${S.sortie ? `${S.sortie} carnet${S.sortie > 1 ? 's' : ''} à retirer` : 'Prête à imprimer'}</div>` }
+}
+addEventListener('message', e => { S = e.data || {}; t0 = performance.now() - (S.ecoule || 0); rendre() }); rendre()
+</script></body></html>
