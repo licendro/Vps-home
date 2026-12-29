@@ -1,0 +1,23 @@
+<Item>
+    <Name>hash_706A3722</Name>
+    <FileName>hash_EF894EB8</FileName>
+    <RenderBucket value="1" />
+    <Parameters>
+     <Item name="DiffuseSampler" type="Texture">
+      <Name>@@</Name>
+     </Item>
+     <Item name="DecalTint" type="Vector" x="1" y="1" z="1" w="1" />
+     <Item name="CrackDecalBumpAlphaThreshold" type="Vector" x="0" y="0" z="0" w="0" />
+     <Item name="CrackDecalBumpAmount" type="Vector" x="0" y="0" z="0" w="0" />
+     <Item name="CrackEdgeBumpAmount" type="Vector" x="0" y="0" z="0" w="0" />
+     <Item name="CrackDecalBumpTileScale" type="Vector" x="1" y="1" z="0" w="0" />
+     <Item name="CrackEdgeBumpTileScale" type="Vector" x="1" y="1" z="0" w="0" />
+     <Item name="BrokenSpecularColor" type="Vector" x="0.46" y="0.611765" z="0.611765" w="1" />
+     <Item name="BrokenDiffuseColor" type="Vector" x="0.46" y="0.611765" z="0.611765" w="0.568627" />
+     <Item name="useTessellation" type="Vector" x="0" y="0" z="0" w="0" />
+     <Item name="specularIntensityMult" type="Vector" x="1" y="0" z="0" w="0" />
+     <Item name="specularFalloffMult" type="Vector" x="512" y="0" z="0" w="0" />
+     <Item name="specularFresnel" type="Vector" x="0.97" y="0" z="0" w="0" />
+    </Parameters>
+   </Item>
+   

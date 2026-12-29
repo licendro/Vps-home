@@ -8,8 +8,12 @@ local RES, TXD = GetCurrentResourceName(), 'orion_loterie_txd'
 local C = Config.Chaine
 local H, PAS = 0.95, 0.5                   -- hauteur de la bande, longueur d'une feuille
 local RAYONS = { 0.46, 0.38, 0.29, 0.19 }  -- bobine pleine → presque vide
-local etat, debut, tour = {}, 0, -1        -- impression en cours
-local tMarche, tArret, avance = nil, nil, 0.0
+local etats = {}                           -- etats[id de la ligne] = { v = état du serveur, debut, tour, tMarche, tArret, avance }
+local function etatDe(id)
+    local e = etats[tostring(id)]
+    if not e then e = { v = {}, debut = 0, tour = -1, avance = 0.0 } etats[tostring(id)] = e end
+    return e
+end
 local scans, boule = {}, nil
 
 local function modele(m)
@@ -59,7 +63,8 @@ function Machines.creer(m)
     if m.genre == 'ligne' then r.plan = Machines.plan() end
     return r
 end
-local function listeFixes(r) return r.plan and r.plan.fixes or { { r.m.genre == 'pupitre' and 'orl_pupitre' or 'orl_lecteur', 0.0 } } end
+local FIXES = { pupitre = { { 'orl_pupitre', 0.0 } }, scanner = { { 'orl_lecteur', 0.0 } }, sphere = { { 'orl_sphere', 0.0 }, { 'orl_sphere_v', 0.0 } }, comptoir = {} }
+local function listeFixes(r) return r.plan and r.plan.fixes or FIXES[r.m.genre] or {} end
 function Machines.batir(r)
     if r.bati then return end
     r.bati = true
@@ -68,6 +73,17 @@ function Machines.batir(r)
         if not r.bati then if o then DeleteEntity(o) end return end      -- retirée pendant le chargement
         r.fixes[i] = o or false
     end
+    r.rattache = 0
+end
+--- dans un bâtiment, un objet créé par script n'est visible que s'il appartient à la bonne pièce
+local function rattacher(r)
+    if not r.m.piece or GetGameTimer() < (r.rattache or 0) then return end
+    r.rattache = GetGameTimer() + 1000
+    local int = GetInteriorAtCoords(r.m.x, r.m.y, r.m.z + 1.0)
+    if int == 0 or not IsInteriorReady(int) then return end
+    local k = joaat(r.m.piece)
+    for _, o in ipairs(r.fixes) do if o then ForceRoomForEntity(o, int, k) end end
+    for _, l in pairs(r.mob or {}) do for _, o in ipairs(l) do ForceRoomForEntity(o, int, k) end end
 end
 function Machines.deplacer(r, m)
     r.m, r.w = m, Machines.repere(m, m.h)
@@ -88,7 +104,7 @@ local function pretAussi(m)               -- charge en arrière-plan, sans jamai
     return false
 end
 local function piece(r, m, x, y, z, rot)
-    if not pretAussi(m) then return end
+    if not pretAussi(m) then r.manque = true return end
     r.mob = r.mob or {}
     local l = r.mob[m]
     if not l then l = { n = 0 } r.mob[m] = l end
@@ -98,6 +114,7 @@ local function piece(r, m, x, y, z, rot)
         o = objet(m, q, r.m.h, false)
         if not o then l.n = l.n - 1 return end
         l[l.n] = o
+        r.rattache = 0
     end
     if l.n > (l.vus or 0) then SetEntityVisible(o, true, false) end
     SetEntityCoordsNoOffset(o, q.x, q.y, q.z, false, false, false)
@@ -115,12 +132,18 @@ function Machines.supprimer(r)
     r.bati = false
     for _, o in ipairs(r.fixes) do if o and DoesEntityExist(o) then DeleteEntity(o) end end
     for _, l in pairs(r.mob or {}) do for _, o in ipairs(l) do if DoesEntityExist(o) then DeleteEntity(o) end end end
-    r.fixes, r.mob = {}, nil
+    r.fixes, r.mob, r.fige = {}, nil, nil
 end
 
 ---------------------------------------------------------------------------- Écrans : la page remplace l'image noire du modèle ; le plus proche de chaque genre seulement
+function Machines.lignes()
+    local l = {}
+    for _, r in pairs(Machines.liste) do if r.plan then l[#l + 1] = r end end
+    table.sort(l, function(a, b) return (a.m.nom or tostring(a.m.id)) < (b.m.nom or tostring(b.m.id)) end)
+    return l
+end
 local numero, ecrans = 0, {}
-local TEX = { pupitre = 'orl_ecran_p', scanner = 'orl_ecran_s' }
+local TEX = { pupitre = 'orl_ecran_p', scanner = 'orl_ecran_s', sphere = 'orl_ecran_t' }
 local function fermerEcran(genre)
     local e = ecrans[genre]
     if not e then return end
@@ -151,8 +174,18 @@ local function envoyer(genre)              -- seulement quand quelque chose a ch
     local e = ecrans[genre]
     if not e or not e.page or e.vu == revision .. '/' .. e.id then return end
     e.vu = revision .. '/' .. e.id
-    local msg = genre == 'scanner' and { scan = scans[e.id] } or { boule = boule, marche = etat.marche, jeu = etat.jeu, nom = etat.nom, rouleau = etat.rouleau,
-        rouleaux = etat.rouleaux, par = etat.parRouleau, dernier = etat.dernier, sortie = etat.sortie, tour = etat.tour, duree = Config.DureeRouleau * 1000, ecoule = GetGameTimer() - debut }
+    local msg
+    if genre == 'scanner' then msg = { scan = scans[e.id] }
+    elseif genre == 'sphere' then msg = { boule = boule }
+    else
+        msg = { boule = boule, duree = Config.DureeRouleau * 1000, lignes = {} }
+        for _, r in ipairs(Machines.lignes()) do
+            local l = etatDe(r.m.id)
+            local v = l.v
+            msg.lignes[#msg.lignes + 1] = { ligne = r.m.nom, marche = v.marche, jeu = v.jeu, nom = v.nom, rouleau = v.rouleau, rouleaux = v.rouleaux, par = v.parRouleau,
+                dernier = v.dernier, sortie = v.sortie, ecoule = GetGameTimer() - l.debut }
+        end
+    end
     SendDuiMessage(e.dui, json.encode(msg))
 end
 
@@ -177,12 +210,15 @@ end
 local function coup(t) return t < 0.12 and t / 0.12 or t < 0.3 and 1.0 - (t - 0.12) / 0.18 or 0.0 end
 
 local function animerLigne(r, moi, dt)
-    local p, maintenant = r.plan, GetGameTimer()
+    local p, maintenant, L = r.plan, GetGameTimer(), etatDe(r.m.id)
+    local etat, tMarche, tArret, debut = L.v, L.tMarche, L.tArret, L.debut
     -- le papier avance depuis la bobine ; à la fin, la queue de bande sort de la chaîne
     local tete = tMarche and p.debut + (maintenant - tMarche) / 1000 * C.vitesse or p.debut - 1.0
     local queue = tArret and p.debut + (maintenant - tArret) / 1000 * C.vitesse or p.debut - 1.0
     local bouge = etat.marche or queue < p.fin and tArret ~= nil
-    if bouge then avance = avance + dt * C.vitesse end
+    if bouge then L.avance = L.avance + dt * C.vitesse elseif r.fige == etat then return end      -- à l'arrêt : rien à redessiner
+    local avance = L.avance
+    r.manque = false
     local jeu, av = etat.jeu or Config.Jeux[1].id, avance % PAS
     debutImage(r)
     local y = p.debut + av
@@ -215,6 +251,7 @@ local function animerLigne(r, moi, dt)
         piece(r, 'orl_c_' .. jeu, (i % 3 - 1) * 0.26, p.sortie + 1.2 + math.floor(i / 3) % 2 * 0.2, 0.86 + math.floor(i / 6) * 0.052)
     end
     finImage(r)
+    r.fige = not bouge and not r.manque and etat or nil
     if bouge then
         son('presse', #(moi - r.w(0.0, p.presse + 1.5, 1.0)), 20.0, 470)
         if coupe > 0.8 then son('lame', #(moi - r.w(0.0, p.massicot + 0.64, 1.0)), 15.0, 300) end
@@ -240,17 +277,65 @@ local function animerScan(r, moi)
     finImage(r)
 end
 
----------------------------------------------------------------------------- États reçus
-local function maj(v)
-    v = v or {}
+---------------------------------------------------------------------------- Sphère : 22 boules brassées, une sort toutes les Config.DureeBoule ms et roule sur le rail
+--- mêmes cotes que blender/modeles.py : centre, rayon utile, première place du rail, écart
+local SZ, RAILX, RAILY, RAILZ, ECART, NB = 1.62, -0.3, -0.47, 1.065, 0.12, 22
+local tas = {}                             -- places au repos, au fond de la sphère
+for _, c in ipairs({ { 1, 0.0, -0.37 }, { 6, 0.085, -0.36 }, { 12, 0.17, -0.329 }, { 3, 0.05, -0.285 } }) do
+    for i = 1, c[1] do local a = 2 * math.pi * i / c[1] + c[2] * 7 tas[#tas + 1] = { c[2] * math.cos(a), c[2] * math.sin(a), c[3] } end
+end
+function Machines.boule(i, t)              -- trajectoire dans la sphère, jamais à moins d'un rayon de boule du verre
+    local a, b, c = 1.9 + i % 5 * 0.37, 2.3 + i % 7 * 0.29, 2.7 + i % 4 * 0.41
+    return 0.2 * math.sin(t * a + i * 1.7), 0.2 * math.cos(t * b + i * 2.3), 0.21 * math.sin(t * c + i * 0.9)
+end
+local arrivees, melange = {}, 0.0
+local function animerSphere(r, moi, dt)
     local t = GetGameTimer()
-    if v.tour ~= tour then debut = t end
-    if v.marche and not etat.marche then tMarche, tArret = t, nil elseif etat.marche and not v.marche then tArret = t end
-    etat, tour, revision = v, v.tour or 0, revision + 1
+    melange = boule and math.min(1.0, melange + dt * 1.4) or math.max(0.0, melange - dt * 0.8)
+    if melange == 0.0 and r.fige == 'repos' then return end
+    r.manque = false
+    debutImage(r)
+    for i = 1, NB do
+        local x, y, z = Machines.boule(i, t / 1000 * 2.2)
+        local q = tas[i]
+        piece(r, 'orl_boule_' .. i % 10, q[1] + (x - q[1]) * melange, q[2] + (y - q[2]) * melange, SZ + q[3] + (z - q[3]) * melange, melange > 0.0 and (t * 0.4 * melange + i * 47) % 360 or i * 47 % 360)
+    end
+    piece(r, 'orl_brasseur', 0.0, 0.0, SZ, melange > 0.0 and t * 0.25 % 360 or 0.0)
+    local c = boule and boule.chiffres or ''
+    for k = 1, #c do
+        local u = math.min(1.0, (t - (arrivees[k] or 0)) / 1100)
+        local fin = RAILX + (k - 1) * ECART
+        local x, y, z = fin, RAILY, RAILZ
+        if u < 0.35 then local v = u / 0.35 x, y, z = 0.42 * v, -0.1 - 0.3 * v, 1.17 - 0.065 * v      -- goulotte
+        elseif u < 1.0 then local v = (u - 0.35) / 0.65 v = 1.0 - (1.0 - v) ^ 2 x = 0.5 + (fin - 0.5) * v end
+        piece(r, 'orl_boule_' .. c:sub(k, k), x, y, z, u < 1.0 and (1.0 - u) * 1080 % 360 or 0.0)
+    end
+    finImage(r)
+    r.fige = melange == 0.0 and not r.manque and 'repos' or nil
+    if melange > 0.5 then son('boules', #(moi - r.w(0.0, 0.0, SZ)), 14.0, 210) end
+end
+
+---------------------------------------------------------------------------- États reçus
+local function maj(l)
+    local t = GetGameTimer()
+    for id, v in pairs(l or {}) do
+        local e = etatDe(id)
+        if v.tour ~= e.tour then e.debut = t end
+        if v.marche and not e.v.marche then e.tMarche, e.tArret = t, nil elseif e.v.marche and not v.marche then e.tArret = t end
+        e.v, e.tour = v, v.tour or 0
+    end
+    revision = revision + 1
 end
 AddStateBagChangeHandler('orion_loterie', 'global', function(_, _, v) maj(v) end)
 AddStateBagChangeHandler('orion_loterie_machines', 'global', function(_, _, v) Machines.monter(v) end)
-RegisterNetEvent('orion_loterie:boule', function(b) boule, revision = b, revision + 1 end)
+RegisterNetEvent('orion_loterie:boule', function(b)
+    local n = b and #(b.chiffres or '') or 0
+    if n == 0 then arrivees = {} elseif not arrivees[n] then arrivees[n] = GetGameTimer() end
+    boule, revision = b, revision + 1
+    for _, r in pairs(Machines.liste) do
+        if r.m.genre == 'sphere' and n > 0 then son(b.numero and 'gagne' or 'bip', #(GetEntityCoords(PlayerPedId()) - r.w(0.0, 0.0, 1.0)), 15.0) end
+    end
+end)
 RegisterNetEvent('orion_loterie:scan', function(id, s)
     if s then s.t = GetGameTimer() end
     scans[id], revision = s, revision + 1
@@ -272,26 +357,33 @@ function Machines.monter(l)
     end
 end
 
+--- bâtiment détruit : ce qui était au rez-de-chaussée n'existe plus
+function Machines.absente(m) return m.piece == 'rdc' and GlobalState[Config.Ruine] == true end
+
 CreateThread(function()
     while not ESX.PlayerLoaded do Wait(500) end
     maj(GlobalState.orion_loterie)
-    local ecoule = lib.callback.await('orion_loterie:avance', false) or 0
-    debut = GetGameTimer() - ecoule
-    if etat.marche then tMarche = debut - ((etat.rouleau or 1) > 1 and 600000 or 0) end    -- arrivé en cours de route
+    local ecoule = lib.callback.await('orion_loterie:avance', false)
+    for id, ms in pairs(type(ecoule) == 'table' and ecoule or {}) do
+        local e = etatDe(id)
+        e.debut = GetGameTimer() - ms
+        if e.v.marche then e.tMarche = e.debut - ((e.v.rouleau or 1) > 1 and 600000 or 0) end    -- arrivé en cours de route
+    end
     Machines.monter(GlobalState.orion_loterie_machines)
     while true do
         local moi, actif, proche = GetEntityCoords(PlayerPedId()), false, {}
         local dt = math.min(0.1, GetFrameTime())
         for _, r in pairs(Machines.liste) do
-            local d = #(moi - r.w(0.0, 0.0, 1.0))
+            local d = Machines.absente(r.m) and 1e6 or #(moi - r.w(0.0, 0.0, 1.0))
             if d < Config.Affichage + 35.0 then
                 if not r.bati then CreateThread(function() Machines.batir(r) end) end
             elseif r.bati and d > Config.Affichage + 45.0 then Machines.supprimer(r) end
             if d < Config.Affichage then
                 actif = true
+                rattacher(r)
                 if r.plan then animerLigne(r, moi, dt) else
-                    if r.m.genre == 'scanner' then animerScan(r, moi) end
-                    if d < 14.0 and (not proche[r.m.genre] or d < proche[r.m.genre].d) then proche[r.m.genre] = { d = d, r = r } end
+                    if r.m.genre == 'scanner' then animerScan(r, moi) elseif r.m.genre == 'sphere' then animerSphere(r, moi, dt) end
+                    if TEX[r.m.genre] and d < 14.0 and (not proche[r.m.genre] or d < proche[r.m.genre].d) then proche[r.m.genre] = { d = d, r = r } end
                 end
             end
         end

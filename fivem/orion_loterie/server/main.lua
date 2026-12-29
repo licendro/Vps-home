@@ -6,7 +6,7 @@
 local inv = exports.ox_inventory
 local T_CARNET, T_TICKET = 'loterie_carnet', 'loterie_ticket'
 local lots, machines = {}, {}       -- lots[id] = { ..., gains = { {montant, nombre, restant} } }
-local ligne = { marche = false }    -- impression en cours
+local lignes = {}                   -- lignes[id de la machine] = impression en cours
 local scanOccupe, tirageEnCours, pret = {}, false, false
 
 ---------------------------------------------------------------------------- Outils
@@ -38,7 +38,12 @@ local function journal(src, action, detail)
     local x = src and joueur(src)
     MySQL.insert('INSERT INTO orion_loterie_journal (qui, action, detail) VALUES (?, ?, ?)', { x and x.identifier or 'serveur', action, detail or '' })
 end
---- machine de ce type à portée du joueur 
+local function ligneDe(id)
+    lignes[id] = lignes[id] or { marche = false }
+    return lignes[id]
+end
+local function machine(id) for _, m in ipairs(machines) do if m.id == id then return m end end end
+--- machine de ce type à portée du joueur
 local function pres(src, genre, marge)
     local p = position(src)
     if not p then return nil end
@@ -48,14 +53,32 @@ local function pres(src, genre, marge)
 end
 
 ---------------------------------------------------------------------------- État visible par tous (jamais les gains restants)
-local function carnetsSortis() return tonumber(MySQL.scalar.await("SELECT COUNT(*) FROM orion_loterie_carnets WHERE etat = 'sortie'")) or 0 end
 local function publier()
-    local l = ligne.lot and lots[ligne.lot]
-    GlobalState.orion_loterie = {
-        marche = ligne.marche, jeu = l and l.jeu, nom = l and l.nom, lot = ligne.lot,
-        rouleau = ligne.rouleau, rouleaux = l and l.rouleaux, parRouleau = l and l.par_rouleau,
-        dernier = ligne.dernier, sortie = ligne.sortie or 0, tour = ligne.tour or 0,
-    }
+    local e = {}
+    for _, m in ipairs(machines) do
+        if m.genre == 'ligne' then
+            local g = ligneDe(m.id)
+            local l = g.lot and lots[g.lot]
+            e[tostring(m.id)] = { marche = g.marche, jeu = l and l.jeu, nom = l and l.nom, lot = g.lot, rouleau = g.rouleau, rouleaux = l and l.rouleaux,
+                parRouleau = l and l.par_rouleau, dernier = g.dernier, sortie = g.sortie or 0, tour = g.tour or 0 }
+        end
+    end
+    GlobalState.orion_loterie = e
+end
+--- carnets qui attendent au bout de chaque ligne ; ceux d'une ligne retirée se prennent à n'importe quelle autre
+local function sortieDe(m, lot)
+    local l = lots[lot]
+    return l ~= nil and (l.ligne == m.id or not (machine(l.ligne) and machine(l.ligne).genre == 'ligne'))
+end
+local function compterSorties()
+    local n = MySQL.query.await("SELECT lot, COUNT(*) AS n FROM orion_loterie_carnets WHERE etat = 'sortie' GROUP BY lot") or {}
+    for _, m in ipairs(machines) do
+        if m.genre == 'ligne' then
+            local t = 0
+            for _, r in ipairs(n) do if sortieDe(m, r.lot) then t = t + r.n end end
+            ligneDe(m.id).sortie = t
+        end
+    end
 end
 local function publierMachines() GlobalState.orion_loterie_machines = machines end
 
@@ -64,7 +87,7 @@ CreateThread(function()
     for _, q in ipairs({
         [[CREATE TABLE IF NOT EXISTS orion_loterie_lots (id INT AUTO_INCREMENT PRIMARY KEY, jeu VARCHAR(32) NOT NULL, type VARCHAR(16) NOT NULL, nom VARCHAR(64) NOT NULL,
             prix INT NOT NULL, rouleaux INT NOT NULL, par_rouleau INT NOT NULL, faits INT NOT NULL DEFAULT 0, couverts INT NOT NULL, etat VARCHAR(16) NOT NULL DEFAULT 'impression',
-            bloque TINYINT NOT NULL DEFAULT 0, auteur VARCHAR(100), cree_le TIMESTAMP DEFAULT CURRENT_TIMESTAMP)]],
+            bloque TINYINT NOT NULL DEFAULT 0, ligne INT NOT NULL DEFAULT -1, auteur VARCHAR(100), cree_le TIMESTAMP DEFAULT CURRENT_TIMESTAMP)]],
         [[CREATE TABLE IF NOT EXISTS orion_loterie_gains (lot INT NOT NULL, montant INT NOT NULL, nombre INT NOT NULL, restant INT NOT NULL, PRIMARY KEY (lot, montant))]],
         [[CREATE TABLE IF NOT EXISTS orion_loterie_carnets (id INT AUTO_INCREMENT PRIMARY KEY, lot INT NOT NULL, rouleau INT NOT NULL, etat VARCHAR(16) NOT NULL DEFAULT 'sortie', UNIQUE (lot, rouleau))]],
         [[CREATE TABLE IF NOT EXISTS orion_loterie_tickets (numero VARCHAR(24) PRIMARY KEY, lot INT NOT NULL, carnet INT NOT NULL, rang INT NOT NULL, etat VARCHAR(16) NOT NULL DEFAULT 'neuf',
@@ -72,7 +95,7 @@ CreateThread(function()
         [[CREATE TABLE IF NOT EXISTS orion_loterie_machines (id INT AUTO_INCREMENT PRIMARY KEY, genre VARCHAR(16) NOT NULL, x DOUBLE NOT NULL, y DOUBLE NOT NULL, z DOUBLE NOT NULL, h DOUBLE NOT NULL)]],
         [[CREATE TABLE IF NOT EXISTS orion_loterie_journal (id INT AUTO_INCREMENT PRIMARY KEY, qui VARCHAR(80), action VARCHAR(32), detail VARCHAR(255), a TIMESTAMP DEFAULT CURRENT_TIMESTAMP)]],
     }) do MySQL.query.await(q) end
-    for _, l in ipairs(MySQL.query.await('SELECT id, jeu, type, nom, prix, rouleaux, par_rouleau, faits, couverts, etat, bloque, auteur FROM orion_loterie_lots') or {}) do
+    for _, l in ipairs(MySQL.query.await('SELECT id, jeu, type, nom, prix, rouleaux, par_rouleau, faits, couverts, etat, bloque, ligne, auteur FROM orion_loterie_lots') or {}) do
         l.bloque = l.bloque == true or l.bloque == 1
         l.gains = {}
         lots[l.id] = l
@@ -80,11 +103,12 @@ CreateThread(function()
     for _, g in ipairs(MySQL.query.await('SELECT lot, montant, nombre, restant FROM orion_loterie_gains ORDER BY montant DESC') or {}) do
         if lots[g.lot] then table.insert(lots[g.lot].gains, { montant = g.montant, nombre = g.nombre, restant = g.restant }) end
     end
+    for _, m in ipairs(Config.Machines) do machines[#machines + 1] = m end
     for _, m in ipairs(MySQL.query.await('SELECT id, genre, x, y, z, h FROM orion_loterie_machines') or {}) do machines[#machines + 1] = m end
-    ligne.sortie = carnetsSortis()
+    compterSorties()
     publierMachines() publier()
     pret = true
-    for id, l in pairs(lots) do if l.etat == 'impression' then SetTimeout(5000, function() Imprimer(id) end) break end end  -- coupure du serveur : on reprend
+    for id, l in pairs(lots) do if l.etat == 'impression' then SetTimeout(5000, function() Imprimer(id) end) end end  -- coupure du serveur : on reprend
 end)
 
 ---------------------------------------------------------------------------- Impression
@@ -112,12 +136,14 @@ local function couper(l, rouleau)
     MySQL.update.await("UPDATE orion_loterie_carnets SET etat = 'sortie' WHERE id = ?", { carnet })
     l.faits = rouleau
     MySQL.update.await('UPDATE orion_loterie_lots SET faits = ? WHERE id = ?', { rouleau, l.id })
-    ligne.dernier, ligne.sortie = liste[#liste], (ligne.sortie or 0) + 1
+    ligneDe(l.ligne).dernier = liste[#liste]
+    compterSorties()
 end
 
 function Imprimer(id)
     local l = lots[id]
-    if ligne.marche or not l then return end
+    local ligne = l and ligneDe(l.ligne)
+    if not l or ligne.marche then return end
     ligne.marche, ligne.lot = true, id
     CreateThread(function()
         -- rouleau coupé en deux par un arrêt du serveur : on l'efface et on le refait
@@ -125,7 +151,7 @@ function Imprimer(id)
             MySQL.update.await('DELETE FROM orion_loterie_tickets WHERE carnet = ?', { c.id })
             MySQL.update.await('DELETE FROM orion_loterie_carnets WHERE id = ?', { c.id })
         end
-        ligne.sortie = carnetsSortis()
+        compterSorties()
         for r = l.faits + 1, l.rouleaux do
             ligne.rouleau, ligne.tour, ligne.debut = r, (ligne.tour or 0) + 1, GetGameTimer()
             publier()
@@ -144,29 +170,32 @@ function Imprimer(id)
     end)
 end
 
-lib.callback.register('orion_loterie:avance', function() return ligne.debut and GetGameTimer() - ligne.debut or 0 end)
+lib.callback.register('orion_loterie:avance', function()
+    local a = {}
+    for id, g in pairs(lignes) do if g.debut then a[tostring(id)] = GetGameTimer() - g.debut end end
+    return a
+end)
 
 lib.callback.register('orion_loterie:imprimer', function(src, d)
     if not pret or not acces(src) then return { erreur = 'Réservé aux agents du pôle.' } end
     if not pres(src, 'pupitre') then return { erreur = 'Approchez-vous du pupitre.' } end
-    local ligneposee
-    for _, m in ipairs(machines) do if m.genre == 'ligne' then ligneposee = true end end
-    if not ligneposee then return { erreur = "La chaîne d'impression n'est pas encore posée." } end
+    local m = type(d) == 'table' and machine(tonumber(d.ligne))
+    if not m or m.genre ~= 'ligne' then return { erreur = 'Choisissez une ligne.' } end
     local c, e = Calcul.commande(d)
     if not c then return { erreur = e } end
-    local r, err = seul('ligne', function()
-        if ligne.marche then return { erreur = 'Une impression est déjà en cours.' } end
-        for _, l in pairs(lots) do if l.etat == 'impression' then return { erreur = 'Une impression attend de reprendre.' } end end
+    local r, err = seul('ligne' .. m.id, function()
+        if ligneDe(m.id).marche then return { erreur = 'Cette ligne imprime déjà.' } end
+        for _, l in pairs(lots) do if l.etat == 'impression' and l.ligne == m.id then return { erreur = 'Une impression attend de reprendre sur cette ligne.' } end end
         local auteur = joueur(src).getName()
-        local id = MySQL.insert.await('INSERT INTO orion_loterie_lots (jeu, type, nom, prix, rouleaux, par_rouleau, couverts, auteur) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            { c.jeu.id, c.jeu.type, c.jeu.nom, c.prix, c.rouleaux, c.parRouleau, c.total, auteur })
+        local id = MySQL.insert.await('INSERT INTO orion_loterie_lots (jeu, type, nom, prix, rouleaux, par_rouleau, couverts, ligne, auteur) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            { c.jeu.id, c.jeu.type, c.jeu.nom, c.prix, c.rouleaux, c.parRouleau, c.total, m.id, auteur })
         for _, g in ipairs(c.gains) do
             MySQL.insert.await('INSERT INTO orion_loterie_gains (lot, montant, nombre, restant) VALUES (?, ?, ?, ?)', { id, g.montant, g.nombre, g.nombre })
             g.restant = g.nombre
         end
         lots[id] = { id = id, jeu = c.jeu.id, type = c.jeu.type, nom = c.jeu.nom, prix = c.prix, rouleaux = c.rouleaux, par_rouleau = c.parRouleau,
-            faits = 0, couverts = c.total, etat = 'impression', bloque = false, auteur = auteur, gains = c.gains }
-        journal(src, 'impression', ('lot %d, %s, %d tickets, gains %d $'):format(id, c.jeu.id, c.total, c.somme))
+            faits = 0, couverts = c.total, etat = 'impression', bloque = false, ligne = m.id, auteur = auteur, gains = c.gains }
+        journal(src, 'impression', ('ligne %s, lot %d, %s, %d tickets, gains %d $'):format(m.nom or m.id, id, c.jeu.id, c.total, c.somme))
         Imprimer(id)
         return { ok = true, lot = id }
     end)
@@ -186,12 +215,16 @@ lib.callback.register('orion_loterie:lots', function(src)
             etat = x.etat, bloque = x.bloque, auteur = x.auteur, gains = g, sortis = tonumber(s.sortis) or 0, payes = tonumber(s.payes) or 0, verse = tonumber(s.verse) or 0 }
     end
     table.sort(l, function(a, b) return a.id > b.id end)
-    return { lots = l, solde = Argent.solde(), marche = ligne.marche }
+    local dispo = {}
+    for _, m in ipairs(machines) do
+        if m.genre == 'ligne' then dispo[#dispo + 1] = { id = m.id, nom = m.nom or ('Ligne ' .. #dispo + 1), marche = ligneDe(m.id).marche, sortie = ligneDe(m.id).sortie or 0 } end
+    end
+    return { lots = l, solde = Argent.solde(), lignes = dispo }
 end)
 
 lib.callback.register('orion_loterie:bloquer', function(src, id, oui)
     local l = lots[tonumber(id) or 0]
-    if not acces(src) or not l or not pres(src, 'pupitre') then return { erreur = 'Action impossible.' } end
+    if not acces(src) or not l or not (pres(src, 'pupitre') or pres(src, 'sphere')) then return { erreur = 'Action impossible.' } end
     l.bloque = oui == true
     MySQL.update.await('UPDATE orion_loterie_lots SET bloque = ? WHERE id = ?', { l.bloque and 1 or 0, l.id })
     journal(src, l.bloque and 'blocage' or 'deblocage', 'lot ' .. l.id)
@@ -207,23 +240,28 @@ end
 lib.callback.register('orion_loterie:prendre', function(src)
     if not pret then return { erreur = 'Action impossible.' } end
     if not Config.SortieVolable and not acces(src) then return { erreur = 'Réservé aux agents du pôle.' } end
-    local p, ok = position(src), false
-    for _, m in ipairs(machines) do if m.genre == 'ligne' and p and #(p - tableSortie(m)) <= 4.0 then ok = true end end
-    if not ok then return { erreur = 'Trop loin.' } end
+    local p, ici, loin = position(src), nil, 4.0
+    for _, m in ipairs(machines) do
+        local d = m.genre == 'ligne' and p and #(p - tableSortie(m)) or 99.0
+        if d <= loin then ici, loin = m, d end
+    end
+    if not ici then return { erreur = 'Trop loin.' } end
     local r, err = seul('sortie', function()
         local pris = 0
         for _, c in ipairs(MySQL.query.await("SELECT id, lot FROM orion_loterie_carnets WHERE etat = 'sortie' ORDER BY id") or {}) do
-            local l = lots[c.lot]
-            if not l or not inv:CanCarryItem(src, T_CARNET, 1) then break end
+            local l = sortieDe(ici, c.lot) and lots[c.lot]
+            if l and not inv:CanCarryItem(src, T_CARNET, 1) then break end
+            if l then
             MySQL.update.await("UPDATE orion_loterie_carnets SET etat = 'retire' WHERE id = ?", { c.id })
             local donne = inv:AddItem(src, T_CARNET, 1, { label = 'Carnet ' .. l.nom, carnet = c.id, lot = l.id, reste = l.par_rouleau,
-                description = ('%d tickets à %d $ — lot %d'):format(l.par_rouleau, l.prix, l.id), imageurl = ('nui://orion_loterie/web/img/ticket_%s.png'):format(l.jeu) })
+                description = ('%d tickets à %d $ — lot %d'):format(l.par_rouleau, l.prix, l.id), imageurl = ('nui://orion_loterie/web/img/ticket_%s_couvert.png'):format(l.jeu) })
             if not donne then MySQL.update.await("UPDATE orion_loterie_carnets SET etat = 'sortie' WHERE id = ?", { c.id }) break end
             pris = pris + 1
+            end
         end
-        ligne.sortie = carnetsSortis()
+        compterSorties()
         publier()
-        if pris == 0 then return { erreur = ligne.sortie > 0 and 'Votre inventaire est plein.' or "Aucun carnet n'est prêt." } end
+        if pris == 0 then return { erreur = ligneDe(ici.id).sortie > 0 and 'Votre inventaire est plein.' or "Aucun carnet n'est prêt." } end
         journal(src, acces(src) and 'retrait' or 'vol', pris .. ' carnet(s)')
         return { ok = true, pris = pris }
     end)
@@ -233,6 +271,23 @@ end)
 local function objet(src, slot, nom)
     local o = inv:GetSlot(src, tonumber(slot) or 0)
     return o and o.name == nom and type(o.metadata) == 'table' and o or nil
+end
+
+--- fait passer des tickets neufs dans l'inventaire ; à appeler sous le verrou du lot. Renvoie combien ont été donnés.
+local function donner(src, l, liste)
+    local faits = 0
+    for _, t in ipairs(liste or {}) do
+        if not inv:CanCarryItem(src, T_TICKET, 1) then break end
+        if (MySQL.update.await("UPDATE orion_loterie_tickets SET etat = 'sorti' WHERE numero = ? AND etat = 'neuf'", { t.numero }) or 0) > 0 then
+            if not inv:AddItem(src, T_TICKET, 1, { label = l.nom, numero = t.numero, jeu = l.jeu, description = 'N° ' .. t.numero,
+                imageurl = ('nui://orion_loterie/web/img/ticket_%s_couvert.png'):format(l.jeu) }) then
+                MySQL.update.await("UPDATE orion_loterie_tickets SET etat = 'neuf' WHERE numero = ?", { t.numero })
+                break
+            end
+            faits = faits + 1
+        end
+    end
+    return faits
 end
 
 lib.callback.register('orion_loterie:detacher', function(src, slot, combien)
@@ -245,18 +300,7 @@ lib.callback.register('orion_loterie:detacher', function(src, slot, combien)
         local l = o and tonumber(o.metadata.carnet) == id and lots[tonumber(o.metadata.lot) or 0]
         if not l then return { erreur = 'Carnet illisible.' } end
         if l.etat == 'tire' then return { erreur = 'Le tirage est passé : ce carnet ne se vend plus.' } end
-        local faits = 0
-        for _, t in ipairs(MySQL.query.await("SELECT numero FROM orion_loterie_tickets WHERE carnet = ? AND etat = 'neuf' ORDER BY rang LIMIT ?", { id, combien }) or {}) do
-            if not inv:CanCarryItem(src, T_TICKET, 1) then break end
-            if (MySQL.update.await("UPDATE orion_loterie_tickets SET etat = 'sorti' WHERE numero = ? AND etat = 'neuf'", { t.numero }) or 0) > 0 then
-                if not inv:AddItem(src, T_TICKET, 1, { label = l.nom, numero = t.numero, jeu = l.jeu, description = 'N° ' .. t.numero,
-                    imageurl = ('nui://orion_loterie/web/img/ticket_%s%s.png'):format(l.jeu, l.type == 'grattage' and '_couvert' or '') }) then
-                    MySQL.update.await("UPDATE orion_loterie_tickets SET etat = 'neuf' WHERE numero = ?", { t.numero })
-                    break
-                end
-                faits = faits + 1
-            end
-        end
+        local faits = donner(src, l, MySQL.query.await("SELECT numero FROM orion_loterie_tickets WHERE carnet = ? AND etat = 'neuf' ORDER BY rang LIMIT ?", { id, combien }))
         local reste = tonumber(MySQL.scalar.await("SELECT COUNT(*) FROM orion_loterie_tickets WHERE carnet = ? AND etat = 'neuf'", { id })) or 0
         if reste == 0 then inv:RemoveItem(src, T_CARNET, 1, nil, o.slot)
         else
@@ -266,6 +310,60 @@ lib.callback.register('orion_loterie:detacher', function(src, slot, combien)
         end
         if faits == 0 then return { erreur = reste == 0 and 'Ce carnet est vide.' or 'Votre inventaire est plein.' } end
         return { ok = true, faits = faits, reste = reste }
+    end)
+    return r or { erreur = err }
+end)
+
+---------------------------------------------------------------------------- Comptoir : les agents remplissent le rayon, les joueurs achètent
+lib.callback.register('orion_loterie:garnir', function(src)
+    if not pret or not acces(src) or not pres(src, 'comptoir') then return { erreur = 'Action impossible.' } end
+    local r, err = seul('comptoir', function()
+        local n, refus = 0, false
+        for _, o in pairs(inv:Search(src, 'slots', T_CARNET) or {}) do
+            local m = o.metadata or {}
+            local l = lots[tonumber(m.lot) or 0]
+            if not l or l.bloque or l.etat == 'tire' then refus = true
+            elseif inv:RemoveItem(src, T_CARNET, 1, nil, o.slot) then
+                MySQL.update.await("UPDATE orion_loterie_carnets SET etat = 'rayon' WHERE id = ? AND etat = 'retire'", { tonumber(m.carnet) })
+                n = n + 1
+            end
+        end
+        if n == 0 then return { erreur = refus and 'Ces carnets ne peuvent plus être vendus.' or "Vous n'avez aucun carnet sur vous." } end
+        journal(src, 'rayon', n .. ' carnet(s)')
+        return { ok = true, mis = n }
+    end)
+    return r or { erreur = err }
+end)
+
+lib.callback.register('orion_loterie:rayon', function(src)
+    if not pret or not pres(src, 'comptoir') then return { erreur = 'Approchez-vous du comptoir.' } end
+    local l, x = {}, joueur(src)
+    for _, r in ipairs(MySQL.query.await([[SELECT t.lot, COUNT(*) AS reste FROM orion_loterie_tickets t JOIN orion_loterie_carnets c ON c.id = t.carnet
+        WHERE c.etat = 'rayon' AND t.etat = 'neuf' GROUP BY t.lot]]) or {}) do
+        local y = lots[r.lot]
+        if y and not y.bloque and y.etat ~= 'tire' then l[#l + 1] = { lot = y.id, jeu = y.jeu, type = y.type, nom = y.nom, prix = y.prix, max = y.gains[1] and y.gains[1].montant or 0, reste = r.reste } end
+    end
+    table.sort(l, function(a, b) return a.lot < b.lot end)
+    return { rayon = l, max = Config.AchatMax, especes = x.getAccount('money').money, banque = x.getAccount('bank').money }
+end)
+
+lib.callback.register('orion_loterie:acheter', function(src, id, combien, compte)
+    combien = Calcul.entier(combien, 1, Config.AchatMax)
+    local l, x = lots[tonumber(id) or 0], joueur(src)
+    if not pret or not l or not x or not combien or (compte ~= 'money' and compte ~= 'bank') then return { erreur = 'Achat impossible.' } end
+    if not pres(src, 'comptoir') then return { erreur = 'Approchez-vous du comptoir.' } end
+    if interdit(src) then return { erreur = 'Les agents du pôle ne peuvent pas jouer.' } end
+    local r, err = seul('lot' .. l.id, function()   -- même verrou que le tirage
+        if l.bloque or l.etat == 'tire' then return { erreur = "Ce jeu n'est plus en vente." } end
+        if x.getAccount(compte).money < l.prix * combien then return { erreur = compte == 'money' and "Vous n'avez pas assez d'argent sur vous." or "Vous n'avez pas assez d'argent en banque." } end
+        local faits = donner(src, l, MySQL.query.await([[SELECT t.numero FROM orion_loterie_tickets t JOIN orion_loterie_carnets c ON c.id = t.carnet
+            WHERE c.etat = 'rayon' AND t.lot = ? AND t.etat = 'neuf' ORDER BY t.carnet, t.rang LIMIT ?]], { l.id, combien }))
+        if faits == 0 then return { erreur = inv:CanCarryItem(src, T_TICKET, 1) and 'Ce jeu est épuisé.' or 'Votre inventaire est plein.' } end
+        local total = faits * l.prix
+        x.removeAccountMoney(compte, total, 'Tickets de loterie')
+        if not Argent.ajouter(total, 'Vente de tickets') then print(('^1[orion_loterie]^7 vente de %d $ non versée : compte société introuvable'):format(total)) end
+        journal(src, 'vente', ('lot %d, %d ticket(s), %d $'):format(l.id, faits, total))
+        return { ok = true, faits = faits, total = total }
     end)
     return r or { erreur = err }
 end)
@@ -282,7 +380,7 @@ lib.callback.register('orion_loterie:regarder', function(src, slot)
     if not o then return { erreur = 'Ticket illisible.' } end
     local t, l = ticket(o.metadata.numero)
     if not t or not l then return { erreur = 'Ticket illisible.' } end
-    return { numero = t.numero, jeu = l.jeu, nom = l.nom, type = l.type, prix = l.prix, tire = l.etat == 'tire',
+    return { numero = t.numero, jeu = l.jeu, nom = l.nom, type = l.type, prix = l.prix, tire = l.etat == 'tire', max = l.gains[1] and l.gains[1].montant or 0,
         grille = t.grille and json.decode(t.grille) or nil }  -- la grille n'existe qu'une fois le ticket gratté
 end)
 
@@ -324,7 +422,7 @@ end)
 ---------------------------------------------------------------------------- Grand tirage
 lib.callback.register('orion_loterie:tirage', function(src, id)
     local l = lots[tonumber(id) or 0]
-    if not acces(src) or not pres(src, 'pupitre') then return { erreur = 'Action impossible.' } end
+    if not acces(src) or not (pres(src, 'pupitre') or pres(src, 'sphere')) then return { erreur = 'Action impossible.' } end
     if not l or l.type ~= 'tirage' or l.etat ~= 'pret' then return { erreur = "Ce lot n'est pas prêt pour un tirage." } end
     if l.bloque then return { erreur = 'Ce lot est bloqué.' } end
     if tirageEnCours then return { erreur = 'Un tirage est déjà en cours.' } end
@@ -359,10 +457,17 @@ lib.callback.register('orion_loterie:tirage', function(src, id)
     for i = math.min(5, #r.gagnants), 1, -1 do montre[#montre + 1] = r.gagnants[i] end
     CreateThread(function()
         for i, g in ipairs(montre) do
-            TriggerClientEvent('orion_loterie:boule', -1, { nom = l.nom, gain = g.gain, rang = #montre - i + 1, duree = Config.DureeTirage })
-            Wait(Config.DureeTirage)
-            TriggerClientEvent('orion_loterie:boule', -1, { nom = l.nom, gain = g.gain, rang = #montre - i + 1, numero = g.numero })
-            Wait(3000)
+            -- numéro LLLL-ccc-ccc : le lot est connu, les six chiffres sortent un par un de la sphère
+            local e = { nom = l.nom, gain = g.gain, rang = #montre - i + 1, lot = g.numero:sub(1, 4), chiffres = '' }
+            local c = g.numero:sub(6):gsub('%D', '')
+            TriggerClientEvent('orion_loterie:boule', -1, e)
+            Wait(3500)
+            for k = 1, #c do
+                e.chiffres, e.numero = c:sub(1, k), k == #c and g.numero or nil
+                TriggerClientEvent('orion_loterie:boule', -1, e)
+                Wait(Config.DureeBoule)
+            end
+            Wait(3500)
         end
         local g = r.gagnants[1]
         if Config.AnnonceTirage then dire(-1, ('%s : le ticket %s gagne %d $.'):format(l.nom, g.numero, g.gain), 'success') end
@@ -498,12 +603,11 @@ lib.callback.register('orion_loterie:detruire', function(src, numeros)
 end)
 
 ---------------------------------------------------------------------------- Poser et retirer les machines
-local GENRES = { ligne = true, pupitre = true, scanner = true }
+local GENRES = { ligne = true, pupitre = true, scanner = true, sphere = true, comptoir = true }
 RegisterCommand(Config.Commandes.poser, function(src, args)
     if src == 0 then return end
     if not estAdmin(src) then return dire(src, 'Réservé aux administrateurs.', 'error') end
-    if not GENRES[args[1] or ''] then return dire(src, ('Utilisation : /%s ligne, pupitre ou scanner'):format(Config.Commandes.poser)) end
-    if args[1] == 'ligne' then for _, m in ipairs(machines) do if m.genre == 'ligne' then return dire(src, 'La chaîne est déjà posée. Retirez-la avant.', 'error') end end end
+    if not GENRES[args[1] or ''] then return dire(src, ('Utilisation : /%s ligne, pupitre, scanner, sphere ou comptoir'):format(Config.Commandes.poser)) end
     TriggerClientEvent('orion_loterie:poser', src, args[1])
 end, false)
 
@@ -514,7 +618,7 @@ lib.callback.register('orion_loterie:pose', function(src, genre, d)
     if not p or #(p - vector3(d.x, d.y, d.z)) > 20.0 then return false end
     local id = MySQL.insert.await('INSERT INTO orion_loterie_machines (genre, x, y, z, h) VALUES (?, ?, ?, ?, ?)', { genre, d.x, d.y, d.z, d.h })
     machines[#machines + 1] = { id = id, genre = genre, x = d.x, y = d.y, z = d.z, h = d.h }
-    publierMachines()
+    publierMachines() publier()
     return true
 end)
 
@@ -523,15 +627,16 @@ RegisterCommand(Config.Commandes.retirer, function(src)
     if not estAdmin(src) then return dire(src, 'Réservé aux administrateurs.', 'error') end
     local p, meilleur, d = position(src), nil, 6.0
     for i, m in ipairs(machines) do
-        local e = #(p - vector3(m.x, m.y, m.z))
+        local e = m.id < 0 and 99.0 or #(p - vector3(m.x, m.y, m.z))
         if e < d then meilleur, d = i, e end
     end
     local m = meilleur and machines[meilleur]
-    if not m then return dire(src, 'Aucune machine à moins de 6 mètres.', 'error') end
-    if m.genre == 'ligne' and ligne.marche then return dire(src, "Attendez la fin de l'impression.", 'error') end
+    if not m then return dire(src, 'Aucune machine posée à la main à moins de 6 mètres.', 'error') end
+    if m.genre == 'ligne' and ligneDe(m.id).marche then return dire(src, "Attendez la fin de l'impression.", 'error') end
     if scanOccupe[m.id] then return dire(src, 'La machine est occupée.', 'error') end
     table.remove(machines, meilleur)
     MySQL.update.await('DELETE FROM orion_loterie_machines WHERE id = ?', { m.id })
-    publierMachines()
+    compterSorties()
+    publierMachines() publier()
     dire(src, 'Machine retirée.', 'success')
 end, false)

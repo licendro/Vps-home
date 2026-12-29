@@ -13,6 +13,7 @@ MATS = {
     'cyan': ((.0, .42, .75), 0, .25, 0), 'magenta': ((.75, .0, .32), 0, .25, 0), 'encrejaune': ((.98, .75, .0), 0, .25, 0), 'encrenoire': ((.02, .02, .025), 0, .2, 0),
     'argent': ((.7, .7, .74), 1, .2, 0), 'verre': ((.05, .07, .1), 0, .08, 0),
     'lampe': ((1, .55, .2), 0, .5, 4), 'vert': ((.1, 1, .3), 0, .5, 4), 'laser': ((1, .05, .1), 0, .5, 8), 'uv': ((.55, .3, 1), 0, .5, 5),
+    'laiton': ((.62, .42, .16), 1, .3, 0), 'marbre': ((.03, .03, .035), 0, .12, 0), 'cristal': ((.8, .93, .95), 0, .05, 0),
 }
 MODELES, BOITES = {}, {}               # nom → objet, nom → collisions [(min, max)]
 
@@ -87,6 +88,7 @@ def materiau(m):
         c, me, r, e = MATS[m]
         p.inputs['Base Color'].default_value = (*c, 1); p.inputs['Metallic'].default_value = me; p.inputs['Roughness'].default_value = r
         if e: p.inputs['Emission Color'].default_value = (*c, 1); p.inputs['Emission Strength'].default_value = e
+        if m == 'cristal': p.inputs['Alpha'].default_value = .13
     return x
 
 
@@ -331,13 +333,51 @@ def carnet(nom, m):
     b.feuille(m, [(-.1, -.0571, .0505), (.1, -.0571, .0505), (.1, .0571, .0505), (-.1, .0571, .0505)])
     return b.fini(nom)
 
+# ------------------------------------------------------------------ machine de tirage : public côté -Y
+SPHERE = (0, 0, 1.62, .42)                         # centre et rayon ; mêmes cotes que client/sphere.lua
+RAIL = (-.3, .12, -.47, 1.065)                     # x de la première boule, écart, y, z (centre des boules)
+def sphere():
+    b = B(); x, y, z, r = SPHERE
+    b.boite('marbre', -.62, .62, -.6, .42, 0, .06, .01).boite('rouge', -.56, .56, -.54, .36, .06, .92, .02).boite('laiton', -.58, .58, -.56, .38, .9, .93, .006).boite('marbre', -.6, .6, -.58, .4, .93, .97, .01)
+    for u in (-.5, 0, .5): b.boite('laiton', u - .012, u + .012, -.548, -.538, .12, .86, .002)
+    b.cyl('laiton', (0, 0, .97), (0, 0, 1.13), .15, 40, r2=.09).cyl('laiton', (0, 0, 1.13), (0, 0, 1.2), .1, 40, r2=.13)
+    for s in (-1, 1):                              # bras et axe
+        b.tube('laiton', [(s * .34, 0, .97), (s * .5, 0, 1.2), (s * .5, 0, z)], .022, 14); b.cyl('laiton', (s * .4, 0, z), (s * .56, 0, z), .05, 24)
+    n = 64                                         # ceinture
+    b.tube('laiton', [((r + .008) * math.cos(2 * math.pi * i / n), (r + .008) * math.sin(2 * math.pi * i / n), z) for i in range(n + 1)], .009, 6)
+    b.tube('acier', [(0, -.1, 1.17), (0, -.3, 1.13), (.42, -.4, 1.105), (.5, -.47, 1.09)], .052, 16)       # goulotte
+    b.boite('laiton', -.4, .58, -.535, -.405, .97, 1.018, .008)
+    for u in (-.4, .56): b.boite('laiton', u, u + .02, -.535, -.405, 1.018, 1.09, .004)
+    for i in range(6): u = RAIL[0] + i * RAIL[1]; b.cyl('marbre', (u, RAIL[2], 1.016), (u, RAIL[2], 1.024), .035, 24)
+    for s in (-1, 1): b.boite('fonte', s * .86 - .03, s * .86 + .03, .3, .36, 0, 3.02, .006); b.boite('fonte', s * .86 - .16, s * .86 + .16, .12, .54, 0, .03, .006)   # portique et écran
+    b.boite('fonte', -.95, .95, .27, .36, 2.12, 3.1, .02).boite('laiton', -.96, .96, .3, .33, 2.11, 3.11, .004)
+    b.feuille('orl_ecran_t', [(-.86, .268, 2.13), (.86, .268, 2.13), (.86, .268, 3.0975), (-.86, .268, 3.0975)])
+    b.fini('orl_sphere', [((-.62, -.6, 0), (.62, .42, 1.15)), ((-.45, -.45, 1.15), (.45, .45, 2.05)), ((-.95, .27, 2.1), (.95, .36, 3.1))])
+    b = B(); g = bmesh.ops.create_uvsphere(b.bm, u_segments=48, v_segments=28, radius=r); bmesh.ops.translate(b.bm, verts=g['verts'], vec=(x, y, z)); b._fin(list(b.bm.faces), 'cristal'); b.fini('orl_sphere_v')
+    b = B(); b.cyl('acier', (-.4, 0, 0), (.4, 0, 0), .012, 12)
+    for i in range(3):
+        a = 2 * math.pi * i / 3; c, d = math.cos(a), math.sin(a); u = (-.18, 0, .18)[i]
+        b.cyl('acier', (u, 0, 0), (u, .3 * c, .3 * d), .009, 10); b.boite('acier', u - .07, u + .07, .27, .275, -.03, .03, .001, Matrix.Rotation(0, 4, 'X')) if False else b.cyl('acier', (u - .07, .3 * c, .3 * d), (u + .07, .3 * c, .3 * d), .014, 10)
+    b.fini('orl_brasseur')
+    for k in range(10):                            # boules : le chiffre fait quatre fois le tour, face à -Y au repos
+        b = B(); n, h, q = 20, 12, .04
+        P = lambda i, j: (q * math.sin(math.pi * j / h) * math.sin(2 * math.pi * i / n), -q * math.sin(math.pi * j / h) * math.cos(2 * math.pi * i / n), -q * math.cos(math.pi * j / h))
+        for i in range(n):
+            for j in range(h):
+                t = lambda i, j: (i / n + .125, j / h)
+                if j == 0: b.feuille(f'orl_b_{k}', [P(i, 0), P(i + 1, 1), P(i, 1)], [t(i, 0), t(i + 1, 1), t(i, 1)])
+                elif j == h - 1: b.feuille(f'orl_b_{k}', [P(i, j), P(i + 1, j), P(i, h)], [t(i, j), t(i + 1, j), t(i, h)])
+                else: b.feuille(f'orl_b_{k}', [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], [t(i, j), t(i + 1, j), t(i + 1, j + 1), t(i, j + 1)])
+        bmesh.ops.remove_doubles(b.bm, verts=b.bm.verts, dist=1e-5); b.fini(f'orl_boule_{k}')
+
 def tout(art):
     for j in JEUX:
         for s in ('', '_couvert'):
             IMAGES['orl_t_' + j + s] = f'{art}/ticket_{j}{s if j != "grand" else ""}.png'; IMAGES['orl_p_' + j + s] = f'{art}/planche_{j}{s if j != "grand" else ""}.png'
     IMAGES['orl_blanc'] = f'{art}/planche_blanc.png'
-    IMAGES['orl_ecran_p'] = f'{art}/ecran_p.png'; IMAGES['orl_ecran_s'] = f'{art}/ecran_s.png'
-    for f in (derouleur, tapis, presse, sechoir, pelliculeuse, massicot, sortie, pupitre, lecteur, lame, tampon, rayon): f()
+    IMAGES['orl_ecran_p'] = f'{art}/ecran_p.png'; IMAGES['orl_ecran_s'] = f'{art}/ecran_s.png'; IMAGES['orl_ecran_t'] = f'{art}/ecran_t.png'
+    for k in range(10): IMAGES[f'orl_b_{k}'] = f'{art}/orl_b_{k}.png'
+    for f in (derouleur, tapis, presse, sechoir, pelliculeuse, massicot, sortie, pupitre, lecteur, lame, tampon, rayon, sphere): f()
     for i in range(4): bobine(i); nappe(i)
     for n, m in (('cyan', 'cyan'), ('magenta', 'magenta'), ('jaune', 'encrejaune'), ('noir', 'encrenoire')): cylindre('orl_cyl_' + n, m, .1)
     cylindre('orl_cyl_argent', 'argent', .1); cylindre('orl_cyl_acier', 'acier', .055)

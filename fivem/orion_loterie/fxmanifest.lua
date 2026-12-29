@@ -4,8 +4,8 @@ lua54 'yes'
 
 name 'orion_loterie'
 author 'JDEV'
-description 'Loterie du M.C.C.A : chaîne d\'impression, tickets à gratter, tirages, machine de contrôle'
-version '1.0.0'
+description 'Loterie du M.C.C.A : trois chaînes d\'impression, tickets à gratter, comptoir de vente, sphère des tirages, machine de contrôle'
+version '1.1.0'
 
 dependencies { 'es_extended', 'oxmysql', 'ox_lib', 'ox_inventory' }
 

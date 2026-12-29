@@ -45,11 +45,12 @@ local function geste(dict, anim, duree, drapeau)
     if HasAnimDictLoaded(dict) then TaskPlayAnim(PlayerPedId(), dict, anim, 4.0, 4.0, duree or -1, drapeau or 49, 0, false, false, false) RemoveAnimDict(dict) end
 end
 
----------------------------------------------------------------------------- Pupitre
-local function pupitre()
+---------------------------------------------------------------------------- Pupitre ; tirage = depuis la sphère, seulement les lots et les tirages
+local function pupitre(tirage)
     local r = demander('lots')
     if r.erreur then return dire(r.erreur, 'error') end
     r.jeux, r.limites, r.defaut, r.duree = Config.Jeux, Config.Limites, Config.Defaut, Config.DureeRouleau
+    r.tirage = tirage == true
     ouvrir('pupitre', r)
 end
 for _, n in ipairs({ 'lots', 'imprimer', 'bloquer', 'tirage' }) do
@@ -66,6 +67,29 @@ local function prendre()
     local r = demander('prendre')
     dire(r.erreur or ('%d carnet(s) récupéré(s).'):format(r.pris), r.erreur and 'error' or 'success')
 end
+
+---------------------------------------------------------------------------- Comptoir de vente
+local function garnir()
+    geste('anim@heists@load_box', 'lift_box', 1200, 48)
+    Wait(1200)
+    local r = demander('garnir')
+    dire(r.erreur or ('%d carnet(s) mis en vente.'):format(r.mis), r.erreur and 'error' or 'success')
+end
+local function comptoir()
+    local r = demander('rayon')
+    if r.erreur then return dire(r.erreur, 'error') end
+    if #r.rayon == 0 then return dire('Aucun ticket en vente pour le moment.') end
+    ouvrir('comptoir', r)
+end
+RegisterNUICallback('acheter', function(d, cb)
+    if ouvert ~= 'comptoir' then return cb({ erreur = 'Action impossible.' }) end
+    local r = demander('acheter', d.lot, d.combien, d.compte)
+    if r.ok then
+        local n = demander('rayon')
+        r.rayon, r.especes, r.banque = n.rayon, n.especes, n.banque
+    end
+    cb(r)
+end)
 
 ---------------------------------------------------------------------------- Lecteur
 local function lecteur(resultats)
@@ -118,13 +142,19 @@ end)
 function Machines.points(r, oui)
     local id = 'loterie_' .. r.m.id
     if not oui then return Touche.oterPoint(id) end
+    local function la() return not Machines.absente(r.m) end
+    local function agent() return la() and estAgent() end
     if r.m.genre == 'pupitre' then
-        Touche.point(id, r.w(0.0, 0.0, 1.3), 0.5, { { label = "Commander l'impression", distance = 2.0, si = estAgent, action = pupitre } })
+        Touche.point(id, r.w(0.0, 0.0, 1.3), 0.5, { { label = "Commander l'impression", distance = 2.0, si = agent, action = function() pupitre() end } })
     elseif r.m.genre == 'scanner' then
-        Touche.point(id, r.w(0.0, 0.0, 1.15), 0.4, { { label = 'Contrôler des tickets', distance = 2.0, si = estAgent, action = function() lecteur() end } })
+        Touche.point(id, r.w(0.0, 0.0, 1.15), 0.4, { { label = 'Contrôler des tickets', distance = 2.0, si = agent, action = function() lecteur() end } })
+    elseif r.m.genre == 'sphere' then
+        Touche.point(id, r.w(0.0, -0.5, 1.1), 0.5, { { label = 'Lancer un tirage', distance = 2.0, si = agent, action = function() pupitre(true) end } })
+    elseif r.m.genre == 'comptoir' then
+        Touche.point(id, r.w(0.0, 0.0, 1.1), 0.6, { { label = 'Acheter des tickets', distance = 2.2, si = la, action = comptoir }, { label = 'Mettre les carnets en vente', distance = 2.2, si = agent, action = garnir } })
     else
         Touche.point(id, r.w(0.0, r.plan.sortie + 1.45, 0.95), 0.6, { { label = 'Prendre les carnets', distance = 2.0,
-            si = function() return ((GlobalState.orion_loterie or {}).sortie or 0) > 0 and (Config.SortieVolable or estAgent()) end, action = prendre } })
+            si = function() return (((GlobalState.orion_loterie or {})[tostring(r.m.id)] or {}).sortie or 0) > 0 and (Config.SortieVolable or estAgent()) end, action = prendre } })
     end
 end
 

@@ -38,3 +38,15 @@ function Argent.retirer(montant, libelle)
     local a = compte()
     return a ~= nil and (pcall(a.removeMoney, montant))
 end
+
+--- verse une recette sur le compte société
+function Argent.ajouter(montant, libelle)
+    if orn() then
+        local ok, r = pcall(function() return exports.orn_lib:Society_addMoney(Config.Societe, montant) end)
+        if not ok or r == false then return false end
+        mouvement(montant, libelle)
+        return true
+    end
+    local a = compte()
+    return a ~= nil and (pcall(a.addMoney, montant))
+end

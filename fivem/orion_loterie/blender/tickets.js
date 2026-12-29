@@ -1,30 +1,42 @@
-// Dessine les tickets (PNG) : node tickets.js <dossier de sortie>. Demande Playwright.
-const { chromium } = require('playwright'), path = require('path'), fs = require('fs')
-const out = process.argv[2], fonts = path.join(__dirname, '../web/fonts')
-const b64 = f => fs.readFileSync(path.join(fonts, f)).toString('base64')
-const css = `@font-face{font-family:A;src:url(data:font/woff2;base64,${b64('anybody.woff2')});font-weight:100 900;font-stretch:50% 150%}@font-face{font-family:F;src:url(data:font/woff2;base64,${b64('figtree.woff2')});font-weight:300 900}
-*{box-sizing:border-box;margin:0}body{width:1050px;height:600px;position:relative;overflow:hidden;font-family:F}
-svg.f{position:absolute;inset:0}h1{position:absolute;left:44px;top:34px;font:800 74px/.95 A;font-stretch:112%;width:960px;letter-spacing:-1px}
-.z{position:absolute;left:462px;top:180px;width:546px;height:300px;background:#fff}
-.p{position:absolute;left:44px;bottom:30px;font:700 27px F}.d{position:absolute;right:42px;bottom:30px;font:700 27px F}
-.c{position:absolute;left:462px;top:180px;width:546px;height:300px;display:grid;place-items:center;font:800 46px A;font-stretch:112%;color:#4a4356;background:repeating-linear-gradient(120deg,#c9c5d2 0 26px,#b3aebf 26px 52px,#d9d6e0 52px 60px)}`
-const vault = `<g transform="translate(236 330)"><circle r="150" fill="#8a1226"/><circle r="138" fill="#cfc4dd"/><circle r="138" fill="none" stroke="#8f80a8" stroke-width="12"/>${[...Array(12)].map((_, i) => `<circle cx="${118 * Math.cos(i * Math.PI / 6)}" cy="${118 * Math.sin(i * Math.PI / 6)}" r="8" fill="#6a5a86"/>`).join('')}<circle r="84" fill="#8f80a8"/><circle r="74" fill="#b9accc"/>${[0, 60, 120].map(a => `<rect x="-96" y="-9" width="192" height="18" rx="9" fill="#2a1247" transform="rotate(${a})"/>`).join('')}<circle r="26" fill="#ffcb1f"/><circle r="12" fill="#2a1247"/></g>`
-const palm = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#4b1238"><path d="M-7 0C2-60-2-120 14-176l12 4C14-116 18-56 13 0z"/>${[-168, -140, -100, -60, -25, 8, 36].map(a => `<path d="M20-174q50-34 104 6q-54-12-104-6z" transform="rotate(${a} 20 -174)"/>`).join('')}</g>`
-const ingot = (x, y) => `<g transform="translate(${x} ${y})"><path d="M0 0h150l-22-52H22z" fill="#e9b52a"/><path d="M22-52h106l22-26H48z" fill="#ffe38a"/><path d="M150 0l24-28-22-50-24 26z" fill="#a8760f"/><rect x="50" y="-36" width="50" height="20" fill="none" stroke="#a8760f" stroke-width="4"/></g>`
-const ball = (x, y, r, c, n) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="${c}"/><circle r="${r * .56}" fill="#fff"/><text y="${r * .2}" text-anchor="middle" font-family="A" font-weight="800" font-size="${r * .58}" fill="#2a1247">${n}</text><ellipse cx="${-r * .4}" cy="${-r * .62}" rx="${r * .26}" ry="${r * .14}" fill="#fff" opacity=".7" transform="rotate(-30)"/></g>`
-const G = {
-  coffre: { t: "Le Coffre d'État", c: '#ffcb1f', p: '50 $', b: `<rect width="1050" height="600" fill="#e3223f"/>${[...Array(18)].map((_, i) => `<path d="M236 330L${236 + 1200 * Math.cos(i * Math.PI / 9)} ${330 + 1200 * Math.sin(i * Math.PI / 9)}L${236 + 1200 * Math.cos(i * Math.PI / 9 + .17)} ${330 + 1200 * Math.sin(i * Math.PI / 9 + .17)}z" fill="#c9152f"/>`).join('')}${vault}` },
-  vespucci: { t: 'Soleil de Vespucci', c: '#fff', p: '20 $', b: `<defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#f2407a"/><stop offset=".62" stop-color="#ff9d3c"/></linearGradient></defs><rect width="1050" height="600" fill="url(#s)"/><circle cx="246" cy="372" r="140" fill="#ffe25c"/><path d="M0 420h1050v180H0z" fill="#0f8f94"/><path d="M130 440h232M160 466h172M196 492h100" stroke="#ffe25c" stroke-width="10" stroke-linecap="round"/><path d="M0 520q260-60 560 0t490-10v90H0z" fill="#ffd9a0"/>${palm(90, 560, 1.7)}${palm(388, 556, 1.25)}` },
-  lingot: { t: 'Lingot Noir', c: '#ffd75e', p: '200 $', b: `<rect width="1050" height="600" fill="#17131c"/><path d="M0 0h420L120 600H0z" fill="#241d2d"/><path d="M620 0h120L440 600H320z" fill="#241d2d"/>${ingot(48, 488)}${ingot(230, 488)}${ingot(139, 408)}` },
-  grand: { t: 'Grand Tirage', c: '#fff', p: '100 $', b: `<rect width="1050" height="600" fill="#5a2aa6"/><circle cx="236" cy="350" r="190" fill="#6f3cc2"/>${ball(150, 300, 72, '#e3223f', 7)}${ball(300, 268, 62, '#ffcb1f', 21)}${ball(210, 428, 80, '#1aa79c', 3)}${ball(356, 396, 58, '#ff7a3c', 16)}`, tir: 1 },
-}
-;(async () => {
-  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1050, height: 600 } })
-  for (const [id, g] of Object.entries(G)) for (const couvert of g.tir ? [0] : [0, 1]) {
-    const zone = g.tir ? `<div class="z" style="display:grid;place-content:center;text-align:center;color:#2a1247"><b style="font:800 40px A">Numéro au dos</b><span style="font:600 27px F;margin-top:10px">Gagnants tirés au sort<br>en public</span></div>` : '<div class="z"></div>' + (couvert ? '<div class="c">Grattez ici</div>' : '')
-    await p.setContent(`<style>${css}</style><svg class="f" viewBox="0 0 1050 600">${g.b}</svg><h1 style="color:${g.c}">${g.t}</h1>${zone}<div class="p" style="color:${id === 'vespucci' ? '#4b1238' : '#fff'}">${g.tir ? 'Un numéro, une chance' : ''}</div><div class="d" style="color:${id === 'vespucci' ? '#4b1238' : '#fff'}">${g.tir ? 'Loterie du M.C.C.A.' : '3 montants identiques : gagné'}</div>`)
-    await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(150)
-    await p.screenshot({ path: `${out}/ticket_${id}${couvert ? '_couvert' : ''}.png` })
-  }
-  await b.close()
-})()
+// Compose les tickets : ticket.js <sortie> [echelle]
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),D=__dirname,out=process.argv[2],b=f=>fs.readFileSync(path.join(D,f)).toString('base64')
+const F=['titan','luckiest','rubik9','barlow7','barlow5'].map(f=>`@font-face{font-family:${f};src:url(data:font/ttf;base64,${b('polices/'+f+'.ttf')})}`).join('')
+const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647
+const eclats=(n,c,seed,x0=0,x1=1050,y0=0,y1=600)=>{const r=rnd(seed);return[...Array(n)].map(()=>{const x=x0+r()*(x1-x0),y=y0+r()*(y1-y0),s=2+r()*r()*13,o=.35+r()*.65;return`<path d="M${x} ${y-s}Q${x} ${y} ${x+s} ${y}Q${x} ${y} ${x} ${y+s}Q${x} ${y} ${x-s} ${y}Q${x} ${y} ${x} ${y-s}z" fill="${c}" opacity="${o.toFixed(2)}"/>`}).join('')}
+const rayons=(x,y,n,c1,c2)=>`<rect width="1050" height="600" fill="${c1}"/>`+[...Array(n)].map((_,i)=>{const a=i*2*Math.PI/n,d=Math.PI/n;return`<path d="M${x} ${y}L${x+1400*Math.cos(a)} ${y+1400*Math.sin(a)}L${x+1400*Math.cos(a+d)} ${y+1400*Math.sin(a+d)}z" fill="${c2}"/>`}).join('')
+const etoile=(x,y,r1,r2,n,f)=>`<path d="${[...Array(n*2)].map((_,i)=>{const a=i*Math.PI/n,r=i%2?r1:r2;return(i?'L':'M')+(x+r*Math.cos(a)).toFixed(1)+' '+(y+r*Math.sin(a)).toFixed(1)}).join('')}z" fill="${f}"/>`
+// une forme de case par jeu, 180 × 160
+const forme={coffre:'M16 0H164Q180 0 180 16V144Q180 160 164 160H16Q0 160 0 144V16Q0 0 16 0z',vespucci:'M90 2C140 2 176 34 176 80S140 158 90 158 4 126 4 80 40 2 90 2z',lingot:'M26 14H154L180 136Q181 148 168 148H12Q-1 148 0 136z'}
+const J={
+ coffre:{fond:rayons(262,392,22,'#d3102c','#a80a20')+`<rect width="1050" height="600" fill="url(#vig)"/>`,cadre:'#ffcb1f',ink:'#fff',papier:'#fff6d8',pp:'#f3dca0',sous:'Grattez les 6 portes du coffre',ec:'#ffe48a',foil:['#dfe2ea','#a9aebb','#f7f8fb'],pc:['#ffcb1f','#7a0014']},
+ vespucci:{fond:`<rect width="1050" height="600" fill="url(#ciel)"/><circle cx="560" cy="300" r="250" fill="#ffe25c" opacity=".55"/><circle cx="560" cy="300" r="190" fill="#fff1a0" opacity=".7"/>${[...Array(18)].map((_,i)=>`<path d="M560 300L${560+1200*Math.cos(i*.349)} ${300+1200*Math.sin(i*.349)}L${560+1200*Math.cos(i*.349+.15)} ${300+1200*Math.sin(i*.349+.15)}z" fill="#ffe98a" opacity=".28"/>`).join('')}<path d="M0 452Q130 434 262 452T525 452 788 452 1050 452V600H0z" fill="#12b5c4"/><path d="M0 478Q130 460 262 478T525 478 788 478 1050 478V600H0z" fill="#0793ab"/><path d="M0 540Q180 500 420 530T1050 520V600H0z" fill="#ffd591"/><path d="M0 556Q220 530 480 552T1050 545V600H0z" fill="#f7bd6b"/>`,cadre:'#fff',ink:'#3b0a45',papier:'#fff8e6',pp:'#ffd9a0',sous:'Grattez les 6 soleils',ec:'#fff',foil:['#e9d9b8','#bfa678','#fff6e0'],pc:['#e5127d','#fff']},
+ lingot:{fond:`<rect width="1050" height="600" fill="#0b0a0d"/>${[...Array(12)].map((_,i)=>`<path d="M${-300+i*130} 600L${20+i*130} 0h34L${-266+i*130} 600z" fill="#d9a22a" opacity="${.05+.05*(i%3)}"/>`).join('')}<circle cx="236" cy="440" r="330" fill="url(#lueur)"/>`,cadre:'#e8b23a',ink:'#ffdf8a',papier:'#fdf1cf',pp:'#ecd08c',sous:'Grattez les 6 lingots',ec:'#ffdf8a',foil:['#e9c25a','#a87716','#fff0b8'],pc:['#e8b23a','#120d02']},
+ grand:{fond:rayons(262,440,26,'#4a1aa8','#3a1290')+`<rect width="1050" height="600" fill="url(#vig)"/>`,cadre:'#ffcb1f',ink:'#fff',papier:'#fff',pp:'#dccdf6',sous:'Tirage public au comptoir de la loterie',ec:'#ffd95c',pc:['#ffcb1f','#3a1290']}}
+const cases=id=>[0,1,2,3,4,5].map(i=>[452+(i%3)*192,176+Math.floor(i/3)*170])
+const barres=seed=>{const r=rnd(seed);let x=0,s='';while(x<150){const w=1+Math.floor(r()*4);s+=`<rect x="${x}" width="${w}" height="34"/>`;x+=w+1+Math.floor(r()*3)}return s}
+function page(id,mode){const j=J[id],g=id!=='grand',f=forme[id]
+ const defs=`<defs><radialGradient id="vig" cx=".45" cy=".5" r=".75"><stop offset=".55" stop-opacity="0"/><stop offset="1" stop-opacity=".42"/></radialGradient><linearGradient id="ciel" x2="0" y2="1"><stop stop-color="#ff2f7d"/><stop offset=".45" stop-color="#ff8a3c"/><stop offset=".78" stop-color="#ffd25a"/></linearGradient><radialGradient id="lueur"><stop stop-color="#c98a1a" stop-opacity=".55"/><stop offset="1" stop-color="#c98a1a" stop-opacity="0"/></radialGradient>
+ <linearGradient id="or" x2="0" y2="1"><stop stop-color="#fff3b8"/><stop offset=".45" stop-color="#ffc92e"/><stop offset=".55" stop-color="#e29a0c"/><stop offset="1" stop-color="#ffe07a"/></linearGradient>
+ ${g?`<linearGradient id="foil" x2="1" y2="1"><stop stop-color="${j.foil[0]}"/><stop offset=".28" stop-color="${j.foil[1]}"/><stop offset=".45" stop-color="${j.foil[2]}"/><stop offset=".62" stop-color="${j.foil[1]}"/><stop offset="1" stop-color="${j.foil[0]}"/></linearGradient>`:''}
+ <pattern id="micro" width="58" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><text x="0" y="10" font-family="barlow7" font-size="11" fill="#fff" opacity=".6">MCCA $</text><text x="29" y="22" font-family="barlow7" font-size="11" fill="#000" opacity=".2">MCCA $</text></pattern>
+ <pattern id="secu" width="26" height="10" patternUnits="userSpaceOnUse"><path d="M0 5Q6.5 0 13 5T26 5" fill="none" stroke="${j.pp}" stroke-width="1.4"/></pattern><filter id="om"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-opacity=".5"/></filter></defs>`
+ let z=''
+ if(g) for(const[i,[x,y]]of cases(id).entries()){ z+=`<g transform="translate(${x} ${y})"><path d="${f}" transform="translate(-7 -7) scale(1.078 1.09)" fill="${id==='vespucci'?'#ff7a1c':'url(#or)'}" filter="url(#om)"/><path d="${f}" fill="${j.papier}"/><path d="${f}" fill="url(#secu)"/>`
+   if(mode==='couvert'){ z+=`<path d="${f}" fill="url(#foil)"/><path d="${f}" fill="url(#micro)"/>`
+     if(id==='coffre')z+=`<g transform="translate(90 80)" fill="none" stroke="#6d7382"><circle r="50" stroke-width="7"/><circle r="17" fill="#8a90a0" stroke-width="4"/>${[0,60,120].map(a=>`<path d="M-42 0H42" stroke-width="7" stroke-linecap="round" transform="rotate(${a})"/>`).join('')}</g>`
+     if(id==='vespucci')z+=`<g transform="translate(90 80)" fill="#93753d"><circle r="28"/>${[...Array(12)].map((_,k)=>`<path d="M-6 -38L0 -60L6 -38z" transform="rotate(${k*30})"/>`).join('')}</g>`
+     if(id==='lingot')z+=`<path d="M46 30H134L148 112H32z" fill="none" stroke="#7a5204" stroke-width="4"/><text x="90" y="92" text-anchor="middle" font-family="rubik9" font-size="44" fill="#7a5204">999</text>` }
+   z+='</g>' }
+ else z=`<g transform="translate(452 188)" filter="url(#om)"><rect x="-6" y="-6" width="576" height="292" rx="20" fill="url(#or)"/><rect width="564" height="280" rx="15" fill="#fff"/><rect width="564" height="280" rx="15" fill="url(#secu)"/><path d="M0 62V15Q0 0 15 0H549Q564 0 564 15V62z" fill="#e3123a"/><text x="282" y="45" text-anchor="middle" font-family="titan" font-size="34" fill="#fff">VOTRE NUMÉRO</text>${mode==='texture'?`<text x="282" y="190" text-anchor="middle" font-family="rubik9" font-size="78" fill="#22104f">N° 481-093</text>`:''}</g>`
+ const lot=mode==='texture'||mode==='couverttexture'
+ return `<style>${F}*{margin:0}body{width:1050px;height:600px;overflow:hidden;position:relative}svg,img{position:absolute;inset:0;width:1050px;height:600px}</style>
+ <svg viewBox="0 0 1050 600">${defs}${j.fond}${eclats(90,j.ec,id.length*7919)}</svg><img src="data:image/png;base64,${fs.readFileSync(path.join(out,`hero_${id}.png`)).toString('base64')}">
+ <svg viewBox="0 0 1050 600">${defs}
+ <g filter="url(#om)"><path d="M446 34H1006L986 84L1006 134H446L466 84z" fill="${j.pc[0]==='#ffcb1f'||id==='lingot'?'url(#or)':j.pc[0]}"/></g><text x="486" y="${id==='grand'?95:95}" font-family="titan" font-size="31" fill="${j.pc[1]}">${g?"JUSQU'À":'GROS LOT'}</text>${mode==='vide'?'':`<text x="968" y="102" text-anchor="end" font-family="titan" font-size="52" fill="${j.pc[1]}">$ $ $</text>`}
+ ${z}
+ <text x="452" y="541" font-family="barlow7" font-size="25" fill="${j.ink}">${j.sous}</text><text x="452" y="567" font-family="barlow5" font-size="21" fill="${j.ink}">${g?'3 montants identiques : vous gagnez ce montant':'Conservez ce ticket : lui seul prouve votre gain'}</text>
+ <g transform="translate(850 524)"><rect width="172" height="52" rx="4" fill="#fff"/><g transform="translate(11 9)" fill="#111">${barres(id.length*331+5)}</g></g>
+ <rect x="7" y="7" width="1036" height="586" rx="16" fill="none" stroke="${j.cadre}" stroke-width="7"/><rect x="16" y="16" width="1018" height="568" rx="10" fill="none" stroke="${j.cadre}" stroke-width="1.5" opacity=".7"/></svg>`}
+;(async()=>{const br=await chromium.launch(),p=await br.newPage({viewport:{width:1050,height:600},deviceScaleFactor:+(process.argv[3]||1.34)})
+ for(const id of Object.keys(J))for(const m of id==='grand'?['vide','texture']:['vide','couvert']){await p.setContent(page(id,m));await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(200);await p.screenshot({path:path.join(out,m==='couvert'?`ticket_${id}_couvert.png`:id==='grand'&&m==='vide'?'grand_vide.png':`ticket_${id}.png`)})}
+ await br.close()})()

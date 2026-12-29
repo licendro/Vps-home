@@ -32,7 +32,8 @@ Config.Defaut = { rouleaux = 5, parRouleau = 100, grosLots = 1 }    -- grosLots 
 Config.DureeRouleau = 40            -- impression d'un rouleau (s)
 Config.DureeScan = 4500             -- contrôle d'un ticket (ms)
 Config.ScanMax = 20                 -- tickets contrôlés à la suite
-Config.DureeTirage = 6000           -- suspense par gagnant (ms)
+Config.DureeBoule = 1700            -- sphère des tirages : une boule sort toutes les (ms), six boules par gagnant
+Config.AchatMax = 10                -- tickets achetés d'un coup au comptoir
 Config.AnnonceTirage = true         -- résultat du tirage envoyé à tous les joueurs
 
 -- Distances (m)
@@ -65,6 +66,19 @@ Config.Jeux = {
 --  Imprimerie : modèles Blender fournis dans stream/. Posée en jeu avec /loterie_poser.
 --  Longueur totale : 12,6 m + 5 fois le nombre de mètres de tapis (2 → 22,6 m ; 1 → 17,6 m ; 0 → 12,6 m).
 -- ---------------------------------------------------------------------------
+-- Machines déjà en place dans le siège de la MCCA (mapping jx_mcca 2.10) : trois lignes, pupitre et contrôle au sous-sol, guichet et sphère au rez-de-chaussée.
+-- Autre bâtiment : vider la liste ( {} ) et poser les machines avec /loterie_poser.  Ne pas changer les id : les lots s'y réfèrent.
+Config.Machines = {
+    { id = -1, genre = 'ligne', nom = 'Ligne 1', x = -1024.353, y = -1533.511, z = -39.850, h = 35.0, piece = 'sous_sol' },
+    { id = -2, genre = 'ligne', nom = 'Ligne 2', x = -1019.029, y = -1529.783, z = -39.850, h = 35.0, piece = 'sous_sol' },
+    { id = -3, genre = 'ligne', nom = 'Ligne 3', x = -1013.704, y = -1526.054, z = -39.850, h = 35.0, piece = 'sous_sol' },
+    { id = -4, genre = 'pupitre', nom = 'Pupitre', x = -1008.298, y = -1522.269, z = -39.850, h = 125.0, piece = 'sous_sol' },
+    { id = -5, genre = 'scanner', nom = 'Contrôle du sous-sol', x = -1010.428, y = -1518.877, z = -39.850, h = 125.0, piece = 'sous_sol' },
+    { id = -6, genre = 'scanner', nom = 'Contrôle du guichet', x = -1019.529, y = -1500.127, z = 4.150, h = 305.0, piece = 'rdc' },
+    { id = -7, genre = 'sphere', nom = 'Sphère des tirages', x = -1022.604, y = -1503.842, z = 4.150, h = 125.0, piece = 'rdc' },
+    { id = -8, genre = 'comptoir', nom = 'Comptoir de vente', x = -1017.861, y = -1502.596, z = 4.150, h = 305.0, piece = 'rdc' },
+}
+Config.Ruine = 'jx_mcca:ruine'      -- bâtiment détruit (GlobalState) : les machines du rez-de-chaussée disparaissent
 Config.Commandes = { poser = 'loterie_poser', retirer = 'loterie_retirer' }
 Config.Chaine = {
     tapis = 2,                      -- mètres de tapis roulant entre deux machines
