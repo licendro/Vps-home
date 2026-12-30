@@ -79,9 +79,9 @@ local function construire(mien)
         queues[#queues + 1] = { o = creer('jvague_queue_' .. (q[1] == 'g' and 'd' or q[1] == 'd' and 'g' or 'c')), x = q[2], bout = true }
         if mien ~= tour then return end
     end
-    for i = 1, math.min(14, math.ceil((vague.c.l + 60) / NAPPE)) do
+    for i = 0, math.min(60, math.ceil((vague.c.l + 60) / NAPPE)) do
         local l = {}
-        nappes[i] = l
+        nappes[#nappes + 1] = l                         -- le premier reste posé au départ, les autres suivent la vague
         for _, q in ipairs(r) do
             l[#l + 1] = { o = creer('jvague_nappe_' .. q[1]), x = q[2] }
             if mien ~= tour then return end
@@ -102,8 +102,7 @@ local function animer(t)
     local s, bas, basNappe = Chemin.etat(c, t, vague.v, vague.reste)
     bas, basNappe = bas + Config.Enfoncement, basNappe + Config.Enfoncement
     vague.s, vague.bas, vague.basNappe = s, bas, basNappe
-    local x, y, z, fx, fy, pente = Chemin.a(c, s - 12.0, 44.0)
-    x, y, z = x + fx * 12.0, y + fy * 12.0, z + pente * 12.0
+    local x, y, z, fx, fy, pente = Chemin.corde(c, s, RACCORD)
     vague.x, vague.y, vague.z, vague.fx, vague.fy = x, y, z, fx, fy
     local k = math.floor(t * CADENCE) % IMAGES
     local montre = t > 0.0 and bas < 13.5
@@ -123,14 +122,14 @@ local function animer(t)
         q.vu = o and k or nil
         if not montre and q.cache and q.o[q.cache] then SetEntityVisible(q.o[q.cache], false, false) q.cache = nil end
     end
-    -- l'eau derrière : des morceaux qui suivent la vague et sortent un à un du point de départ
+    -- l'eau derrière : un morceau fixe au départ, puis des morceaux qui suivent la vague une fois entièrement sortis
     for i, l in ipairs(nappes) do
-        local si = s - RACCORD - (i - 1) * NAPPE
-        local oui = si > 0.0 and basNappe < 6.9
+        local si = i == 1 and NAPPE or s - RACCORD - (i - 2) * NAPPE
+        local oui = (i == 1 and s > RACCORD + 2.0 or i > 1 and si >= NAPPE) and basNappe < 6.9
         local nx, ny, nz, gx, gy, gp
         if oui then
-            nx, ny, nz, gx, gy, gp = Chemin.a(c, si - NAPPE / 2, NAPPE)
-            nx, ny, nz = nx + gx * NAPPE / 2, ny + gy * NAPPE / 2, nz + gp * NAPPE / 2 - basNappe - 5.5 * (1 - Chemin.doux(si / NAPPE))
+            nx, ny, nz, gx, gy, gp = Chemin.corde(c, si, NAPPE)
+            nz = nz - basNappe - (i == 1 and 0.03 or 0.0)
         end
         for _, q in ipairs(l) do
             if q.o then
@@ -139,16 +138,16 @@ local function animer(t)
             end
         end
     end
-    local oui = s > RACCORD and basNappe < 6.9
-    local qx, qy, qz, gx, gy = Chemin.a(c, 0.0)
-    -- la pièce retournée reste cachée sous la vague et suit le premier morceau d'eau
-    local bx, by, bz, hx, hy = Chemin.a(c, s - RACCORD, 20.0)
+    -- la fin de l'eau : collée à l'arrière de la vague, puis elle reste au départ ; la même, retournée et cachée sous la vague, ferme l'autre bout
+    local parti = s > RACCORD
+    local qx, qy, qz, gx, gy, gp = Chemin.corde(c, math.min(s - RACCORD, 0.0), NAPPE)
+    if not parti then qz = z - pente * RACCORD end
+    local bx, by, bz = x - fx * RACCORD, y - fy * RACCORD, z - pente * RACCORD
     for _, q in ipairs(queues) do
-        if q.o and q.bout then
-            if oui then placer(q.o, bx + hy * q.x, by - hx * q.x, bz - basNappe - 5.5 * (1 - Chemin.doux((s - RACCORD) / NAPPE)), -hx, -hy) end
-            if q.vu ~= oui then q.vu = oui SetEntityVisible(q.o, oui, false) end
-        elseif q.o then
-            if oui then placer(q.o, qx + gy * q.x, qy - gx * q.x, qz - basNappe - 5.5 * (1 - Chemin.doux((s - RACCORD) / 40.0)), gx, gy) end
+        local oui = q.bout and parti and basNappe < 6.9 or not q.bout and (parti and basNappe < 6.9 or not parti and montre)
+        if q.o then
+            if oui and q.bout then placer(q.o, bx + fy * q.x, by - fx * q.x, bz - basNappe - 0.1 - 5.0 * (1 - Chemin.doux((s - RACCORD) / NAPPE)), -fx, -fy, -pente)
+            elseif oui then placer(q.o, qx + gy * q.x, qy - gx * q.x, qz - (parti and basNappe or bas), gx, gy, gp) end
             if q.vu ~= oui then q.vu = oui SetEntityVisible(q.o, oui, false) end
         end
     end
@@ -170,7 +169,7 @@ end
 -- eau à cet endroit : hauteur au-dessus du point, direction du courant ; nil si le point est au sec
 local function eau(p)
     if not vague or not vague.s then return end
-    local s, x, z, fx, fy = Chemin.proche(vague.c, p.x, p.y, math.max(0.0, vague.s - 14 * NAPPE), vague.s + 6.0)
+    local s, x, z, fx, fy = Chemin.proche(vague.c, p.x, p.y, math.max(0.0, vague.s - 60 * NAPPE), vague.s + 6.0)
     local a = s - vague.s
     if s < 0.0 or a > 2.5 or math.abs(x) > vague.demi - 3.0 then return end
     local bas = a > -RACCORD and vague.bas or vague.basNappe
@@ -251,10 +250,10 @@ RegisterNetEvent('jdev_vague:etat', function(e)
     end)
 end)
 
--- altitude du sol le long d'une ligne, en partant d'une hauteur connue
+-- altitude du sol, de proche en proche : cherche à peine au-dessus du point d'avant, pour ne pas monter sur un toit ou un arbre
 local function sol(x, y, z)
-    local ok, h = GetGroundZFor_3dCoord(x, y, z + 6.0, false)
-    if ok and math.abs(h - z) < 12.0 then return h end
+    local ok, h = GetGroundZFor_3dCoord(x, y, z + 1.6, false)
+    if ok and z - h < 6.0 then return h end
     return z
 end
 
@@ -264,19 +263,14 @@ RegisterNetEvent('jdev_vague:ici', function()
     local fx, fy, demi = -math.sin(h), math.cos(h), Config.Longueur / 2
     local devant, derriere, z0 = {}, {}, sol(p.x, p.y, p.z - 1.0)
     local z = z0
-    for d = 10, math.floor(demi), 10 do z = sol(p.x + fx * d, p.y + fy * d, z) devant[#devant + 1] = { p.x + fx * d, p.y + fy * d, z } end
+    for d = 5, math.floor(demi), 5 do z = sol(p.x + fx * d, p.y + fy * d, z) devant[#devant + 1] = { p.x + fx * d, p.y + fy * d, z } end
     z = z0
-    for d = 10, math.floor(demi), 10 do z = sol(p.x - fx * d, p.y - fy * d, z) derriere[#derriere + 1] = { p.x - fx * d, p.y - fy * d, z } end
+    for d = 5, math.floor(demi), 5 do z = sol(p.x - fx * d, p.y - fy * d, z) derriere[#derriere + 1] = { p.x - fx * d, p.y - fy * d, z } end
     local pts = {}
     for i = #devant, 1, -1 do pts[#pts + 1] = devant[i] end
     pts[#pts + 1] = { p.x, p.y, z0 }
     for _, q in ipairs(derriere) do pts[#pts + 1] = q end
-    -- adoucit les bosses
-    for _ = 1, 3 do
-        local l = {}
-        for i, q in ipairs(pts) do l[i] = ((pts[i - 1] or q)[3] + q[3] * 2 + (pts[i + 1] or q)[3]) / 4 end
-        for i, q in ipairs(pts) do q[3] = l[i] end
-    end
+    Chemin.lisser(pts, 5.0)
     TriggerServerEvent('jdev_vague:chemin', pts)
 end)
 
@@ -286,6 +280,7 @@ RegisterNetEvent('jdev_vague:tracer', function(oui)
     if not oui then
         local pts = trace or {}
         trace = nil
+        Chemin.lisser(pts, 8.0)
         return TriggerServerEvent('jdev_vague:chemin', pts)
     end
     local l = {}

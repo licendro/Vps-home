@@ -62,6 +62,8 @@ function appeler(n, src, ...) for _, f in ipairs(evts[n] or {}) do source = src 
 class Monde:
     """Un joueur et le serveur, avec chacun son environnement Lua et une horloge commune."""
 
+    ville = False
+
     def __init__(self, noms):
         self.t, self.noms, self.manque, self.fichiers = 100000, noms, set(), {}
         self.obj, self.suiv, self.cam, self.ptfx, self.nui, self.fin = {}, 10, None, {}, [], []
@@ -72,7 +74,17 @@ class Monde:
         self.charger(self.cl, ["config.lua", "chemin.lua", "cine.lua", "effets.lua", "client.lua"])
 
     def sol(self, x, y):
-        return 30.0 + .004 * y
+        return 30.0 + (.004 * y if not self.ville else 5 * math.sin(y / 90) + .03 * x)
+
+    def dessus(self, x, y, z):
+        """Premier sol sous z : toits de 9 m en gradins de 3 m et arbres, comme en ville."""
+        s = self.sol(x, y)
+        if self.ville:
+            k = abs((y % 70) - 45)
+            for h, l in ((9, 6), (6, 9), (3, 12)):
+                if k < l and z >= s + h:
+                    return s + h
+        return s
 
     def env(self, cote):
         L = LuaRuntime(unpack_returned_tuples=True)
@@ -133,7 +145,7 @@ class Monde:
             SetEntityCoordsNoOffset=lambda e, x, y, z, *a: o[e].__setitem__("p", (x, y, z)), SetEntityRotation=lambda e, x, y, z, *a: o[e].__setitem__("r", (x, y, z)),
             SetEntityVisible=lambda e, b, *a: o[e].__setitem__("vu", b), IsEntityVisible=lambda e: o[e]["vu"], IsEntityOnScreen=lambda e: True, PlayerPedId=lambda: 1,
             IsModelInCdimage=lambda m: True, HasModelLoaded=lambda m: True, GetGameplayCamRot=lambda n: v3(0, 0, 0), HasNamedPtfxAssetLoaded=lambda n: True,
-            GetGroundZFor_3dCoord=lambda x, y, z, *a: (True, self.sol(x, y)) if z >= self.sol(x, y) else (False, 0.0), IsEntityDead=lambda *a: False, IsDisabledControlJustPressed=lambda *a: False,
+            GetGroundZFor_3dCoord=lambda x, y, z, *a: (True, self.dessus(x, y, z)) if z >= self.sol(x, y) else (False, 0.0), IsEntityDead=lambda *a: False, IsDisabledControlJustPressed=lambda *a: False,
             StartParticleFxLoopedOnEntity=ptfx, StopParticleFxLooped=lambda h, *a: self.ptfx.pop(h), StartParticleFxNonLoopedAtCoord=lambda *a: True,
             CreateCam=lambda *a: self.__dict__.update(cam={}) or 5, DestroyCam=lambda *a: self.__dict__.update(cam=None),
             SetCamCoord=lambda c, x, y, z: self.cam.update(p=(x, y, z)), PointCamAtCoord=lambda c, x, y, z: self.cam.update(v=(x, y, z)), SetCamFov=lambda c, f: self.cam.update(f=f),
@@ -255,6 +267,40 @@ if __name__ == "__main__":
     for _ in range(5):
         M.pas()
     controle("arrêt par commande", not M.obj and not M.cam and not M.gel)
+    # 3 bis. en ville : l'eau reste au sol et les morceaux se touchent
+    M = Monde(noms)
+    M.ville = True
+    M.joueur[2] = M.sol(0, 0) + 1
+    M.pas(); M.pas()
+    M.cmd("vague")
+    haut, trou, jupe, vus = -9, 0, 9, 0
+    for i in range(2200):
+        M.pas()
+        if i < 700 or i % 40:
+            continue
+        P = {}
+        for q in M.obj.values():
+            if q["vu"] and re.match(r"jvague_(nappe_c|queue_c|c\d\d)", q["m"]):
+                P.setdefault((round(q["p"][1], 1), q["m"][7:9] if q["m"][7] != "c" else "c"), q)
+        c = sorted(P.values(), key=lambda q: q["p"][1])
+        for q in c:
+            long = 62 if q["m"][7:9] != "na" and q["m"][7] == "c" else 60
+            a = math.radians(q["r"][0])
+            if "queue" in q["m"]:
+                continue
+            # la vague descend la rue vers y négatif : l'arrière de la pièce est côté y positif
+            for u in range(0, long + 1, 10):
+                x, y, z = q["p"][0], q["p"][1] + u * math.cos(a), q["p"][2] - u * math.sin(a)
+                if abs(y) < 185 and 11.5 < i * .016 < 24:
+                    haut, vus = max(haut, z - M.sol(0, y)), vus + 1
+                    jupe = min(jupe, min(M.sol(d, y) for d in (-46, 46)) - (z - 12.6))
+            for w in c:
+                d = w["p"][1] - (q["p"][1] + long * math.cos(a))
+                if w is not q and "queue" not in w["m"] and abs(d) < 2.5 and 11.5 < i * .016 < 24:
+                    trou = max(trou, abs(w["p"][2] - (q["p"][2] - long * math.sin(a))))
+    controle("en ville, l'eau reste au sol", vus and haut < 3.0, f"au plus {haut:.1f} m au-dessus du sol ({vus} mesures)")
+    controle("morceaux d'eau raccordés", trou < .4, f"écart de {trou:.2f} m au plus")
+    controle("jamais de vide sous les bords", jupe > 0, f"marge {jupe:.1f} m")
     # 4. messages piégés
     av = len(M.obj)
     for pts in ([[0, 0, 0]] * 3, [[float("nan"), 0, 0], [1, 1, 1]], "x", [[0, 0, 0], [5000, 0, 0]], [[0, 0, 0], [300, 0, 0]]):

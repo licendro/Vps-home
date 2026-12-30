@@ -132,7 +132,7 @@ def nappe(partie, queue):
         Z = (Z + .6) * np.sqrt(np.clip(1 - np.clip({"g": -X, "d": X}[partie] / BORD + .5, 0, 1) ** 2.2, 0, 1)) - .6
     if queue:
         Z = (Z + .6) * (1 - lisse(0, NAPPE, -Y)) - .6
-    E = .34 + .50 * fbm(xb, Y / NAPPE, 2, 4, 70, 4) + .10 * h
+    E = .30 + .42 * fbm(xb, Y / NAPPE, 2, 4, 70, 4) + .10 * h
     return np.stack([X, Y, Z], -1), np.stack([xb * LARGE / 7.5, Y / 7.5], -1), E
 
 
@@ -147,10 +147,10 @@ def normales(P):
 NIV = 5
 
 
-def morceaux(P, UV, E):
+def morceaux(P, UV, E, NT=None):
     """Range les faces par niveau d'écume : un matériau par niveau, tous tirés du même motif, donc sans couture visible."""
     nu, nv = P.shape[:2]
-    N, T = normales(P)
+    N, T = NT or normales(P)
     ii = np.arange(nu * nv).reshape(nu, nv)
     q = np.stack([ii[:-1, :-1], ii[1:, :-1], ii[1:, 1:], ii[:-1, 1:]], -1).reshape(-1, 4)
     p, n = P.reshape(-1, 3), N.reshape(-1, 3)
@@ -201,14 +201,48 @@ def rideaux(P, UV, k, partie):
     return [("vague_embrun", P_, np.concatenate([q[2] for q in r]), np.concatenate([q[3] for q in r]), None, np.concatenate([q[5] + dec[i] for i, q in enumerate(r)]))]
 
 
+def jupes(P, UV, E, partie, bouts):
+    """Prolonge les bords extérieurs de 12 m sous terre : sur un sol en pente, on ne voit jamais sous l'eau. bouts : 0 = pied, -1 = fin."""
+    N, T = normales(P)                      # lumière calculée sans les prolongements : aucun trait aux raccords
+
+    def coller(axe, i):
+        nonlocal P, UV, E, N, T
+        N, T = (np.concatenate([np.take(q, [i], axe), q] if i == 0 else [q, np.take(q, [i], axe)], axe) for q in (N, T))
+        p, u, e = (np.take(q, [i], axe).copy() for q in (P, UV, E))
+        p[..., 2] -= 12.0
+        u[..., 1 - (1 - axe)] += 12.0 / 7.5 * (1 if i else -1)
+        o = [0, 1] if i == 0 else [1, 0]
+        P, UV, E = (np.concatenate([(a, b)[k] for k in o], axe) for a, b in ((p, P), (u, UV), (e, E)))
+    for i in bouts:
+        coller(1, i)
+    if partie != "c":
+        coller(0, 0 if partie == "g" else -1)
+    return P, UV, E, (N, T)
+
+
+def derouler(P, UV, partie):
+    """Texture non étirée sur les bords arrondis : on suit la longueur réelle au lieu de la largeur à plat."""
+    if partie == "c":
+        return UV
+    d = np.diff(P, axis=0)
+    a = np.concatenate([[0], np.cumsum(np.hypot(d[..., 0], d[..., 2]).mean(1))]) / 7.5
+    U = UV.copy()
+    U[..., 0] = (UV[0, 0, 0] + a if partie == "d" else UV[-1, 0, 0] - a[-1] + a)[:, None]
+    return U
+
+
 def tous():
     M = {}
     for p in "cgd":
         for k in range(IMAGES):
             P, UV, E = corps(k, p)
-            M[f"jvague_{p}{k:02d}"] = morceaux(P, UV, E) + rideaux(P, UV, k, p)
+            if k == 0:
+                U0 = derouler(P, UV, p)[..., 0]
+            UD = np.stack([U0, UV[..., 1]], -1)
+            M[f"jvague_{p}{k:02d}"] = morceaux(*jupes(P, UD, E, p, (0, -1))) + rideaux(P, UV, k, p)
         for q in (0, 1):
-            M[f"jvague_{'queue' if q else 'nappe'}_{p}"] = morceaux(*nappe(p, q))
+            N = nappe(p, q)
+            M[f"jvague_{'queue' if q else 'nappe'}_{p}"] = morceaux(*jupes(N[0], derouler(N[0], N[1], p), N[2], p, (0, -1)))
     return M
 
 
@@ -286,16 +320,18 @@ def textures(dossier, n=1024):
     b2 = fbm(x - dy, y + dx, 15, 15, 120, 4, True)
     m = .55 * b1 + .30 * b2 + .55 * fbm(x + dy, y - dx, 4, 4, 130, 5)
     etale = lambda q: np.argsort(np.argsort(q.ravel())).reshape(n, n) / (n * n)
-    r = etale(m)
+    # dentelle : fines veines d'écume reliées entre elles, comme sur une eau brassée
+    veines = -np.abs(fbm(x + 1.6 * dx, y + 1.6 * dy, 6, 6, 220, 5)) - .5 * np.abs(fbm(x - 1.6 * dy, y + dx, 13, 13, 230, 4))
+    r = etale(.55 * m / m.std() + veines / veines.std())
     grain = fbm(x, y, 56, 56, 140, 3, True)
     relief = lisse(0, 1, etale(.6 * b1 + .4 * b2 + .15 * m)) + .10 * grain
     gx, gy = (np.roll(relief, -1, 1) - np.roll(relief, 1, 1)), (np.roll(relief, -1, 0) - np.roll(relief, 1, 0))
     F = {}
-    boue = np.stack([np.full((n, n), v, float) for v in (84, 78, 60)], -1) * (1 + .16 * fbm(x, y, 4, 4, 150, 4)[..., None])
-    clair = np.stack([np.full((n, n), v, float) for v in (242, 241, 236)], -1)
+    boue = np.stack([np.full((n, n), v, float) for v in (56, 58, 48)], -1) * (1 + .16 * fbm(x, y, 4, 4, 150, 4)[..., None])
+    clair = np.stack([np.full((n, n), v, float) for v in (206, 208, 203)], -1)
     ombre = np.clip(.80 + .20 * lisse(.05, .6, relief) + 2.2 * (gx + gy), .66, 1.04)
     for k, seuil in enumerate((.92, .74, .52, .28, .02)):
-        a = lisse(seuil - .20, seuil + .20, r)[..., None]
+        a = lisse(seuil - .26, seuil + .26, r)[..., None] * (.62, .74, .86, .95, 1)[k]
         sale = np.clip(.30 * fbm(x, y, 3, 3, 160, 4) + .08, 0, .3)[..., None]
         ec = (clair * (1 - sale) + np.array([196, 184, 158]) * sale) * ombre[..., None]
         F[f"vague_ecume{k}"] = np.clip(boue * (1 - a) + ec * a, 0, 255)
@@ -303,7 +339,7 @@ def textures(dossier, n=1024):
     a = (.40 * lisse(.30, 1.0, st) ** 1.3)[..., None]
     eau = np.stack([np.full((n, n), v, float) for v in (88, 88, 70)], -1) * (.85 + .30 * lisse(.0, 1, etale(fbm(x, y, 9, 2, 197, 4))))[..., None]
     F["vague_paroi"] = np.clip(eau * (1 - a) + clair * .94 * a, 0, 255)
-    nz = np.stack([-gx * 5, gy * 5, np.ones((n, n))], -1)
+    nz = np.stack([-gx * 3, gy * 3, np.ones((n, n))], -1)
     nz /= np.linalg.norm(nz, axis=-1, keepdims=True)
     F["vague_n"] = nz * 127.5 + 127.5
     sp = np.clip(215 - 170 * lisse(.35, .65, r), 0, 255)

@@ -32,6 +32,27 @@ function Chemin.nouveau(pts)
     return c
 end
 
+-- hauteurs du sol relevées tous les « pas » mètres : retire ce qui dépasse (toits, arbres, camions) puis adoucit
+function Chemin.lisser(pts, pas)
+    local n, k = #pts, math.max(1, math.ceil(24.0 / pas))
+    local function filtre(f)
+        local l = {}
+        for i = 1, n do
+            local v = pts[i][3]
+            for j = math.max(1, i - k), math.min(n, i + k) do v = f(v, pts[j][3]) end
+            l[i] = v
+        end
+        for i = 1, n do pts[i][3] = l[i] end
+    end
+    filtre(math.min) filtre(math.max)
+    for _ = 1, 2 * k do
+        local l = {}
+        for i = 1, n do l[i] = ((pts[i - 1] or pts[i])[3] + pts[i][3] * 2 + (pts[i + 1] or pts[i])[3]) / 4 end
+        for i = 1, n do pts[i][3] = l[i] end
+    end
+    return pts
+end
+
 local function brut(c, s)
     local n = #c.p
     local i
@@ -83,6 +104,15 @@ local function doux(u) u = math.max(0.0, math.min(1.0, u)) return u * u * (3 - 2
 Chemin.doux = doux
 
 -- t : secondes depuis le départ. Renvoie la position du front et l'enfoncement (0 = pleine hauteur) de la vague puis de l'eau derrière
+-- pose une pièce rigide entre deux points du trajet, pour que les pièces se touchent bout à bout
+function Chemin.corde(c, s, long)
+    local x, y, z = brut(c, s)
+    local bx, by, bz = brut(c, s - long)
+    local dx, dy = x - bx, y - by
+    local l = math.max(0.01, math.sqrt(dx * dx + dy * dy))
+    return x, y, z, dx / l, dy / l, (z - bz) / l
+end
+
 function Chemin.etat(c, t, v, reste)
     local T = c.l / v
     local s = v * math.min(math.max(t, 0.0), T)
